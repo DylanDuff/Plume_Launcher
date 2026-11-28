@@ -353,8 +353,11 @@ class MainActivity : Activity() {
         /** The colour of the cards' text: the shows row's, or the one for the rows that scroll over the whole wallpaper. */
         val ink get() = if (title == null) watchInk else stackInk
 
+        /** Per channel, an app's own row already names the app, so its cards leave out the app's mark; Watch Next keeps it. */
+        val marks get() = cardsMode() != ShowRows.PER_CHANNEL || (source ?: cardCurrent)?.key == WATCH_NEXT
+
         fun fill(last: Int) {
-            while (row.childCount <= minOf(last, list.size - 1)) row.addView(watchCard(list[row.childCount], row.childCount > 0, ink))
+            while (row.childCount <= minOf(last, list.size - 1)) row.addView(watchCard(list[row.childCount], row.childCount > 0, ink, marks))
         }
 
         fun card(at: Int): View? = (row.getChildAt(at) as? ViewGroup)?.getChildAt(0)
@@ -7776,7 +7779,7 @@ class MainActivity : Activity() {
      * Four posters across, each two apps-row columns wide. Progress sits on the artwork's bottom edge;
      * title and details (source, episode, time left) go underneath.
      */
-    private fun watchCard(p: Prog, gapBefore: Boolean, colour: Int = watchInk): View {
+    private fun watchCard(p: Prog, gapBefore: Boolean, colour: Int = watchInk, marks: Boolean = true): View {
         val gap = dp(GRID_GAP)
         val w = (resources.displayMetrics.widthPixels - dp(96) - gap * 3) / 4
         val col = LinearLayout(this).apply {
@@ -7832,14 +7835,14 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, 0)
             compoundDrawablePadding = dp(6)
         })
-        bindCard(col, p, colour = colour)
+        bindCard(col, p, colour = colour, marks = marks)
         return col
     }
 
     /**
      * Keep the card and focus in place. Text and posters crossfade together.
      */
-    private fun bindCard(col: ViewGroup, p: Prog, fade: Boolean = false, delay: Long = 0, colour: Int = watchInk) {
+    private fun bindCard(col: ViewGroup, p: Prog, fade: Boolean = false, delay: Long = 0, colour: Int = watchInk, marks: Boolean = true) {
         val frame = col.getChildAt(0) as ViewGroup
         val img = frame.getChildAt(0) as ImageView
         val bar = col.getChildAt(1) as ProgressBar
@@ -7847,7 +7850,7 @@ class MainActivity : Activity() {
         val sub = col.getChildAt(3) as TextView
         frame.setTag(R.id.watchRow, p) // holding OK hides it (see onHold)
         frame.contentDescription = p.title
-        val icon = sourceIcon(p.pkg, colour)
+        val icon = if (marks) sourceIcon(p.pkg, colour) else null
         bar.setProgress(p.progress, fade && ValueAnimator.areAnimatorsEnabled())
         bar.visibility = if (p.progress > 0) View.VISIBLE else View.INVISIBLE
         val slide = fade && ValueAnimator.areAnimatorsEnabled()
