@@ -1171,9 +1171,9 @@ class MainActivity : Activity() {
                 recentWindows.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(150).setInterpolator(EASE)
                     .withEndAction { recentWindows.alpha = 1f; recentWindows.scaleX = 1f; recentWindows.scaleY = 1f; if (recentAppsOpen) closeAllApps() }.start()
             allApps.visibility == View.VISIBLE -> {
-                val choosing = choosingApps
+                val choice = choosing
                 closeAllApps()
-                if (choosing) openLauncherSettings(R.string.apps_in_row) // Choose apps was opened from settings
+                choice?.let { it.done(); openLauncherSettings(it.setting) } // a choice is made from settings: back there
             }
         }
     }
@@ -4725,7 +4725,7 @@ class MainActivity : Activity() {
                 renderApps()
                 if (allApps.visibility == View.VISIBLE) {
                     val selected = currentFocus?.tag
-                    openAllApps(recentAppsOpen)
+                    openAllApps(recentAppsOpen, choose = choosing != null) // an app added or gone: the same grid again
                     allAppsGrid.findViewWithTag<View>(selected)?.requestFocus()
                 }
                 updateIconPackSetting()
@@ -5421,7 +5421,7 @@ class MainActivity : Activity() {
         val tag = v.tag as? String
         when {
             recentAppsOpen -> if (tag != null && v.parent?.parent === recentWindowRow) recentMenu(v, tag)
-            allApps.visibility == View.VISIBLE && choosingApps -> Unit
+            allApps.visibility == View.VISIBLE && choosing != null -> Unit
             allApps.visibility == View.VISIBLE && tag != null -> unlock { // grid: pin to the front of the row (unhiding it)
                 putInRow(tag, true)
                 saveOrder(listOf(tag) + sortedApps().map { it.pkg }.filter { it != tag })
@@ -5820,26 +5820,38 @@ class MainActivity : Activity() {
         prefs.edit().putStringSet("row_hidden", if (listed) rowHiddenSet() - pkg else rowHiddenSet() + pkg).apply()
     }
 
-    /** Choose apps: the All apps grid, every app with a tick if it is in the row (see chooseTile). Back returns to settings. */
-    private fun pickRowApps() {
+    /**
+     * A choice of apps made in the All apps grid: [title] and [hint] over it, [apps] in it, each ticked while [on];
+     * OK [flip]s one. [apps] is read on each build, so an app installed meanwhile shows. Back runs [done] and returns to the settings row [setting] it was opened from.
+     */
+    private class AppChoice(val title: Int, val hint: Int, val apps: () -> List<App>, val on: (App) -> Boolean, val flip: (App) -> Unit,
+                            val setting: Int, val done: () -> Unit = {})
+
+    /** The choice the All apps grid is open for; null while it opens apps. */
+    private var choosing: AppChoice? = null
+
+    private fun choose(choice: AppChoice) {
         closeLauncherSettings()
+        choosing = choice
         openAllApps(choose = true)
     }
 
-    /** All apps is open to choose the row's apps, not to open them. */
-    private var choosingApps = false
+    /** Choose apps: the apps in the home row (inputs are pinned from the Sources list). */
+    private fun pickRowApps() = choose(AppChoice(R.string.apps_in_row, R.string.choose_apps_hint, { sortedApps().filter { !it.pkg.startsWith(HDMI) } },
+        on = { inRow(it.pkg, rowHiddenSet(), it.extra) }, flip = { putInRow(it.pkg, !inRow(it.pkg, rowHiddenSet(), it.extra)) },
+        setting = R.string.apps_in_row))
 
-    /** Choose apps: an app in the row has a tick and full colour, the others are dimmed; OK puts one in or takes it out. */
-    private fun chooseTile(tile: View, a: App) {
+    /** The chosen apps have a tick and full colour, the others are dimmed; OK flips one. */
+    private fun chooseTile(tile: View, a: App, choice: AppChoice) {
         fun mark() {
-            val on = inRow(a.pkg, rowHiddenSet(), a.extra)
+            val on = choice.on(a)
             tile.alpha = if (on) 1f else 0.45f
             tile.overlay.clear()
             if (on && tile.width > 0) tile.overlay.add(tickBadge(tile.width))
         }
         tile.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> mark() }
         tile.setOnClickListener {
-            putInRow(a.pkg, !inRow(a.pkg, rowHiddenSet(), a.extra))
+            choice.flip(a)
             mark()
         }
     }
@@ -5957,7 +5969,8 @@ class MainActivity : Activity() {
     private val recentWindowRow by lazy { findViewById<LinearLayout>(R.id.recentWindowRow) }
 
     private fun openAllApps(recent: Boolean = false, at: Int = -1, choose: Boolean = false) {
-        choosingApps = choose && !recent
+        if (!choose || recent) choosing = null
+        val choice = choosing
         val selected = if (recent && recentAppsOpen) currentFocus?.tag else null
         if (recent) {
             activeMenu?.dismiss()
@@ -5977,7 +5990,7 @@ class MainActivity : Activity() {
         allApps.setBackgroundColor(if (recent || glassActive()) Color.TRANSPARENT else ground)
         // Recent apps titles itself like Continue Watching; All apps keeps its own title.
         val title = findViewById<TextView>(R.id.allAppsTitle).apply {
-            setText(if (recent) R.string.recent_apps else if (choosingApps) R.string.apps_in_row else R.string.all_apps)
+            setText(if (recent) R.string.recent_apps else choice?.title ?: R.string.all_apps)
             setTextColor(fg)
             if (!recent) setShadowLayer(0f, 0f, 0f, 0)
             setPaddingRelative(if (recent) dp(48) else 0, 0, 0, 0)
@@ -5987,25 +6000,25 @@ class MainActivity : Activity() {
         }
         val list = sortedApps().let { all -> if (recent) recentApps(all.filter { !it.pkg.startsWith(HDMI) },
             removed = { prefs.getLong("r_${it.pkg}", 0) }) { prefs.getLong("t_${it.pkg}", 0) }
-            else if (choosingApps) all.filter { !it.pkg.startsWith(HDMI) } // inputs are pinned from the Sources list
+            else if (choice != null) choice.apps()
             else if (showMobileApps()) all else all.filter { !it.extra } }
         val info = findViewById<TextView>(R.id.allAppsInfo).apply {
-            visibility = if (recent && list.isEmpty() || choosingApps) View.VISIBLE else View.GONE
+            visibility = if (recent && list.isEmpty() || choice != null) View.VISIBLE else View.GONE
             isFocusable = list.isEmpty()
             isFocusableInTouchMode = list.isEmpty()
             // Without the Home service Plume sees only the apps it opens itself.
-            setText(if (choosingApps) R.string.choose_apps_hint else if (HomeOverride.running != null) R.string.recent_apps_empty_any else R.string.recent_apps_empty)
-            textSize = if (choosingApps) 14f else 18f
+            setText(if (choice != null) choice.hint else if (HomeOverride.running != null) R.string.recent_apps_empty_any else R.string.recent_apps_empty)
+            textSize = if (choice != null) 14f else 18f
             // Choose apps: a line under the title, read like it; Recent apps' empty text sits centred on the screen.
-            gravity = if (choosingApps) Gravity.START else Gravity.CENTER
+            gravity = if (choice != null) Gravity.START else Gravity.CENTER
             setTextColor(fg)
-            alpha = if (choosingApps) 0.75f else 1f
-            setPadding(0, 0, 0, if (choosingApps) dp(12) else 0)
-            (layoutParams as ViewGroup.MarginLayoutParams).topMargin = if (recent) resources.displayMetrics.heightPixels / 4 else if (choosingApps) 0 else dp(26)
+            alpha = if (choice != null) 0.75f else 1f
+            setPadding(0, 0, 0, if (choice != null) dp(12) else 0)
+            (layoutParams as ViewGroup.MarginLayoutParams).topMargin = if (recent) resources.displayMetrics.heightPixels / 4 else if (choice != null) 0 else dp(26)
         }
         recentClear.visibility = if (recent && list.isNotEmpty()) View.VISIBLE else View.GONE
         val extras = apps.count { it.extra }
-        mobileAppsButton.visibility = if (!recent && !choosingApps && extras > 0) View.VISIBLE else View.GONE
+        mobileAppsButton.visibility = if (!recent && choice == null && extras > 0) View.VISIBLE else View.GONE
         if (extras > 0) (mobileAppsButton.getChildAt(0) as TextView).text =
             if (showMobileApps()) getString(R.string.hide_mobile_apps) else getString(R.string.show_mobile_apps, extras)
         if (recent) {
@@ -6031,7 +6044,7 @@ class MainActivity : Activity() {
             val gap = dp(10)
             val width = (resources.displayMetrics.widthPixels - dp(96) - gap * 5) / 6
             for (a in list) {
-                allAppsGrid.addView(appTile(a).also { if (choosingApps) chooseTile(it, a) }, GridLayout.LayoutParams().apply {
+                allAppsGrid.addView(appTile(a).also { if (choice != null) chooseTile(it, a, choice) }, GridLayout.LayoutParams().apply {
                     this.width = width
                     height = dp(76)
                     setMargins(0, 0, gap, gap)
@@ -6317,7 +6330,7 @@ class MainActivity : Activity() {
     }
 
     private fun closeAllApps() {
-        choosingApps = false
+        choosing = null
         allApps.visibility = View.GONE
         val back = recentsBack.takeIf { recentAppsOpen }
         recentsBack = null
@@ -7154,11 +7167,13 @@ class MainActivity : Activity() {
             toast(getString(R.string.no_cw_apps))
             return
         }
-        toggles(getString(R.string.cw_apps), sources.map { it.label to it.pkg }, "cw_off", getString(R.string.on), getString(R.string.off)) {
+        fun off() = prefs.getStringSet("cw_off", emptySet())!!
+        choose(AppChoice(R.string.cw_apps, R.string.choose_cw_hint, { watchSources() }, on = { it.pkg !in off() },
+            flip = { a -> prefs.edit().putStringSet("cw_off", if (a.pkg in off()) off() - a.pkg else off() + a.pkg).apply() },
+            setting = R.string.cw_apps) {
             watchKey = null
             refreshWatchNext()
-            renderSettings(R.string.cw_apps)
-        }
+        })
     }
 
     /** Every other app's home-screen channel as (id, package, name); empty where Android won't let us read them. */
