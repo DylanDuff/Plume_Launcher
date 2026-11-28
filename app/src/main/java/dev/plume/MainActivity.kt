@@ -7465,7 +7465,10 @@ class MainActivity : Activity() {
         val title = on && (cardsMode() != ShowRows.PER_CHANNEL || parts.frame.isFocused)
         rating(parts, on && parts.frame.isFocused)
         show(parts.title, if (title) View.VISIBLE else if (on) View.GONE else hidden, 1f)
-        show(sub, if (on) detailsVisibility(sub) else hidden, 0.8f)
+        // Seerr's cards have only facts there (year, kind, status): with the title, on the focused card. Other cards keep
+        // theirs on the whole row, as Google TV's do (time left, price).
+        val facts = (parts.frame.getTag(R.id.watchRow) as? Prog)?.tmdb != null
+        show(sub, if (on && (!facts || title)) detailsVisibility(sub) else if (on) View.GONE else hidden, 0.8f)
     }
 
     /** Titles being looked up in Seerr now, so a card focused again doesn't ask twice. Main thread. */
