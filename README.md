@@ -47,7 +47,7 @@ Plume replaces the cluttered stock home screen with the two things you actually 
 - **Clean apps row.** Monochrome logos, colour logos or banners in three sizes. Rearrange, hide, or sort by most used.
 - **Home button on Google TV**, even where the stock launcher can't be replaced. Holding Home still opens the Google TV dashboard.
 - **Remote keys and Sources.** Remap the TV, Netflix or Settings button, with a separate action on hold. Switch HDMI inputs from the control center.
-- **Tiny and fast.** A small APK with no third-party libraries. It updates itself from GitHub.
+- **Tiny and fast.** A small APK with no third-party libraries. Install new builds over adb.
 
 ## How it compares
 
@@ -182,7 +182,7 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 | Open the control center (network, Sources, apps, settings, timers, power) | Select the icon at the top right |
 | Move or hide a control center tile | Hold **OK** on the tile, then **Move** or **Hide**; hidden tiles wait at the bottom, where **OK** adds one back |
 | Remap a remote key | **Plume settings → Home & remote → Remote keys → Add a key**, then press it |
-| Update Plume | **Plume settings → Updates** |
+| See what changed | **Plume settings → Updates** |
 | Open the Google TV dashboard | Hold **Home** |
 
 Custom pictures change only the home row. Icons use the Monochrome and Colour styles; banners use the banner styles.
@@ -286,7 +286,6 @@ Without the Home button service, the history includes only apps opened from Plum
 
 Plume has no analytics, no ads and no account. It only connects to the internet to:
 - load poster images for your Continue Watching items
-- check this repository's GitHub releases for a new version, once a day, and download it when you choose to update
 - download the Gallery paintings from this repository, **only if you choose that screensaver**
 - get the Bing picture of the day (about 300 KB) while it is your wallpaper. New installs use this option by default. Plume sends a request to [bing.com](https://www.bing.com) while Home is open. It retries once a minute until it has the first picture, then once an hour until it has the new picture for that day. Bing sees the TV's IP address and its language and country. Plume keeps one picture and deletes it when you choose another wallpaper.
 - fetch game scores and team logos from ESPN when you browse Cue games, pin a game, or follow a team. Plume polls your picks only while Cue is on and Home is open.

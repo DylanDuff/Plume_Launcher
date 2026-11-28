@@ -11,10 +11,7 @@
     <string name="photo_added">تمت إضافة \"%1$s\". أرسل صورة أخرى، أو اضغط تم.</string>
     <string name="n_of_m">%1$d من %2$d</string>
     <string name="n_off">%1$d متوقف</string>
-    <string name="update_available_row">يتوفر %1$s</string>
-    <string name="up_to_date_row">محدّث (%1$s)</string>
     <string name="downloading_paintings">جارٍ تنزيل لوحات المعرض (%1$s)…</string>
-    <string name="update_available_toast">يتوفر Plume %1$s. حدّثه من إعدادات Plume.</string>
     <string name="no_places">لا توجد أماكن باسم \"%1$s\".</string>
     <string name="time_left_hm">بقي %1$d س %2$d د</string>
     <string name="time_left_m">بقي %1$d د</string>
@@ -84,8 +81,6 @@
     <string name="plume_press_change">Plume: اضغط للتغيير</string>
     <string name="press_to_set">اضغط للتعيين</string>
     <string name="updates">التحديثات</string>
-    <string name="updating">جارٍ التحديث…</string>
-    <string name="checking">جارٍ التحقق…</string>
     <string name="plume_settings">إعدادات Plume</string>
     <string name="tip_move">تلميح: اضغط مطوّلًا على OK فوق تطبيق لإعادة ترتيب الصف</string>
     <string name="open">فتح</string>
@@ -126,11 +121,6 @@
     <string name="choose_gallery_hint">اختر \"المعرض\" شاشةً للتوقف هنا</string>
     <string name="paintings_failed">تعذّر تنزيل اللوحات. تحقق من الاتصال وحاول مجددًا.</string>
     <string name="cant_dream">لا يستطيع هذا التلفاز تشغيل شاشة التوقف عند الطلب</string>
-    <string name="update_check_failed">تعذّر التحقق من التحديثات. تحقق من الاتصال.</string>
-    <string name="up_to_date_toast">Plume محدّث</string>
-    <string name="allow_installs">فعّل Plume في القائمة التالية، ثم اضغط التحديثات مرة أخرى</string>
-    <string name="update_download_failed">تعذّر تنزيل التحديث. تحقق من الاتصال وحاول مجددًا.</string>
-    <string name="update_install_failed">فشل تثبيت التحديث</string>
     <string name="city_hint">اكتب اسم مدينة، ثم ابحث</string>
     <string name="automatic_ip">تلقائي (من عنوان الإنترنت)</string>
     <string name="weather_location">موقع الطقس</string>
@@ -195,8 +185,6 @@
     <string name="whats_new_title">الجديد في %1$s</string>
     <string name="whats_new_card_title">الجديد في Plume %1$s</string>
     <string name="see_all_changes">عرض كل التغييرات</string>
-    <string name="check_updates">التحقق من التحديثات</string>
-    <string name="install_update">تثبيت %1$s</string>
     <string name="row_position">موضع صف التطبيقات</string>
     <string name="show_row">إظهار الصف</string>
     <string name="on_down">عند الضغط لأسفل</string>

@@ -69,8 +69,6 @@
     <string name="isl_wx_rain_row">Rain and snow soon</string>
     <string name="help_isl_wx_rain">Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo.</string>
     <string name="isl_wx_needs_place">Needs the weather location (Clock &amp; weather).</string>
-    <string name="isl_update_row">Plume updates</string>
-    <string name="help_isl_update">How far an update of Plume is.</string>
     <string name="isl_custom">Other length…</string>
     <string name="isl_custom_hint">Minutes</string>
     <string name="isl_start">Start</string>
@@ -83,9 +81,6 @@
     <string name="isl_access_card_title">Music and alerts on Cue</string>
     <string name="isl_access_card_body">Allow notification access, and Cue shows what plays in Spotify and other apps, with calls and doorbell alerts. Plume sends nothing anywhere.</string>
     <string name="isl_access_give">Give access</string>
-    <string name="isl_update_title">Updating Plume</string>
-    <string name="isl_update_progress">%1$s · %2$d%%</string>
-    <string name="isl_update_installing">Installing…</string>
 
     <!-- Alerts -->
     <string name="isl_alert_new">New notification</string>

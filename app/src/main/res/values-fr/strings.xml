@@ -11,10 +11,7 @@
     <string name="photo_added">« %1$s » ajoutée. Envoyez-en une autre ou appuyez sur Terminé.</string>
     <string name="n_of_m">%1$d sur %2$d</string>
     <string name="n_off">%1$d désactivées</string>
-    <string name="update_available_row">%1$s disponible</string>
-    <string name="up_to_date_row">À jour (%1$s)</string>
     <string name="downloading_paintings">Téléchargement des tableaux de la Galerie (%1$s)…</string>
-    <string name="update_available_toast">Plume %1$s est disponible. Mettez à jour depuis les paramètres de Plume.</string>
     <string name="no_places">Aucun lieu nommé « %1$s ».</string>
     <string name="time_left_hm">%1$d h %2$d min restantes</string>
     <string name="time_left_m">%1$d min restantes</string>
@@ -89,8 +86,6 @@
     <string name="plume_press_change">Plume : appuyez pour changer</string>
     <string name="press_to_set">Appuyez pour définir</string>
     <string name="updates">Mises à jour</string>
-    <string name="updating">Mise à jour…</string>
-    <string name="checking">Vérification…</string>
     <string name="plume_settings">Paramètres de Plume</string>
     <string name="tip_move">Astuce : maintenez OK sur une appli pour réorganiser la ligne</string>
     <string name="open">Ouvrir</string>
@@ -129,11 +124,6 @@
     <string name="choose_gallery_hint">Choisissez « Galerie » comme écran de veille ici</string>
     <string name="paintings_failed">Impossible de télécharger les tableaux. Vérifiez la connexion et réessayez.</string>
     <string name="cant_dream">Cette TV ne peut pas lancer l\'écran de veille à la demande</string>
-    <string name="update_check_failed">Impossible de vérifier les mises à jour. Vérifiez la connexion.</string>
-    <string name="up_to_date_toast">Plume est à jour</string>
-    <string name="allow_installs">Activez Plume dans la liste suivante, puis appuyez de nouveau sur Mises à jour</string>
-    <string name="update_download_failed">Impossible de télécharger la mise à jour. Vérifiez la connexion et réessayez.</string>
-    <string name="update_install_failed">L\'installation de la mise à jour a échoué</string>
     <string name="city_hint">Saisissez une ville, puis Rechercher</string>
     <string name="automatic_ip">Automatique (d\'après votre adresse Internet)</string>
     <string name="weather_location">Lieu de la météo</string>
@@ -195,8 +185,6 @@
     <string name="whats_new_title">Nouveautés de %1$s</string>
     <string name="whats_new_card_title">Nouveautés de Plume %1$s</string>
     <string name="see_all_changes">Voir toutes les modifications</string>
-    <string name="check_updates">Rechercher des mises à jour</string>
-    <string name="install_update">Installer %1$s</string>
     <string name="row_position">Position de la ligne d\'applis</string>
     <string name="show_row">Afficher la ligne</string>
     <string name="cards_rows">Rangées</string>

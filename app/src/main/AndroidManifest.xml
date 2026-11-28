@@ -6,7 +6,6 @@
     <!-- Bluetooth on Cue: headphones and controllers connecting. Android 12+ asks the user first. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- In-app updates from GitHub releases. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Uninstall an app from its hold menu. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Lets us read every app's Watch Next entries (same permission Projectivy uses). -->
@@ -126,13 +125,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-
-        <!-- Update file for the TV's own installer: see ApkProvider. -->
-        <provider
-            android:name=".ApkProvider"
-            android:authorities="${applicationId}.apk"
-            android:exported="false"
-            android:grantUriPermissions="true" />
 
         <activity
             android:name=".GalleryPreview"

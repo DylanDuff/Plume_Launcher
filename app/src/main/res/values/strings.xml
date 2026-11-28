@@ -27,10 +27,7 @@
     <string name="n_of_m">%1$d of %2$d</string>
     <string name="n_off">%1$d off</string>
     <string name="n_on">%1$d on</string>
-    <string name="update_available_row">%1$s available</string>
-    <string name="up_to_date_row">Up to date (%1$s)</string>
     <string name="downloading_paintings">Downloading Gallery paintings (%1$s)…</string>
-    <string name="update_available_toast">Plume %1$s is available. Update it in Plume settings.</string>
     <string name="no_places">No places called \"%1$s\".</string>
     <string name="time_left_hm">%1$d hr %2$d min left</string>
     <string name="time_left_m">%1$d min left</string>
@@ -133,8 +130,6 @@
     <string name="plume_press_change">Plume: press to change</string>
     <string name="press_to_set">Press to set</string>
     <string name="updates">Updates</string>
-    <string name="updating">Updating…</string>
-    <string name="checking">Checking…</string>
     <string name="backup">Backup</string>
     <string name="save_settings">Save backup</string>
     <string name="load_settings">Restore backup</string>
@@ -223,11 +218,6 @@
     <string name="choose_gallery_hint">Choose \"Gallery\" as the screensaver here</string>
     <string name="paintings_failed">Couldn\'t download the paintings. Check the connection and try again.</string>
     <string name="cant_dream">This TV can\'t start the screensaver on demand</string>
-    <string name="update_check_failed">Couldn\'t check for updates. Check the connection.</string>
-    <string name="up_to_date_toast">Plume is up to date</string>
-    <string name="allow_installs">Turn on Plume in the next list, then press Updates again</string>
-    <string name="update_download_failed">Couldn\'t download the update. Check the connection and try again.</string>
-    <string name="update_install_failed">Update failed to install</string>
     <string name="city_hint">Type a city, then Search</string>
     <string name="automatic_ip">Automatic (from your internet address)</string>
     <string name="weather_location">Location</string>
@@ -281,7 +271,8 @@
     <string name="help_shows_row">The row under your apps: Continue Watching and the channels your apps add.</string>
     <string name="help_screensaver">What the TV shows when nobody uses it for a while.</string>
     <string name="help_remote_home">Make Home open Plume, and change what the buttons on your remote do.</string>
-    <string name="help_updates">Plume checks for a new version once a day. Install it here.</string>
+    <string name="help_updates">The installed version and what changed in it.</string>
+    <string name="version_row">Version %1$s</string>
     <string name="help_finish_setup">Home still opens the TV\'s own home screen. Set it to open Plume.</string>
     <string name="help_location">For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address.</string>
     <string name="help_rearrange">Move the apps in the row. You can also hold OK on an app.</string>
@@ -348,8 +339,6 @@
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string name="whats_new_card_title">New in Plume %1$s</string>
     <string name="see_all_changes">See all changes</string>
-    <string name="check_updates">Check for updates</string>
-    <string name="install_update">Install %1$s</string>
     <string name="row_position">Position</string>
     <string name="show_row">When to show</string>
     <string name="on_down">On Down</string>

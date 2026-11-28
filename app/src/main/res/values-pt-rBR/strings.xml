@@ -27,10 +27,7 @@
     <string name="n_of_m">%1$d de %2$d</string>
     <string name="n_off">%1$d desligados</string>
     <string name="n_on">%1$d ligados</string>
-    <string name="update_available_row">%1$s disponível</string>
-    <string name="up_to_date_row">Atualizado (%1$s)</string>
     <string name="downloading_paintings">Baixando quadros da Galeria (%1$s)…</string>
-    <string name="update_available_toast">O Plume %1$s está disponível. Atualize nas configurações do Plume.</string>
     <string name="no_places">Nenhum lugar chamado \"%1$s\".</string>
     <string name="time_left_hm">%1$d h %2$d min restantes</string>
     <string name="time_left_m">%1$d min restantes</string>
@@ -114,8 +111,6 @@
     <string name="plume_press_change">Plume: pressione para mudar</string>
     <string name="press_to_set">Pressione para definir</string>
     <string name="updates">Atualizações</string>
-    <string name="updating">Atualizando…</string>
-    <string name="checking">Verificando…</string>
     <string name="plume_settings">Configurações do Plume</string>
     <string name="tip_move">Dica: segure OK sobre um app para reorganizar a fileira</string>
     <string name="open">Abrir</string>
@@ -152,11 +147,6 @@
     <string name="choose_gallery_hint">Escolha \"Galeria\" como protetor de tela aqui</string>
     <string name="paintings_failed">Não foi possível baixar os quadros. Verifique a conexão e tente de novo.</string>
     <string name="cant_dream">Esta TV não consegue iniciar o protetor de tela sob demanda</string>
-    <string name="update_check_failed">Não foi possível verificar atualizações. Verifique a conexão.</string>
-    <string name="up_to_date_toast">O Plume está atualizado</string>
-    <string name="allow_installs">Ative o Plume na próxima lista e pressione Atualizações de novo</string>
-    <string name="update_download_failed">Não foi possível baixar a atualização. Verifique a conexão e tente de novo.</string>
-    <string name="update_install_failed">A atualização não foi instalada</string>
     <string name="city_hint">Digite uma cidade e toque em Buscar</string>
     <string name="automatic_ip">Automático (pelo seu endereço de internet)</string>
     <string name="weather_location">Local</string>
@@ -244,8 +234,6 @@
     <string name="whats_new_title">Novidades da %1$s</string>
     <string name="whats_new_card_title">Novo no Plume %1$s</string>
     <string name="see_all_changes">Ver todas as mudanças</string>
-    <string name="check_updates">Verificar atualizações</string>
-    <string name="install_update">Instalar %1$s</string>
     <string name="row_position">Posição</string>
     <string name="show_row">Quando mostrar</string>
     <string name="on_down">Ao pressionar Baixo</string>

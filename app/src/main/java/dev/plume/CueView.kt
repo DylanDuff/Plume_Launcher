@@ -72,7 +72,6 @@ internal class CueView(private val a: MainActivity) {
     val peeksShown = HashSet<String>()
     var seekTo = -1L // a seek still being chosen: shown at once, sent once the keys stop
     private var seekTrack: List<String?>? = null
-    var updateDone = -1f // the update's download, 0..1, while one runs; -1: none
     val cueHidden = HashSet<String>() // items hidden with Hold OK › Hide, until Plume restarts
     private val loading = HashSet<String>() // pictures on their way, and addresses with none (ESPN has no logo for many teams)
     private val failed = HashSet<String>()
@@ -236,14 +235,6 @@ internal class CueView(private val a: MainActivity) {
             description = listOfNotNull(title, who, app).joinToString(", "))
     }
 
-    /** Plume's own update, which the home screen knows itself. The network is not here: the Wi-Fi icon shows it. */
-    fun MainActivity.systemItems(now: Long): List<CueItem> = listOfNotNull(
-        if (on("isl_update") && updateDone >= 0f)
-            CueItem("update", CueKind.UPDATE, getString(R.string.isl_update_title),
-                if (updateDone >= 1f) getString(R.string.isl_update_installing) else getString(R.string.isl_update_progress, availableUpdate() ?: "", (updateDone * 100).toInt()),
-                R.drawable.ms_system_update, progress = updateDone, since = now) else null,
-    )
-
     /** Everything on Cue now, in order. */
     /** What "Hide this" hides: the item, or for music the track, so the next song shows again. */
     fun MainActivity.hideKey(i: CueItem) = if (i.kind == CueKind.MEDIA || i.kind == CueKind.MEDIA_PAUSED) "media:${i.title}" else i.key
@@ -256,7 +247,6 @@ internal class CueView(private val a: MainActivity) {
         all += CueAlerts.items(now, prefs)
         if (on("isl_sports")) all += CueSports.items(now)
         all += CueWeather.items(now)
-        all += systemItems(now)
         return cueArrange(all.filter { hideKey(it) !in cueHidden }, now)
     }
 
@@ -479,7 +469,6 @@ internal class CueView(private val a: MainActivity) {
                             CueKind.STOPWATCH -> R.string.isl_stopwatch
                             CueKind.MEDIA, CueKind.MEDIA_PAUSED -> R.string.isl_music
                             CueKind.SPORTS, CueKind.SPORTS_LIVE -> R.string.isl_games
-                            CueKind.UPDATE -> R.string.isl_update_row
                             CueKind.WEATHER -> R.string.isl_wx_rain_row
                         }
                         addView(TextView(context).apply {
