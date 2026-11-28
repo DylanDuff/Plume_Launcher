@@ -5542,7 +5542,7 @@ class MainActivity : Activity() {
     private fun watchMenu(v: View, p: Prog) {
         val row = rowKeyOf(v)
         holdMenu(v, listOfNotNull(
-            if (locked()) null else getString(R.string.remove_from_cw) to { hideWatch(p) },
+            if (locked()) null else getString(if (fromRow(p)) R.string.hide_show else R.string.remove_from_cw) to { hideWatch(p) },
             if (locked() || row == null || rowKeys().size < 2) null else getString(R.string.move_row) to { startRowMove(row) },
             if (!locked()) null else getString(R.string.unlock_to_edit) to { unlock { v.requestFocus(); watchMenu(v, p) } },
             p.pkg?.let { pkg ->
@@ -7438,11 +7438,14 @@ class MainActivity : Activity() {
 
     private fun hideKey(pkg: String?, title: String) = "$pkg/$title"
 
+    /** A card from an app's own row (a channel), not from Continue Watching: hiding it is worded for what it is. */
+    private fun fromRow(p: Prog) = p.group?.startsWith("ch") == true
+
     /** We can't delete another app's Watch Next row, so hiding is a local filter. */
     private fun hideWatch(p: Prog) {
         val hidden = prefs.getStringSet("hidden_watch", emptySet())!! + hideKey(p.pkg, p.title)
         prefs.edit().putStringSet("hidden_watch", hidden).apply()
-        toast(getString(R.string.hidden_from_cw))
+        toast(getString(if (fromRow(p)) R.string.show_hidden else R.string.hidden_from_cw))
         refreshWatchNext()
     }
 
