@@ -413,6 +413,8 @@ class MainActivity : Activity() {
     internal val isl by lazy { CueView(this) }
     internal val prefs by lazy { getSharedPreferences("home", MODE_PRIVATE) }
     private val io = Executors.newSingleThreadExecutor()
+    /** Network work that must not queue behind [io]'s decodes: Unsplash lists, photos and their small pictures. */
+    private val web = Executors.newFixedThreadPool(3)
     /** Small wallpaper pictures for the settings grids, by choice and size; 8 MB holds every built-in twice over. */
     private val thumbCache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
@@ -688,6 +690,7 @@ class MainActivity : Activity() {
         ui.postDelayed(themeTick, 60_000L)
         ui.removeCallbacks(wallpaperTick)
         ui.post(wallpaperTick)
+        updateCredit()
         // Gallery chosen but its paintings missing (updated from a version that bundled them): fetch them.
         if (galleryOn() && photoScreensaver() == null && !aerialScreensaverOn() && !paintingsReady(this)) downloadPaintings {}
         checkUpdate(force = false)
@@ -1661,6 +1664,9 @@ class MainActivity : Activity() {
             ?: choice.removePrefix("video:").substringBeforeLast('.')
         choice.startsWith("folder:") -> getString(R.string.folder_name, choice.substringAfter(':').substringAfter(':'))
         choice.startsWith("photo:") -> getString(R.string.wall_single_photo)
+        choice.startsWith(Unsplash.TOPIC) -> Unsplash.topicTitle(choice)
+        choice.startsWith(Unsplash.PHOTO) -> prefs.getString("unsplash_author", null)
+            ?.takeIf { choice == currentWallpaper() }?.let { getString(R.string.unsplash_credit, it) } ?: getString(R.string.unsplash_photo)
         else -> choice.substringAfter(':').substringBeforeLast('.').let { n -> WALLPAPER_NAMES[n]?.let { getString(it) } ?: n }
     }
 
@@ -1910,6 +1916,7 @@ class MainActivity : Activity() {
         return when {
             choice == Bing.CHOICE -> fitWallpaper(allowUhd) { Bing.file(this).inputStream() }
             choice.startsWith("photo:") -> decodeMediaPhoto(choice.substringAfter(':').toLongOrNull() ?: return null, allowUhd)
+            Unsplash.isChoice(choice) -> fitWallpaper(allowUhd) { Unsplash.file(this).inputStream() }
             else -> {
                 val file = File(wallpaperDir(), choice.removePrefix("file:"))
                 fitWallpaper(allowUhd) { file.inputStream() }
@@ -1939,9 +1946,9 @@ class MainActivity : Activity() {
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                 })
-                if (current.startsWith("folder:")) {
+                if (current.startsWith("folder:") || current.startsWith(Unsplash.TOPIC)) {
                     val interval = getString(PHOTO_EVERY.getValue(photoEvery()))
-                    val count = savedPhotoSelection().size
+                    val count = if (current.startsWith("folder:")) savedPhotoSelection().size else 0
                     val detail = if (count > 0) {
                         resources.getQuantityString(R.plurals.photo_count, count, count) + " · " + interval
                     } else interval
@@ -1957,6 +1964,7 @@ class MainActivity : Activity() {
         val categories = listOf(
             Tile(getString(R.string.wall_my_photos), cover = R.drawable.wall_cover_photos, captionIcon = R.drawable.ms_photo_library) { pickMyPhotos(forDark) },
             Tile(getString(R.string.aerial_views), cover = R.drawable.wall_cover_aerial, captionIcon = R.drawable.ms_movie) { pickVideoWallpaper(forDark) },
+            Tile(getString(R.string.unsplash), cover = R.drawable.wall_cover_collection, captionIcon = R.drawable.ms_landscape) { pickUnsplash(forDark) },
             Tile(getString(R.string.bing_daily), Bing.CHOICE, cover = R.drawable.wall_cover_automatic, captionIcon = R.drawable.ms_public) {
                 setWallpaper(forDark, Bing.CHOICE)
                 previewWallpaper(Bing.CHOICE) { pickWallpaper(forDark, getString(R.string.bing_daily)) }
@@ -1979,11 +1987,14 @@ class MainActivity : Activity() {
         if (current.startsWith("folder:")) {
             rows += page(getString(R.string.wall_edit_photos)) { openPhotoFolder(forDark, current, again, edit = true) }
         }
-        if (current.startsWith("folder:")) {
+        if (current.startsWith("folder:") || current.startsWith(Unsplash.TOPIC)) {
             rows += page(getString(R.string.folder_photo_changes), getString(PHOTO_EVERY.getValue(photoEvery()))) { pickPhotoEvery(again) }
         }
         if (current.startsWith("folder:")) {
             rows += page(getString(R.string.wall_shuffle_now)) { nextPhoto(); scheduleWallpaperTick(); again() }
+        }
+        if (current.startsWith(Unsplash.TOPIC)) {
+            rows += page(getString(R.string.wall_shuffle_now)) { nextUnsplash(); again() }
         }
         val preview = wallpaperThumb(current, forDark, true)
         val controls = rows.ifEmpty {
@@ -2487,6 +2498,11 @@ class MainActivity : Activity() {
         io.execute { deck.clear() }
         scheduleWallpaperTick()
         Bing.dropIfUnused(applicationContext, prefs) // choosing another wallpaper deletes the Bing picture at once
+        if (!Unsplash.isChoice(choice)) {
+            Unsplash.drop(this)
+            prefs.edit().remove("unsplash_author").remove("wp_unsplash_at").apply()
+        }
+        updateCredit()
         if (choice == Bing.CHOICE) Bing.refresh(applicationContext, prefs, force = true)
         if (prefs.getBoolean("video_keep_one", false)) {
             wallpaperDir()?.let { cleanUnusedVideoWallpapers(it) }
@@ -2495,6 +2511,232 @@ class MainActivity : Activity() {
     }
 
     private val bingChanged: () -> Unit = { if (currentWallpaper() == Bing.CHOICE) loadWallpaper() }
+
+    // ---------- Unsplash wallpapers (see Unsplash) ----------
+
+    /** Choice → the photo's small picture, for the grids; filled as topics and their photos are listed. */
+    private val unsplashThumbs = HashMap<String, String>()
+    private var unsplashTopics: List<Unsplash.Topic>? = null
+    /** Each topic page already listed, by "topic id:page": a demo key has 50 requests an hour, so pages are asked once. */
+    private val unsplashPages = HashMap<String, List<Unsplash.Photo>>()
+    private var unsplashBusy = false
+
+    private fun unsplashSize() = if (supportsUhdWallpaper()) UHD_WIDTH to UHD_HEIGHT else 1920 to 1080
+
+    private fun unsplashFailed(e: Throwable) = toast(getString(when {
+        e is Unsplash.Refused && e.limited -> R.string.unsplash_limited
+        e is Unsplash.Refused -> R.string.unsplash_key_invalid
+        else -> R.string.unsplash_failed
+    }), long = true)
+
+    /** Runs [ask] off the UI thread while a loading page shows, then [show]s the result if the page is still open. */
+    private fun <T> unsplashLoad(title: String, ask: (String) -> T, back: () -> Unit, show: (T) -> Unit) {
+        val key = Unsplash.key(this) ?: return back()
+        var active = true
+        showPage(title, emptyList(), top = label(getString(R.string.unsplash_loading), 14f).apply {
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        }, crumb = getString(R.string.wallpaper)) { back() }
+        pageExit = { active = false }
+        web.execute {
+            val result = runCatching { ask(key) }
+            ui.post {
+                if (isDestroyed || !active) return@post
+                result.onSuccess(show).onFailure {
+                    unsplashFailed(it)
+                    back()
+                }
+            }
+        }
+    }
+
+    private fun pickUnsplash(forDark: Boolean, focusOn: String? = null) {
+        val back = { pickWallpaper(forDark, getString(R.string.unsplash)) }
+        if (Unsplash.key(this) == null) return configureUnsplash(back = back, done = { pickUnsplash(forDark) })
+        val topics = unsplashTopics ?: return unsplashLoad(getString(R.string.unsplash), Unsplash::topics, back) {
+            unsplashTopics = it
+            pickUnsplash(forDark, focusOn)
+        }
+        val tiles = topics.map { t ->
+            val choice = Unsplash.topicChoice(t)
+            t.cover?.let { unsplashThumbs[choice] = it }
+            Tile(t.title, choice) { pickUnsplashTopic(forDark, t) }
+        } + Tile(getString(R.string.unsplash_access_key), icon = R.drawable.ms_edit) {
+            val again = { pickUnsplash(forDark, getString(R.string.unsplash_access_key)) }
+            configureUnsplash(back = again, done = again)
+        }
+        wallGrid(getString(R.string.unsplash), listOf(null to tiles), forDark, currentWallpaper(forDark), focusOn,
+            crumb = getString(R.string.wallpaper)) { back() }
+    }
+
+    /** A topic's photos: the first tile shuffles the topic on the wallpaper interval, the others pin one photo. */
+    private fun pickUnsplashTopic(forDark: Boolean, topic: Unsplash.Topic, page: Int = 1, focusOn: String? = null) {
+        val back = { pickUnsplash(forDark, Unsplash.topicChoice(topic)) }
+        val photos = unsplashPages["${topic.id}:$page"]
+            ?: return unsplashLoad(topic.title, { Unsplash.photos(it, topic.id, page) }, back) {
+                unsplashPages["${topic.id}:$page"] = it
+                pickUnsplashTopic(forDark, topic, page, focusOn)
+            }
+        val topicChoice = Unsplash.topicChoice(topic)
+        val current = currentWallpaper(forDark)
+        val shuffle = getString(R.string.unsplash_shuffle)
+        val tiles = listOf(Tile(shuffle, icon = R.drawable.ms_shuffle, checked = current == topicChoice) {
+            useUnsplash(forDark, topicChoice, { Unsplash.random(it, topic.id) }) { pickUnsplashTopic(forDark, topic, page, shuffle) }
+        }) + photos.map { p ->
+            val choice = Unsplash.PHOTO + p.id
+            unsplashThumbs[choice] = p.thumb
+            Tile(p.author, choice) { useUnsplash(forDark, choice, { p }) { pickUnsplashTopic(forDark, topic, page, choice) } }
+        } + listOfNotNull(if (photos.size < 30) null else Tile(getString(R.string.unsplash_more), icon = R.drawable.ms_chevron_right) {
+            pickUnsplashTopic(forDark, topic, page + 1)
+        })
+        wallGrid(topic.title, listOf(null to tiles), forDark, current, focusOn, crumb = getString(R.string.unsplash)) {
+            if (page > 1) pickUnsplashTopic(forDark, topic, page - 1) else back()
+        }
+    }
+
+    /** Downloads the photo [find] gives, makes [choice] the wallpaper and shows it whole; [back] is where the preview returns. */
+    private fun useUnsplash(forDark: Boolean, choice: String, find: (String) -> Unsplash.Photo, back: () -> Unit) {
+        val key = Unsplash.key(this) ?: return configureUnsplash(back = back, done = back)
+        if (unsplashBusy) return toast(getString(R.string.downloading))
+        unsplashBusy = true
+        toast(getString(R.string.downloading))
+        val (w, h) = unsplashSize()
+        web.execute {
+            val result = runCatching { find(key).also { Unsplash.download(this, key, it, w, h) } }
+            ui.post {
+                unsplashBusy = false
+                if (isDestroyed) return@post
+                result.onSuccess { photo ->
+                    prefs.edit().putString("unsplash_author", photo.author).putLong("wp_unsplash_at", System.currentTimeMillis()).apply()
+                    thumbCache.remove("$choice|true")
+                    setWallpaper(forDark, choice)
+                    previewWallpaper(choice, back)
+                }.onFailure(::unsplashFailed)
+            }
+        }
+    }
+
+    /** The topic on show moves on to a new random photo. A failure waits for the next turn: no retries against the hourly limit. */
+    private fun nextUnsplash() {
+        val choice = currentWallpaper()
+        val key = Unsplash.key(this)
+        if (!choice.startsWith(Unsplash.TOPIC) || key == null || unsplashBusy) return
+        unsplashBusy = true
+        prefs.edit().putLong("wp_unsplash_at", System.currentTimeMillis()).apply()
+        val (w, h) = unsplashSize()
+        web.execute {
+            val photo = runCatching { Unsplash.random(key, Unsplash.topicId(choice)).also { Unsplash.download(this, key, it, w, h) } }
+                .onFailure { android.util.Log.w("Plume", "Unsplash photo failed ($it)") }.getOrNull()
+            ui.post {
+                unsplashBusy = false
+                if (isDestroyed || photo == null) return@post
+                // Another wallpaper was chosen meanwhile: the photo that just landed is not kept.
+                if (!Unsplash.isChoice(currentWallpaper())) return@post Unsplash.drop(this)
+                if (currentWallpaper() != choice) return@post
+                prefs.edit().putString("unsplash_author", photo.author).apply()
+                loadWallpaper()
+                updateCredit()
+            }
+        }
+    }
+
+    /** "Photo by … on Unsplash" under the weather while an Unsplash photo is the wallpaper, as Unsplash asks. */
+    private fun updateCredit() {
+        val author = prefs.getString("unsplash_author", null)?.takeIf { Unsplash.isChoice(currentWallpaper()) && Unsplash.file(this).isFile }
+        val v = findViewById<TextView>(R.id.featured)
+        v.text = author?.let { getString(R.string.unsplash_credit, it) }.orEmpty()
+        v.visibility = if (author == null) View.GONE else View.VISIBLE
+    }
+
+    /** The access key page. Back goes to [back]; a key that Unsplash accepts goes on to [done]; removing it, to the wallpaper page. */
+    private fun configureUnsplash(receivedKey: String = "", back: () -> Unit, done: () -> Unit = back) {
+        val configured = Unsplash.key(this) != null
+        lateinit var field: EditText
+        fun save(key: String?) {
+            if (!field.isEnabled) return
+            if (key != null && !Unsplash.form.valid(key)) {
+                field.error = getString(R.string.unsplash_key_invalid)
+                return
+            }
+            field.isEnabled = false
+            web.execute {
+                val error = try {
+                    key?.let(Unsplash::check)
+                    Unsplash.saveKey(this, key)
+                    null
+                } catch (e: Unsplash.Refused) {
+                    if (e.limited) R.string.unsplash_limited else R.string.unsplash_key_invalid
+                } catch (_: Exception) {
+                    R.string.unsplash_key_error
+                }
+                ui.post {
+                    if (isDestroyed) return@post
+                    if (error == null) {
+                        unsplashTopics = null
+                        unsplashPages.clear()
+                        if (field.isAttachedToWindow) {
+                            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(field.windowToken, 0)
+                            if (key == null) pickWallpaper(dark, getString(R.string.unsplash)) else done()
+                        }
+                    } else if (field.isAttachedToWindow) {
+                        field.isEnabled = true
+                        field.requestFocus()
+                        field.error = getString(error)
+                    }
+                }
+            }
+        }
+        field = textField(receivedKey, getString(R.string.unsplash_key), InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            EditorInfo.IME_ACTION_DONE) { save(it) }
+        field.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        field.isSaveEnabled = false
+        (field.parent as LinearLayout).addView(label(getString(R.string.unsplash_help), 14f).apply {
+            maxLines = 4
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+        }, 0)
+        val top = field.parent as LinearLayout
+        val rows = listOfNotNull(
+            page(getString(R.string.done)) { save(field.text.toString().trim()) },
+            page(getString(R.string.unsplash_from_phone)) { if (field.isEnabled) openUnsplashKeyQr(field, back, done) },
+            if (configured) page(getString(R.string.unsplash_turn_off)) { save(null) } else null,
+        )
+        showPage(getString(R.string.unsplash_access_key), rows, top = top, crumb = getString(R.string.unsplash), back = back)
+        settingsList.getChildAt(1).nextFocusUpId = field.id
+        field.nextFocusDownId = settingsList.getChildAt(1).id
+        if (receivedKey.isEmpty()) field.requestFocus()
+    }
+
+    private fun openUnsplashKeyQr(field: EditText, back: () -> Unit, done: () -> Unit) {
+        val ip = lanAddress() ?: return toast(getString(R.string.connect_network))
+        val address = java.net.InetAddress.getByName(ip)
+        if (!address.isSiteLocalAddress) return toast(getString(R.string.connect_network))
+        val active = AtomicBoolean(true)
+        val transfer = try {
+            KeyTransfer(address, Unsplash.form) { key ->
+                ui.post { if (!isDestroyed && active.get()) configureUnsplash(key, back, done) }
+            }
+        } catch (_: IOException) {
+            return toast(getString(R.string.unsplash_phone_unavailable))
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(ImageView(context).apply {
+                setImageBitmap(qrBitmap(transfer.url, dp(190), rounded = true))
+                contentDescription = getString(R.string.unsplash_from_phone)
+            }, LinearLayout.LayoutParams(dp(190), dp(190)))
+            addView(label(getString(R.string.unsplash_scan), 14f).apply {
+                maxLines = 4
+                setPadding(dp(14), dp(10), dp(14), dp(6))
+            })
+        }
+        val cancel = { configureUnsplash(field.text.toString(), back, done) }
+        showPage(getString(R.string.unsplash_from_phone), listOf(page(getString(R.string.cancel), action = cancel)),
+            top = top, crumb = getString(R.string.unsplash_access_key), back = cancel)
+        pageExit = {
+            active.set(false)
+            transfer.stop()
+        }
+    }
 
     // ---------- folder wallpapers ----------
 
@@ -2599,9 +2841,10 @@ class MainActivity : Activity() {
                 return
             }
             val every = photoEvery() * 60_000L
-            if (!currentWallpaper().startsWith("folder:")) return
-            val wait = prefs.getLong(photoAtKey(), 0) + every - System.currentTimeMillis()
-            if (wait <= 0) nextPhoto()
+            val unsplash = currentWallpaper().startsWith(Unsplash.TOPIC)
+            if (!unsplash && !currentWallpaper().startsWith("folder:")) return
+            val wait = prefs.getLong(if (unsplash) "wp_unsplash_at" else photoAtKey(), 0) + every - System.currentTimeMillis()
+            if (wait <= 0) { if (unsplash) nextUnsplash() else nextPhoto() }
             ui.postDelayed(this, if (wait <= 0) every else wait)
         }
     }
@@ -4164,14 +4407,16 @@ class MainActivity : Activity() {
             setColorFilter(ink(.4f))
         }
         // Fixed pictures keep their small copy, so a grid opened again shows them at once; Bing and folders change.
-        val key = "$choice|$big".takeIf { listOf("file:", "video:", "photo:").any { choice.startsWith(it) } }
+        val key = "$choice|$big".takeIf { listOf("file:", "video:", "photo:", Unsplash.PHOTO).any { choice.startsWith(it) } }
+        // The wallpaper on show is read from disk; other Unsplash photos come over the network, on their own threads.
+        val remote = Unsplash.isChoice(choice) && !(choice == currentWallpaper(forDark) && Unsplash.file(this@MainActivity).isFile)
         val cached = key?.let { thumbCache.get(it) }
         if (cached != null) {
             scaleType = ImageView.ScaleType.CENTER_CROP
             setPadding(0, 0, 0, 0)
             clearColorFilter()
             setImageBitmap(cached)
-        } else if (!choice.startsWith("plain:")) io.execute {
+        } else if (!choice.startsWith("plain:")) (if (remote) web else io).execute {
             val bmp = key?.let { thumbCache.get(it) } ?: try {
                 // 1920 px wide comes out 120 for a row, 480 for the hero card
                 val small = BitmapFactory.Options().apply { inSampleSize = if (big) 4 else 16 }
@@ -4183,6 +4428,8 @@ class MainActivity : Activity() {
                         Bitmap.createScaledBitmap(p, w, maxOf(1, w * p.height / p.width), true).also { if (it !== p) p.recycle() }
                     }
                     choice.startsWith("photo:") -> choice.substringAfter(':').toLongOrNull()?.let { mediaPhotoThumb(it, big) }
+                    remote -> unsplashThumbs[choice]?.let { url -> openStream(url).use { BitmapFactory.decodeStream(it) } }
+                    Unsplash.isChoice(choice) -> BitmapFactory.decodeFile(Unsplash.file(this@MainActivity).path, small)
                     choice.startsWith("folder:") -> {
                         val ids = folderPhotos(contentResolver, choice)
                         val active = choice == currentWallpaper(forDark)
