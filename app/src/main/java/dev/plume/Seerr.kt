@@ -102,16 +102,6 @@ internal object Seerr {
     private fun mediaStatus(item: JSONObject) = item.optJSONObject("mediaInfo")?.optInt("status", STATUS_NONE) ?: STATUS_NONE
 
     /**
-     * Asks Seerr for [id] as the key's user (off the main thread). A show is asked for whole (every season). Seerr
-     * approves it, or keeps it for approval, by that user's permissions.
-     */
-    fun request(config: Config, kind: String, id: Int) {
-        val body = JSONObject().put("mediaType", kind).put("mediaId", id)
-        if (kind == "tv") body.put("seasons", "all")
-        post(config, "request", body)
-    }
-
-    /**
      * What Seerr's Discover page lists as trending (TMDB's trending this week, movies and shows mixed), released ones only:
      * a title out later is no use on a row of things to watch. Two pages, at most [max]; those without a backdrop are left
      * out, as cards are 16:9. Off the main thread.
@@ -133,6 +123,62 @@ internal object Seerr {
             }
         }
         return out.distinctBy { it.kind + it.id }.take(max)
+    }
+
+    // ---------- requests ----------
+
+    /** A show's season: its [number], [name], episode count, and its status on the server (STATUS_). */
+    class Season(val number: Int, val name: String, val episodes: Int, val status: Int)
+
+    /** A Radarr or Sonarr server as Seerr knows it, with its quality profiles (id to name) and its defaults. */
+    class Server(val id: Int, val name: String, val is4k: Boolean, val isDefault: Boolean, val profileId: Int, val rootFolder: String?,
+                 val profiles: List<Pair<Int, String>>)
+
+    /** What the request dialog needs: the title's status (and in 4K), a show's seasons, and the servers it can go to. */
+    class RequestInfo(val status: Int, val status4k: Int, val seasons: List<Season>, val servers: List<Server>)
+
+    /**
+     * The request dialog's facts, asked of the server (off the main thread). Seasons are a show's numbered ones
+     * (specials left out, as Seerr's own dialog does); each is marked from what Seerr has of it.
+     */
+    fun requestInfo(config: Config, kind: String, id: Int): RequestInfo {
+        val item = get(config, "$kind/$id")
+        val media = item.optJSONObject("mediaInfo")
+        val had = HashMap<Int, Int>()
+        media?.optJSONArray("seasons")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { had[it.optInt("seasonNumber")] = it.optInt("status") } }
+        val seasons = item.optJSONArray("seasons")?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optInt("seasonNumber") > 0 }.map {
+                val n = it.optInt("seasonNumber")
+                Season(n, it.optString("name").ifBlank { "Season $n" }, it.optInt("episodeCount"), had[n] ?: STATUS_NONE)
+            }
+        }.orEmpty()
+        val service = if (kind == "movie") "radarr" else "sonarr"
+        val servers = getArray(config, "service/$service").let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.mapNotNull { s ->
+                try {
+                    val detail = get(config, "service/$service/${s.getInt("id")}")
+                    val profiles = detail.optJSONArray("profiles")?.let { p -> (0 until p.length()).map { p.getJSONObject(it).let { o -> o.getInt("id") to o.getString("name") } } }.orEmpty()
+                    Server(s.getInt("id"), s.optString("name"), s.optBoolean("is4k"), s.optBoolean("isDefault"), s.optInt("activeProfileId"),
+                        s.optString("activeDirectory").ifBlank { null }, profiles)
+                } catch (_: Exception) {
+                    null // a server Seerr can't reach: left out, the others still offered
+                }
+            }
+        }
+        return RequestInfo(media?.optInt("status", STATUS_NONE) ?: STATUS_NONE, media?.optInt("status4k", STATUS_NONE) ?: STATUS_NONE, seasons, servers)
+    }
+
+    /**
+     * Asks Seerr for [id] as the key's user (off the main thread): [seasons] of a show (null: every season), on
+     * [server] with [profileId] when chosen, in 4K or not. Seerr approves it, or keeps it for approval, by that user's
+     * permissions; one without the advanced permission gets the server's defaults whatever is sent.
+     */
+    fun request(config: Config, kind: String, id: Int, seasons: List<Int>? = null, server: Server? = null, profileId: Int? = null, is4k: Boolean = false) {
+        val body = JSONObject().put("mediaType", kind).put("mediaId", id).put("is4k", is4k)
+        if (kind == "tv") body.put("seasons", seasons?.let { org.json.JSONArray(it) } ?: "all")
+        server?.let { body.put("serverId", it.id); it.rootFolder?.let { f -> body.put("rootFolder", f) } }
+        profileId?.let { body.put("profileId", it) }
+        post(config, "request", body)
     }
 
     // ---------- scores ----------
@@ -226,7 +272,12 @@ internal object Seerr {
         }
     }
 
-    private fun get(config: Config, path: String): JSONObject {
+    private fun get(config: Config, path: String) = JSONObject(fetch(config, path))
+
+    private fun getArray(config: Config, path: String) = org.json.JSONArray(fetch(config, path))
+
+    /** A GET of the API's [path] as text; [Refused] for a refused key, FileNotFoundException for 404. */
+    private fun fetch(config: Config, path: String): String {
         val conn = URL("${config.url.trimEnd('/')}/api/v1/$path").openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 5000
@@ -234,7 +285,7 @@ internal object Seerr {
             conn.setRequestProperty("X-Api-Key", config.key)
             conn.setRequestProperty("Accept", "application/json")
             when (conn.responseCode) {
-                200 -> return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                200 -> return conn.inputStream.bufferedReader().use { it.readText() }
                 401, 403 -> throw Refused()
                 404 -> throw java.io.FileNotFoundException(path)
                 else -> throw IOException("Seerr answered ${conn.responseCode}")

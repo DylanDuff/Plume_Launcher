@@ -5448,8 +5448,10 @@ class MainActivity : Activity() {
         val row = rowKeyOf(v)
         holdMenu(v, listOfNotNull(
             getString(if (fromRow(p)) R.string.hide_show else R.string.remove_from_cw) to { hideWatch(p) },
-            // Seerr's cards: Request, while Seerr doesn't have it and isn't getting it (a single press opens its page later).
-            if (p.tmdb != null && Seerr.requestable(p.status)) getString(R.string.seerr_request) to { requestSeerr(p) } else null,
+            // Seerr's cards: the request dialog, while there is something to ask for (a single press opens its page later).
+            // A show partly there can still get its other seasons; the dialog says what is left.
+            if (p.tmdb != null && (Seerr.requestable(p.status) || (p.kind == "tv" && p.status == Seerr.STATUS_PARTIAL)))
+                getString(R.string.seerr_request_menu) to { requestSeerr(p) } else null,
             if (row == null || rowKeys().size < 2) null else getString(R.string.move_row) to { startRowMove(row) },
             p.pkg?.let { pkg ->
                 getString(R.string.open_app) to {
@@ -6878,22 +6880,114 @@ class MainActivity : Activity() {
         else -> null
     }
 
+    /** A request being put together in the request dialog: which seasons, 4K or not, and the quality profile. */
+    private class SeerrDraft(val p: Prog, val info: Seerr.RequestInfo) {
+        /** Every season Seerr doesn't have or isn't getting, to start with. */
+        var seasons: Set<Int> = info.seasons.filter { Seerr.requestable(it.status) }.map { it.number }.toSet()
+        var four = false
+        var profile: Int? = null // null: the server's own default
+        var sending = false
+        fun open() = info.seasons.filter { Seerr.requestable(it.status) }.map { it.number }
+        /** The server it goes to: the default one of its kind (4K or not), as Seerr picks. */
+        fun server() = info.servers.filter { it.is4k == four }.let { s -> s.firstOrNull { it.isDefault } ?: s.firstOrNull() }
+        fun status() = if (four) info.status4k else info.status
+        fun can() = if (p.kind == "tv") seasons.isNotEmpty() else Seerr.requestable(status())
+    }
+
     /**
-     * Hold OK → Request on a Seerr card. Its status is asked again first: someone may have asked for it, or it may have
-     * arrived, since the row was fetched. The row is fetched again afterwards, so the card says it is requested.
+     * The request dialog for a Seerr title, in the settings panel, as Seerr's own: a show's seasons, the quality
+     * profile (the server's default, e.g. 1080p, to start with), 4K when Seerr has a 4K server, then Request. From a
+     * card's hold menu now, and from its own page later.
      */
     private fun requestSeerr(p: Prog) {
         val config = Seerr.config(this) ?: return
         val kind = p.kind ?: return
         val id = p.tmdb ?: return
+        showPanel()
+        showPage(getString(R.string.seerr_request_title, p.title), emptyList(), top = label(getString(R.string.seerr_loading), 14f).apply {
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        }, crumb = getString(R.string.seerr_trending)) { closeLauncherSettings() }
+        var active = true
+        pageExit = { active = false }
+        web.execute {
+            val info = runCatching { Seerr.requestInfo(config, kind, id) }
+            ui.post {
+                if (isDestroyed || !active) return@post
+                info.onSuccess { requestPage(SeerrDraft(p, it)) }.onFailure {
+                    android.util.Log.w("Plume", "Seerr request info failed ($it)")
+                    closeLauncherSettings()
+                    toast(getString(if (it is Seerr.Refused) R.string.seerr_request_refused else R.string.seerr_request_failed), long = true)
+                }
+            }
+        }
+    }
+
+    private fun requestPage(d: SeerrDraft, focus: Int = 0) {
+        val tv = d.p.kind == "tv"
+        val server = d.server()
+        val profile = d.profile ?: server?.profileId
+        val rows = ArrayList<Triple<String, String, () -> Unit>>()
+        if (tv) rows += page(getString(R.string.seerr_seasons), when {
+            d.open().isEmpty() -> getString(R.string.seerr_nothing_left)
+            d.seasons.size == d.open().size -> getString(R.string.seerr_all_n, d.seasons.size)
+            else -> getString(R.string.n_of_m, d.seasons.size, d.open().size)
+        }) { seasonsPage(d) }
+        if (server != null && server.profiles.isNotEmpty())
+            rows += page(getString(R.string.seerr_quality), server.profiles.firstOrNull { it.first == profile }?.second ?: getString(R.string.seerr_default)) { qualityPage(d) }
+        if (d.info.servers.any { it.is4k }) rows += page(getString(R.string.seerr_4k), toggle(d.four)) {
+            d.four = !d.four
+            d.profile = null // the other server's own default
+            requestPage(d, rows.indexOfFirst { it.first == getString(R.string.seerr_4k) })
+        }
+        rows += if (d.can()) page(getString(R.string.seerr_request)) { sendRequest(d) }
+            else page(seerrStatusName(d.status()) ?: getString(R.string.seerr_nothing_left)) {}
+        showPage(getString(R.string.seerr_request_title, d.p.title), rows, focus.coerceIn(0, rows.size - 1),
+            crumb = getString(R.string.seerr_trending)) { closeLauncherSettings() }
+    }
+
+    /** A show's seasons: All, then each; one Seerr has or is getting shows that, and can't be picked. */
+    private fun seasonsPage(d: SeerrDraft, focus: Int = 0) {
+        val open = d.open()
+        val rows = listOf(page(getString(R.string.seerr_all_seasons), toggle(open.isNotEmpty() && d.seasons.size == open.size)) {
+            d.seasons = if (d.seasons.size == open.size) emptySet() else open.toSet()
+            seasonsPage(d, 0)
+        }) + d.info.seasons.mapIndexed { i, season ->
+            val taken = seerrStatusName(season.status)
+            page(season.name, taken ?: toggle(season.number in d.seasons)) {
+                if (taken != null) return@page
+                d.seasons = if (season.number in d.seasons) d.seasons - season.number else d.seasons + season.number
+                seasonsPage(d, i + 1)
+            }
+        }
+        showPage(getString(R.string.seerr_seasons), rows, focus, crumb = d.p.title) { requestPage(d) }
+    }
+
+    /** The server's quality profiles; its default marked as such. */
+    private fun qualityPage(d: SeerrDraft) {
+        val server = d.server() ?: return requestPage(d)
+        val now = d.profile ?: server.profileId
+        val rows = server.profiles.map { (id, name) ->
+            page(if (id == server.profileId) getString(R.string.seerr_default_named, name) else name, if (id == now) CHOSEN else "") {
+                d.profile = id
+                requestPage(d, if (d.p.kind == "tv") 1 else 0)
+            }
+        }
+        showPage(getString(R.string.seerr_quality), rows, server.profiles.indexOfFirst { it.first == now }.coerceAtLeast(0), crumb = d.p.title) {
+            requestPage(d, if (d.p.kind == "tv") 1 else 0)
+        }
+    }
+
+    private fun sendRequest(d: SeerrDraft) {
+        if (d.sending) return
+        val config = Seerr.config(this) ?: return
+        val kind = d.p.kind ?: return
+        val id = d.p.tmdb ?: return
+        d.sending = true
+        val server = d.server()
         web.execute {
             val said = try {
-                val now = Seerr.status(config, kind, id)
-                if (Seerr.requestable(now)) {
-                    Seerr.request(config, kind, id)
-                    getString(R.string.seerr_request_sent, p.title)
-                } else seerrStatusName(now)?.let { getString(R.string.seerr_request_not_needed, p.title, it.lowercase()) }
-                    ?: getString(R.string.seerr_request_failed)
+                Seerr.request(config, kind, id, if (kind == "tv") d.seasons.sorted() else null, server, d.profile ?: server?.profileId, d.four)
+                getString(R.string.seerr_request_sent, d.p.title)
             } catch (_: Seerr.Refused) {
                 getString(R.string.seerr_request_refused)
             } catch (e: Exception) {
@@ -6901,9 +6995,11 @@ class MainActivity : Activity() {
                 getString(R.string.seerr_request_failed)
             }
             ui.post {
+                d.sending = false
                 if (isDestroyed) return@post
+                closeLauncherSettings()
                 toast(said, long = true)
-                trendAt = 0L
+                trendAt = 0L // the card says Requested once the row comes back
                 refreshWatchNext()
             }
         }
