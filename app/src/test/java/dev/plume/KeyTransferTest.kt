@@ -10,11 +10,12 @@ import java.net.URI
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-class TmdbKeyTransferTest {
+class KeyTransferTest {
     @Test fun localFormAcceptsOneSameOriginKey() {
         val address = InetAddress.getByName("127.0.0.1")
         val received = LinkedBlockingQueue<String>()
-        val transfer = TmdbKeyTransfer(address) { received.add(it) }
+        val form = KeyForm("Test", "Test key", "Copy the key.", "[a-f0-9]{32}", 32)
+        val transfer = KeyTransfer(address, form) { received.add(it) }
         try {
             Qr.encode(transfer.url)
             val url = URI(transfer.url)

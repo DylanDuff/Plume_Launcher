@@ -2726,7 +2726,9 @@ class MainActivity : Activity() {
         if (!address.isSiteLocalAddress) return toast(getString(R.string.connect_network))
         val active = AtomicBoolean(true)
         val transfer = try {
-            TmdbKeyTransfer(address) { key ->
+            KeyTransfer(address, KeyForm("TMDB", "TMDB API key (v3)",
+                """Copy your v3 key from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB API settings</a>.""",
+                "[a-fA-F0-9]{32}", 32)) { key ->
                 ui.post { if (!isDestroyed && active.get()) configureTmdb(key, back) }
             }
         } catch (_: IOException) {

@@ -8,15 +8,25 @@ import java.net.ServerSocket
 import java.security.SecureRandom
 import java.util.Base64
 
+/**
+ * What the phone's form asks for: the service's [name], where its key is found ([help] is HTML), and the key's
+ * [pattern] (checked again on the TV, so the browser's check is only a convenience).
+ */
+internal class KeyForm(val name: String, val label: String, val help: String, val pattern: String, val maxLength: Int) {
+    private val regex = Regex(pattern)
+
+    fun valid(key: String) = key.length <= maxLength && regex.matches(key)
+}
+
 /** A one-use form on the TV, open for five minutes or until the user leaves the QR screen. */
-internal class TmdbKeyTransfer(address: InetAddress, private val receive: (String) -> Unit) {
+internal class KeyTransfer(address: InetAddress, private val form: KeyForm, private val receive: (String) -> Unit) {
     private val token = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(16).also(SecureRandom()::nextBytes))
     private val server = ServerSocket(0, 2, address)
     private val host = "${address.hostAddress}:${server.localPort}"
     val url = "http://$host/$token"
 
     init {
-        Thread(::serve, "tmdb-key-transfer").start()
+        Thread(::serve, "key-transfer").start()
     }
 
     fun stop() = server.close()
@@ -58,12 +68,14 @@ internal class TmdbKeyTransfer(address: InetAddress, private val receive: (Strin
         }
         if (!complete || headers["host"] != host) return
         when (request) {
-            "GET /$token HTTP/1.1" -> reply(output, "200 OK", "Send a TMDB key", FORM)
+            "GET /$token HTTP/1.1" -> reply(output, "200 OK", "Send a ${form.name} key", formHtml())
             "POST /$token HTTP/1.1" -> {
-                val validForm = headers["origin"] == "http://$host" && headers["content-length"] == "36" &&
+                // The keys asked for are URL-safe as they are, so the body is "key=" and the key, not encoded.
+                val length = headers["content-length"]?.toIntOrNull()?.takeIf { it in 5..4 + form.maxLength }
+                val validForm = headers["origin"] == "http://$host" && length != null &&
                     headers["content-type"] == "application/x-www-form-urlencoded"
-                val body = if (validForm) ByteArray(36) { input.read().toByte() }.decodeToString() else ""
-                val key = body.takeIf { it.startsWith("key=") }?.removePrefix("key=")?.takeIf(Tmdb::validKey)
+                val body = if (validForm) ByteArray(length!!) { input.read().toByte() }.decodeToString() else ""
+                val key = body.takeIf { it.startsWith("key=") }?.removePrefix("key=")?.takeIf(form::valid)
                 if (key == null || server.isClosed || System.nanoTime() >= expires) {
                     return reply(output, "400 Bad Request", "Key not sent",
                         """<p>Check the key or scan a new code.</p><a href="/$token">Back to the form</a>""")
@@ -110,16 +122,17 @@ internal class TmdbKeyTransfer(address: InetAddress, private val receive: (Strin
         out.flush()
     }
 
+    private fun formHtml() = """
+        <p>${form.help}</p>
+        <form method="post">
+          <label for="key">${form.label}</label>
+          <input id="key" name="key" type="password" required pattern="${form.pattern}" maxlength="${form.maxLength}" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <button>Send to TV</button>
+        </form>
+        <p class="connection">Use trusted Wi-Fi. The connection to the TV is unencrypted.</p>
+    """
+
     private companion object {
-        const val FORM = """
-            <p>Copy your v3 key from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB API settings</a>.</p>
-            <form method="post">
-              <label for="key">TMDB API key (v3)</label>
-              <input id="key" name="key" type="password" required pattern="[a-fA-F0-9]{32}" autocomplete="off" autocapitalize="none" spellcheck="false">
-              <button>Send to TV</button>
-            </form>
-            <p class="connection">Use trusted Wi-Fi. The connection to the TV is unencrypted.</p>
-        """
 
         const val STYLE = """
             :root {
