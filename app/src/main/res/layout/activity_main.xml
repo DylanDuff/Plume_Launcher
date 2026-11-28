@@ -27,6 +27,16 @@
         android:importantForAccessibility="no"
         android:scaleType="centerCrop" />
 
+    <!-- The wallpaper blurred and dimmed: fades in as the page scrolls past the first screen, to set the stacked
+         rows apart from the picture, as Google TV's rows are from its hero (see showBackdrop). -->
+    <ImageView
+        android:id="@+id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
     <!-- The home page: the first screen (content), then the Per channel rows under it (stack). HomeScroll keeps
          content exactly one screen tall and scrolls to a stacked row when it has focus. -->
     <dev.plume.HomeScroll

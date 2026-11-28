@@ -507,11 +507,16 @@ class MainActivity : Activity() {
         ready = true
         setContentView(R.layout.activity_main)
         glass = GlassLayer(this)
-        findViewById<ViewGroup>(R.id.root).addView(glass, 3, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        // Over the wallpaper and its blurred backdrop, under the home page: the frost sits behind the tiles.
+        findViewById<ViewGroup>(R.id.root).let { it.addView(glass, it.indexOfChild(it.findViewById(R.id.home)), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
         videoWallpaper = VideoWallpaper(findViewById<SurfaceView>(R.id.videoWallpaper),
             { findViewById<ImageView>(R.id.wallpaper).alpha = 0f },
             { findViewById<ImageView>(R.id.wallpaper).alpha = 1f; if (resumed) toast(getString(R.string.video_cannot_play), long = true) })
-        for (id in intArrayOf(R.id.appScroll, R.id.watchScroll, R.id.allApps, R.id.home)) findViewById<View>(id).setOnScrollChangeListener { _, _, _, _, _ -> glass.kick(150) }
+        for (id in intArrayOf(R.id.appScroll, R.id.watchScroll, R.id.allApps)) findViewById<View>(id).setOnScrollChangeListener { _, _, _, _, _ -> glass.kick(150) }
+        findViewById<View>(R.id.home).setOnScrollChangeListener { _, _, y, _, _ ->
+            glass.kick(150)
+            fadeBackdrop(y)
+        }
         appRow = findViewById(R.id.appRow)
         watchRow = findViewById(R.id.watchRow)
         shows = CardRow(watchRow, emptyList())
@@ -1446,6 +1451,28 @@ class MainActivity : Activity() {
     /** The shown picture (a video's first frame) as [glassScreen] pixels, not blurred; null for a plain background. */
     private var glassPixels: IntArray? = null
 
+    /**
+     * The blurred, dimmed wallpaper behind the stacked rows, made from [px] (the [glassPixels] of the picture on screen):
+     * blurred hard, as only its colours should show, and scaled up smooth. None for a plain background.
+     */
+    private fun showBackdrop(px: IntArray?) {
+        val view = findViewById<ImageView>(R.id.backdrop)
+        if (px == null) return view.setImageDrawable(null)
+        io.execute {
+            val blurred = Bitmap.createBitmap(boxBlur(px, GLASS_W, GLASS_H, BACKDROP_BLUR, passes = 3), GLASS_W, GLASS_H, Bitmap.Config.ARGB_8888)
+            ui.post {
+                if (isDestroyed || glassPixels !== px) return@post // a newer picture is on its way
+                view.setImageDrawable(BitmapDrawable(resources, blurred).apply { isFilterBitmap = true })
+                view.setColorFilter(BACKDROP_DIM, PorterDuff.Mode.SRC_ATOP)
+            }
+        }
+    }
+
+    /** The backdrop follows the page: none on the first screen, all of it once the first screen has half gone. */
+    private fun fadeBackdrop(scrollY: Int) {
+        findViewById<View>(R.id.backdrop).alpha = (scrollY / (home.height * 0.5f)).coerceIn(0f, 1f)
+    }
+
     /** A card that is Frosted whatever the Glass setting is (see [homePopup]). */
     private var frostedCard: java.lang.ref.WeakReference<GlassDrawable>? = null
 
@@ -1637,6 +1664,7 @@ class MainActivity : Activity() {
                     ?: ColorDrawable(ground).takeIf { choice.startsWith("file:") && wallpaperPickerOpen() }
                 fun showWallpaper() {
                     glassPixels = screen
+                    showBackdrop(screen)
                     sharpPixels = sharp
                     applyGlass()
                     view.setImageBitmap(shown)
@@ -8229,6 +8257,8 @@ class MainActivity : Activity() {
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
         const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
         const val STACK_GAP = 14
+        const val BACKDROP_BLUR = 8 // px of the 320x180 picture, 3 passes: only the colours are left
+        const val BACKDROP_DIM = 0x40000000 // a quarter black over it: rows stand apart without the picture going dark
         // dp from the top of the screen to a focused stacked row's title: the row above peeks in over it, as on Google TV.
         const val STACK_ANCHOR = 44 // dp from one Per channel row's cards to the next row's title
         const val FADING = "fading" // the tag of a card that is fading out
