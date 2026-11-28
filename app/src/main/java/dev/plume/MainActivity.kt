@@ -4697,8 +4697,10 @@ class MainActivity : Activity() {
         }
         appRow.removeAllViews()
         val hidden = rowHiddenSet()
-        val tiles = sortedApps().filter { inRow(it.pkg, hidden, it.extra) }.map { appTile(it, labeled = false) }
-        if (tiles.isEmpty()) return showNames()
+        val apps = sortedApps().filter { inRow(it.pkg, hidden, it.extra) }.map { appTile(it, labeled = false) }
+        // All apps closes the row: it isn't an app, so it can't be moved or removed (see appTileCount).
+        val tiles = apps + tile(null, getDrawable(R.drawable.ic_apps)!!, true, ALL_APPS_TILE) { openAllApps() }
+            .apply { contentDescription = getString(R.string.all_apps) }
         tiles.forEachIndexed { i, t ->
             t.id = View.generateViewId()
             appRow.addView(t, LinearLayout.LayoutParams(width, tileH).apply { if (i > 0) marginStart = gap })
@@ -5219,7 +5221,7 @@ class MainActivity : Activity() {
                 appRow.getChildAt(0)?.requestFocus() // show the app just pinned
             }
             controls.owns(v) -> controls.hold(v)
-            v.parent === appRow -> appMenu(v)
+            v.parent === appRow && tag != ALL_APPS_TILE -> appMenu(v)
             v.getTag(R.id.watchRow) is Prog -> watchMenu(v, v.getTag(R.id.watchRow) as Prog)
             v === isl.cue -> isl.hold()
         }
@@ -5412,7 +5414,6 @@ class MainActivity : Activity() {
         ControlTile("wifi", { netIcon() }, { netTitle() }, { netStatus() }) { openSettings(Settings.ACTION_WIFI_SETTINGS) },
         if (!hasSources()) null
         else ControlTile("sources", { R.drawable.ic_sources }, { getString(R.string.sources) }, { sourcesStatus() }, leaves = false) { showSources(it) },
-        ControlTile("apps", { R.drawable.ic_apps }, { getString(R.string.all_apps) }, button = true) { openAllApps() },
         ControlTile("recents", { R.drawable.ic_history }, { getString(R.string.recent_apps) }, button = true) { openAllApps(recent = true) },
         ControlTile("timer", { R.drawable.ms_timer }, { getString(R.string.isl_timers) }, { timerStatus() }, leaves = false) { isl.menu(it) },
         ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.settings) }, button = true) { openSettings(Settings.ACTION_SETTINGS) },
@@ -5529,7 +5530,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun appTileCount() = appRow.childCount
+    /** The row's apps, without the All apps tile at its end. */
+    private fun appTileCount() = appRow.childCount - if (appRow.getChildAt(appRow.childCount - 1)?.tag == ALL_APPS_TILE) 1 else 0
 
     private var moveOnce = false // moving one app from the hold menu: OK places it and editing ends
 
@@ -7936,6 +7938,7 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         const val STAGGER_MS = 30L // each card starts this long after the one before it
         const val SLIDE = 24 // dp the content moves
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
+        const val ALL_APPS_TILE = "plume:all-apps" // the app row's last tile; its tag, never a package
         const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
         const val STACK_GAP = 14
         const val YOUTUBE = "com.google.android.youtube.tv"

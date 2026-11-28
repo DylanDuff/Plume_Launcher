@@ -170,6 +170,7 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 |---|---|
 | Rearrange apps | Hold **OK** on an app, or **Plume settings → Apps row → Rearrange apps** |
 | Remove an app from the row | Hold **OK** on it, then **Remove from row**. It stays in **All apps**. |
+| Open All apps | Select the last tile in the app row |
 | Pin an app from All apps | Open **All apps** and hold **OK** on the app |
 | Hide a Continue Watching card | Hold **OK** on it, then **Remove from Continue Watching** |
 | Change glass, theme or wallpaper | **Plume settings → Style** |
@@ -203,7 +204,7 @@ Remote keys can open an app or input, send a media key, or open Back, Recent app
 
 Select **Plume All apps** or **Plume recent apps** as the Press or Hold action under **Home &amp; remote → Remote keys**.
 
-**Recent apps** shows up to 12 recently opened apps in a horizontal row. Hold OK on the **All apps** icon and select **Recent apps**.
+**Recent apps** shows up to 12 recently opened apps in a horizontal row. Open it from the **Recent apps** button in the control center.
 Press Left or Right to center an app window. Press OK to open it.
 On Android 11 or later, enable **App window previews** under **Home &amp; remote** to capture the current screen when you press Home from an app. Windows use app banners or icons when a capture is unavailable.
 When the Home button service receives Home presses, press Home twice to open the list. A single press opens Home. If previews are on, Plume gives capture up to 220 ms before opening Home.

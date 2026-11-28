@@ -424,7 +424,7 @@ internal class ControlCenter(private val a: MainActivity) {
     companion object {
         const val PREF = "control_center"
         /** Every tile that can be moved or hidden, in the default order (MainActivity.controlTiles). */
-        val KEYS = listOf("wifi", "sources", "timer", "apps", "recents", "system", "plume", "screensaver", "power")
+        val KEYS = listOf("wifi", "sources", "timer", "recents", "system", "plume", "screensaver", "power")
         const val REQUIRED = "plume" // Plume settings: the way to every other setting, so it can't be hidden
         const val TILE_W = 172 // dp
         const val TILE_H = 58
