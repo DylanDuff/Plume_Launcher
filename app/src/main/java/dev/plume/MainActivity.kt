@@ -636,6 +636,7 @@ class MainActivity : Activity() {
             return
         }
         resumed = true
+        HomeOverride.running?.endStockVisit() // back in Plume: the TV's own home is covered again
         isl.start()
         CueOverlay.home(true)
         // Back from the TV's overlay screen without allowing it: the switch goes off, and says why. Some TVs (Hisense,
@@ -3194,6 +3195,30 @@ class MainActivity : Activity() {
         settingsScrim.invalidate()
     }
 
+    /** The TV's own home screen besides Plume, Google TV's or Android TV's first; null when there is none. */
+    private fun stockHome(): android.content.pm.ActivityInfo? {
+        val homes = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            .map { it.activityInfo }
+            // Google TV's setup also answers Home, as a recovery screen: never the one to open.
+            .filter { it.packageName != packageName && !it.packageName.contains("setup", ignoreCase = true) }
+        return homes.firstOrNull { it.packageName == HomeWatch.GOOGLE_TV || it.packageName == HomeWatch.ANDROID_TV } ?: homes.firstOrNull()
+    }
+
+    /** Settings → Open the TV's home: shows it until an app is opened there, or Home brings Plume back. */
+    private fun openStockHome() {
+        val home = stockHome() ?: return
+        closeLauncherSettings()
+        HomeOverride.running?.visitStock() // or the Home service covers it again at once
+        try {
+            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClassName(home.packageName, home.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            HomeOverride.running?.endStockVisit()
+            android.util.Log.w("Plume", "stock home failed ($e)")
+            toast(getString(R.string.stock_home_failed))
+        }
+    }
+
     internal fun closeLauncherSettings() {
         val updateTheme = wallpaperPickerOpen() && wantDark() != dark
         finishPhotoPreview(false, returnToPicker = false)
@@ -3417,6 +3442,7 @@ class MainActivity : Activity() {
                         getString(R.string.cancel) to { setupDialog?.dismiss() })
                 }
             },
+            R.string.stock_home to Triple(getString(R.string.stock_home, stockHome()?.loadLabel(packageManager) ?: ""), "›") { openStockHome() },
             R.string.default_launcher to Triple(getString(R.string.default_launcher), if (isDefaultHome()) "Plume" else getString(R.string.press_to_set)) { makeDefaultHome() },
             R.string.updates to Triple(getString(R.string.updates),
                 if (notesUnseen()) getString(R.string.whats_new_title, myVersion()) else getString(R.string.version_row, myVersion())) { showUpdates() },
@@ -3502,7 +3528,7 @@ class MainActivity : Activity() {
             Triple(R.string.section_remote_home, if (homeSetUp()) getString(R.string.home_button) else on(false),
                 listOfNotNull(R.string.home_button, R.string.default_launcher.takeIf { !googleTv() && !fireTv() }, R.string.smooth_volume.takeIf { !fireTv() },
                     R.string.recent_previews.takeIf { Build.VERSION.SDK_INT >= 30 && !fireTv() },
-                    R.string.section_keys, R.string.setup_home)),
+                    R.string.section_keys, R.string.setup_home, R.string.stock_home.takeIf { stockHome() != null })),
         )
         val section = sections.firstOrNull { at in it.third }
         if (section != null) {
@@ -7864,7 +7890,7 @@ class MainActivity : Activity() {
             R.string.date_format to R.drawable.ms_schedule, R.string.time_format to R.drawable.ms_schedule,
             R.string.weather to R.drawable.ms_partly_cloudy_day, R.string.weather_units to R.drawable.ms_thermostat, R.string.weather_location to R.drawable.ms_location_on,
             R.string.screensaver to R.drawable.ms_bedtime, R.string.test_screensaver to R.drawable.ms_play_circle, R.string.screensaver_timing to R.drawable.ms_timer,
-            R.string.home_button to R.drawable.ms_home, R.string.default_launcher to R.drawable.ms_home_app_logo, R.string.smooth_volume to R.drawable.ms_volume_up,
+            R.string.home_button to R.drawable.ms_home, R.string.default_launcher to R.drawable.ms_home_app_logo, R.string.stock_home to R.drawable.ms_open_in_new, R.string.smooth_volume to R.drawable.ms_volume_up,
             R.string.recent_previews to R.drawable.ms_view_carousel,
             R.string.section_keys to R.drawable.ms_keyboard, R.string.setup_home to R.drawable.ms_restart_alt,
             R.string.isl_on to R.drawable.ms_widgets, R.string.isl_access to R.drawable.ms_lock, R.string.isl_overlay_access to R.drawable.ms_open_in_new, R.string.isl_overlay to R.drawable.ms_open_in_full, R.string.isl_alert_time to R.drawable.ms_timer, R.string.isl_timers to R.drawable.ms_timer,
@@ -7896,7 +7922,7 @@ class MainActivity : Activity() {
 R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
             R.string.home_button to R.string.help_home_button, R.string.smooth_volume to R.string.help_smooth_volume,
             R.string.recent_previews to R.string.help_recent_previews,
-            R.string.default_launcher to R.string.help_default_launcher,
+            R.string.default_launcher to R.string.help_default_launcher, R.string.stock_home to R.string.help_stock_home,
             R.string.setup_home to R.string.help_run_setup, R.string.section_keys to R.string.help_remote_keys,
             R.string.isl_section to R.string.help_isl_section, R.string.isl_on to R.string.help_isl_on, R.string.isl_access to R.string.help_isl_access, R.string.isl_overlay_access to R.string.help_isl_overlay_access, R.string.isl_overlay to R.string.help_isl_overlay, R.string.isl_alert_time to R.string.help_isl_alert_time,
             R.string.isl_music to R.string.help_isl_music, R.string.isl_idle to R.string.help_isl_idle, R.string.isl_timers to R.string.help_isl_timers,

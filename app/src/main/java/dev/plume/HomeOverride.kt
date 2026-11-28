@@ -156,6 +156,14 @@ class HomeOverride : AccessibilityService() {
 
     fun openRecentApps() = requestHome(recents = true)
 
+    /** Plume opens the TV's own home on purpose: see [HomeWatch.visitStock]. */
+    fun visitStock() {
+        handler.removeCallbacks(jump)
+        watch.visitStock()
+    }
+
+    fun endStockVisit() { watch.visiting = false }
+
     private fun previewsEnabled() = getSharedPreferences("home", MODE_PRIVATE).getBoolean(RECENT_PREVIEWS, false)
 
     private fun requestHome(recents: Boolean) {
@@ -230,6 +238,7 @@ class HomeOverride : AccessibilityService() {
 
     // Marked as Home so the setup check can tell it from Plume being opened from the apps list.
     private fun goHome(recents: Boolean = false) {
+        watch.visiting = false
         if (packageManager.getApplicationInfo(packageName, 0).flags and ApplicationInfo.FLAG_SUSPENDED != 0) return
         val home = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             .putExtra(Remap.OPEN_RECENT_APPS, recents).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

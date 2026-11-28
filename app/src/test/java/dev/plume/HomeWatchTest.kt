@@ -237,4 +237,14 @@ class HomeWatchTest {
         assertEquals(HomeWatch.KEEP, w.opened(xiaomi, "com.mitv.tvhome.MainActivityUserMode", 2_100)) // sent twice per press
         assertNull(w.opened(xiaomi, "com.mitv.tvhome.SomeOtherActivity", 3_000))
     }
+
+    @Test fun aVisitToTheStockHomeStaysUncoveredUntilAnAppOpens() {
+        val w = watch(fire = false)
+        w.visitStock()
+        assertNull("the chosen home is left alone", w.opened(gtv, gtvHome, 1_000))
+        assertNull("so are its other screens", w.opened(gtv, "$gtv.settings.Something", 1_500))
+        assertNull(w.opened("com.android.systemui", "Toast", 2_000))
+        assertNull("an app ends the visit", w.opened("com.netflix.ninja", "Player", 3_000))
+        assertEquals("Back from it comes to Plume", 0L, w.opened(gtv, gtvHome, 4_000))
+    }
 }

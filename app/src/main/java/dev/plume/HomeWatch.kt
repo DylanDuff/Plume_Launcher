@@ -25,6 +25,17 @@ class HomeWatch(private val fire: Boolean, private val homes: () -> Map<String, 
     private var launchedAt = -LAUNCH_WAIT_MS
 
     /**
+     * The user chose the TV's own home from Plume: its screens stay uncovered until an app's window opens, or until
+     * Plume shows again (Home, or Plume opened), which ends the visit through [visiting].
+     */
+    var visiting = false
+
+    fun visitStock() {
+        visiting = true
+        waitingPkg = null
+    }
+
+    /**
      * Plume just started an activity. On Fire OS, Amazon's home can show before that activity does (Settings
      * does this), and a slow TV can take more than a second to open it. Until a window opens, Amazon's home is
      * not a Home press.
@@ -35,6 +46,10 @@ class HomeWatch(private val fire: Boolean, private val homes: () -> Map<String, 
      * [KEEP]: leave any jump still waiting. Null: drop it. Otherwise: go home after this many ms.
      */
     fun opened(pkg: String, cls: String?, now: Long): Long? {
+        if (visiting) {
+            if (pkg in STOCK || pkg == PLUME || pkg == "android" || pkg == "com.android.systemui") return null
+            visiting = false // an app opened from the stock home: Back or Home from it comes to Plume again
+        }
         // System UI events do not show that the user left Home; a different launcher screen does.
         if (waitingPkg != null && ((pkg == waitingPkg && isHome(pkg, cls)) ||
                 pkg == PLUME || pkg == "android" || pkg == "com.android.systemui")) return KEEP
@@ -80,5 +95,6 @@ class HomeWatch(private val fire: Boolean, private val homes: () -> Map<String, 
         const val SETTINGS_WAIT_MS = 550L
         const val LAUNCH_WAIT_MS = 3_000L
         const val KEEP = -1L
+        private val STOCK = setOf(GOOGLE_TV, ANDROID_TV, AMAZON, OLD_AMAZON, XIAOMI)
     }
 }
