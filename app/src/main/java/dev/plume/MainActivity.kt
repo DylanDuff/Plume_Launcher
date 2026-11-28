@@ -5138,10 +5138,10 @@ class MainActivity : Activity() {
             text?.animate()?.alpha(if (focused) 1f else restText)?.setDuration(160)?.start()
         }
         if (text == null) {
-            // Icons share one height. Wordmarks sit in a square viewport, so fit them by width instead
-            // (crop the empty top and bottom) or they shrink to a sliver.
+            // Icons share one height. Wordmarks fit by width instead, or they shrink to a sliver: one in a square
+            // viewport (the vector logos) crops its empty top and bottom, one already cut to the mark just fits.
             if (wordmarkInset != null) {
-                img.scaleType = ImageView.ScaleType.CENTER_CROP
+                img.scaleType = if (icon.intrinsicWidth > icon.intrinsicHeight) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
                 img.setPadding(wordmarkInset, 0, wordmarkInset, 0)
             } else {
                 val s = rowScale() // only home row tiles have no name: All apps keeps its one size
@@ -8408,6 +8408,7 @@ class MainActivity : Activity() {
             "com.google.android.youtube.tv" to 0xFFFF0000.toInt(),
             "com.google.android.youtube.tvmusic" to 0xFFFF0000.toInt(),
             "com.amazon.amazonvideo.livingroom" to 0xFF00A8E1.toInt(),
+            "au.com.ninenow.ctv" to 0xFF0AA6DD.toInt(),
             "com.spotify.tv.android" to 0xFF1DB954.toInt(),
             "org.videolan.vlc" to 0xFFFF8800.toInt(),
             "com.android.vending" to 0xFF01875F.toInt(),
@@ -8444,6 +8445,7 @@ class MainActivity : Activity() {
             "com.google.android.youtube.tv" to (R.drawable.logo_youtube to false),
             "com.google.android.youtube.tvmusic" to (R.drawable.logo_youtubemusic to false),
             "com.amazon.amazonvideo.livingroom" to (R.drawable.logo_primevideo to true),
+            "au.com.ninenow.ctv" to (R.drawable.logo_9now to true), // cut from the app's own banner (white mark only)
             "com.spotify.tv.android" to (R.drawable.logo_spotify to false),
             "org.videolan.vlc" to (R.drawable.logo_vlcmediaplayer to false),
             "com.android.vending" to (R.drawable.logo_googleplay to false),
