@@ -333,8 +333,39 @@ class MainActivity : Activity() {
                        val group: String? = pkg, val wallpaperArt: List<String> = emptyList(), val tmdbType: String? = null)
     /** One row of cards you can switch to: Watch Next, or one app channel that is on. */
     private class CardSource(val key: String, val title: String)
-    /** What the shows row holds: the [sources] it is split in (none when mixed), the one on show and its cards. */
-    private class Cards(val sources: List<CardSource>, val current: CardSource?, val list: List<Prog>, val ahead: List<String> = emptyList())
+    /**
+     * What the shows row holds: the [sources] it is split in (none when mixed), the one on show and its cards.
+     * Per channel, [below] holds every other source with its cards, a row each under the shows row.
+     */
+    private class Cards(val sources: List<CardSource>, val current: CardSource?, val list: List<Prog>, val ahead: List<String> = emptyList(),
+                        val below: List<Pair<CardSource, List<Prog>>> = emptyList())
+
+    /**
+     * A row of show cards: the shows row, or a Per channel row under it ([title] set). Cards exist up to index [fill]'s
+     * last only: the four on screen and the four after them, more as focus moves on. Every card costs drawing time on
+     * each frame of the home screen (20 dropped ~6% of frames on the test TV, 8 about 2%), on screen or not, so the rest
+     * of the list waits until focus gets near.
+     */
+    private inner class CardRow(val row: LinearLayout, var list: List<Prog>, val source: CardSource? = null, val title: TextView? = null) {
+        /** The card focus last had in this row, so Up and Down come back to it. */
+        var last: View? = null
+
+        /** The colour of the cards' text: the shows row's, or the one for the rows that scroll over the whole wallpaper. */
+        val ink get() = if (title == null) watchInk else stackInk
+
+        fun fill(last: Int) {
+            while (row.childCount <= minOf(last, list.size - 1)) row.addView(watchCard(list[row.childCount], row.childCount > 0, ink))
+        }
+
+        fun card(at: Int): View? = (row.getChildAt(at) as? ViewGroup)?.getChildAt(0)
+
+        /** Where Up or Down lands in this row: the card it last had, else its first. */
+        fun landing() = last?.takeIf { it.isAttachedToWindow && it.parent?.parent === row } ?: card(0)
+
+        fun columns() = (0 until row.childCount).map { row.getChildAt(it) as ViewGroup }
+
+        fun posters() = columns().mapNotNull { (it.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? ImageView }
+    }
 
     internal val isl by lazy { CueView(this) }
     internal val prefs by lazy { getSharedPreferences("home", MODE_PRIVATE) }
@@ -369,7 +400,6 @@ class MainActivity : Activity() {
     private var switching = false // the next list is another source of the same row: its cards are swapped in place
     internal var lastTop: View? = null // last focused view in each home row, so Up/Down return to it
     private var lastApp: View? = null
-    private var lastCard: View? = null
     private var editing = false
     private var grabbed: View? = null
     private var holdFired = false
@@ -381,6 +411,10 @@ class MainActivity : Activity() {
 
     private lateinit var appRow: LinearLayout
     private lateinit var watchRow: LinearLayout
+    private lateinit var shows: CardRow // the shows row's cards (watchRow)
+    private lateinit var home: HomeScroll
+    private lateinit var stack: LinearLayout // Per channel: the rows under the shows row
+    private var stackRows = emptyList<CardRow>()
     private lateinit var watchTitle: CrossfadeLabel
     private val appsTitle by lazy { findViewById<TextView>(R.id.appsTitle) }
     private lateinit var watchScroll: View
@@ -459,9 +493,14 @@ class MainActivity : Activity() {
         videoWallpaper = VideoWallpaper(findViewById<SurfaceView>(R.id.videoWallpaper),
             { findViewById<ImageView>(R.id.wallpaper).alpha = 0f },
             { findViewById<ImageView>(R.id.wallpaper).alpha = 1f; if (resumed) toast(getString(R.string.video_cannot_play), long = true) })
-        for (id in intArrayOf(R.id.appScroll, R.id.watchScroll, R.id.allApps)) findViewById<View>(id).setOnScrollChangeListener { _, _, _, _, _ -> glass.kick(150) }
+        for (id in intArrayOf(R.id.appScroll, R.id.watchScroll, R.id.allApps, R.id.home)) findViewById<View>(id).setOnScrollChangeListener { _, _, _, _, _ -> glass.kick(150) }
         appRow = findViewById(R.id.appRow)
         watchRow = findViewById(R.id.watchRow)
+        shows = CardRow(watchRow, emptyList())
+        home = findViewById(R.id.home)
+        stack = findViewById(R.id.stack)
+        home.rows = stack
+        home.anchor = findViewById<View>(R.id.content).paddingTop // a stacked row with focus sits where the top bar does
         watchTitle = findViewById(R.id.watchTitle)
         titleAlpha = watchTitle.alpha
         watchScroll = findViewById(R.id.watchScroll)
@@ -1191,6 +1230,7 @@ class MainActivity : Activity() {
     private var wpThumb: Bitmap? = null
     private var wpFrames: List<Bitmap> = emptyList() // what the text is measured on: the still's thumb, or a video's frames
     private var watchInk = Color.BLACK
+    private var stackInk = Color.WHITE // Per channel rows under the shows row (see fitInk)
     private var iconInk = Color.BLACK
     private var appsInk = Color.BLACK
 
@@ -1213,14 +1253,21 @@ class MainActivity : Activity() {
         appsInk = inkBehind(apps + findViewById<View>(R.id.appScroll))
         for (v in apps) ink(v, appsInk, fade = true)
         ink(findViewById(R.id.rowLabel), appsInk, fade = true)
-        val cols = (0 until watchRow.childCount).map { watchRow.getChildAt(it) as ViewGroup }
-        val watch = listOf(watchTitle) + cols.flatMap { col -> (0 until col.childCount).mapNotNull { col.getChildAt(it) as? TextView } }
-        watchInk = inkBehind(watch)
-        for (v in watch) ink(v, watchInk, fade = true)
-        // The progress bar and the source mark go with the card's text.
-        for (col in cols) for (i in 0 until col.childCount) when (val v = col.getChildAt(i)) {
-            is ProgressBar -> v.progressDrawable = progressBarDrawable(watchInk)
-            is TextView -> if (v.tag == INK_MARK) v.compoundDrawablesRelative[0]?.setTint(watchInk)
+        watchInk = inkBehind(listOf(watchTitle) + cardTexts(shows))
+        inkCards(watchTitle, shows, watchInk)
+        // Per channel rows scroll over the whole picture, so their colour is judged against all of it.
+        if (stackRows.isNotEmpty()) stackInk = inkBehind(listOf(findViewById(R.id.wallpaper)))
+        for (r in stackRows) inkCards(r.title!!, r, stackInk)
+    }
+
+    private fun cardTexts(r: CardRow) = r.columns().flatMap { col -> (0 until col.childCount).mapNotNull { col.getChildAt(it) as? TextView } }
+
+    /** A row's title and card text take [colour]; the progress bars and source marks go with the text. */
+    private fun inkCards(title: TextView, r: CardRow, colour: Int) {
+        for (v in listOf(title) + cardTexts(r)) ink(v, colour, fade = true)
+        for (col in r.columns()) for (i in 0 until col.childCount) when (val v = col.getChildAt(i)) {
+            is ProgressBar -> v.progressDrawable = progressBarDrawable(colour)
+            is TextView -> if (v.tag == INK_MARK) v.compoundDrawablesRelative[0]?.setTint(colour)
         }
     }
 
@@ -1432,8 +1479,7 @@ class MainActivity : Activity() {
             baked.clear()
             glass.clearTiles()
             renderApps()
-            watchKey = null
-            showWatchNext(Cards(cardSources, cardCurrent, watchList))
+            redrawCards()
             isl.style()
         }
         showPanelGlass()
@@ -2190,7 +2236,7 @@ class MainActivity : Activity() {
             visibility = View.INVISIBLE
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        root.addView(layer, root.indexOfChild(findViewById<View>(R.id.content)), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        root.addView(layer, root.indexOfChild(home), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         val controls = label("", 15f).apply {
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -3285,8 +3331,7 @@ class MainActivity : Activity() {
             },
             R.string.show_icons to { _ ->
                 prefs.edit().putBoolean("cw_colour", !cwColour()).apply()
-                watchKey = null // rebuild the cards with the new source icons
-                showWatchNext(Cards(cardSources, cardCurrent, watchList))
+                redrawCards() // with the new source icons
                 renderSettings(R.string.show_icons)
             },
             R.string.isl_idle to { d ->
@@ -5268,12 +5313,6 @@ class MainActivity : Activity() {
             return true
         }
         if (editing && editKey(e, confirm)) return true
-        // Per channel: Down on a card shows the next row, Up the one before (Up on the first goes to the apps).
-        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0 && cardsMode() == ShowRows.PER_CHANNEL && settingsScrim.visibility != View.VISIBLE &&
-            allApps.visibility != View.VISIBLE && currentFocus?.getTag(R.id.watchRow) is Prog &&
-            (e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN || e.keyCode == KeyEvent.KEYCODE_DPAD_UP) &&
-            pageSource(if (e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1)
-        ) return true
         if (e.action == KeyEvent.ACTION_DOWN && settingsScrim.visibility != View.VISIBLE && allApps.visibility != View.VISIBLE) {
             isl.cueRepeat = e.repeatCount
             currentFocus?.let { homeNav(it, e.keyCode) }?.let { it.requestFocus(); return true }
@@ -5291,7 +5330,7 @@ class MainActivity : Activity() {
         fun alive(x: View?) = x?.takeIf { it.isAttachedToWindow }
         val apps = alive(lastApp)?.takeIf { it.parent === appRow } ?: appRow.getChildAt(0)
         val cards = if (watchScroll.visibility != View.VISIBLE) null
-            else alive(lastCard) ?: (watchRow.getChildAt(0) as? ViewGroup)?.getChildAt(0)
+            else alive(shows.last) ?: (watchRow.getChildAt(0) as? ViewGroup)?.getChildAt(0)
         val top = alive(lastTop) ?: findViewById(R.id.launcherSettings)
         val title = watchTitle.takeIf { it.isFocusable && it.visibility == View.VISIBLE }
         val isle = isl.cue.takeIf { it.visibility == View.VISIBLE }
@@ -5316,13 +5355,21 @@ class MainActivity : Activity() {
                 KeyEvent.KEYCODE_DPAD_DOWN -> cards ?: v
                 else -> null
             }
+            // A card: in the shows row, or in a Per channel row under it (Up and Down go from row to row).
             v.getTag(R.id.watchRow) is Prog -> {
-                val i = watchRow.indexOfChild(v.parent as View)
+                val row = v.parent.parent as ViewGroup
+                val i = row.indexOfChild(v.parent as View)
+                val rows = stacked()
+                val at = rows.indexOfFirst { it.row === row } // -1: the shows row
                 when (key) {
-                    KeyEvent.KEYCODE_DPAD_UP -> title ?: apps ?: top
-                    KeyEvent.KEYCODE_DPAD_DOWN -> v
+                    KeyEvent.KEYCODE_DPAD_UP -> when (at) {
+                        -1 -> title ?: apps ?: top
+                        0 -> cards ?: v
+                        else -> rows[at - 1].landing() ?: v
+                    }
+                    KeyEvent.KEYCODE_DPAD_DOWN -> rows.getOrNull(at + 1)?.landing() ?: v
                     KeyEvent.KEYCODE_DPAD_LEFT -> if (i == 0) v else null
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> if (i == watchRow.childCount - 1) v else null
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> if (i == row.childCount - 1) v else null
                     else -> null
                 }
             }
@@ -5332,7 +5379,7 @@ class MainActivity : Activity() {
 
     /** Overlays (All apps, launcher settings) sit on top of the home rows; keep focus from slipping behind them. */
     private fun homeFocusable(on: Boolean) {
-        findViewById<ViewGroup>(R.id.content).descendantFocusability =
+        home.descendantFocusability =
             if (on) ViewGroup.FOCUS_AFTER_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS
     }
 
@@ -6078,10 +6125,13 @@ class MainActivity : Activity() {
     /** The tile or card that [key] names, with the cards built up to it; null when it left the rows (uninstalled, hidden, off the list). */
     private fun homeViewFor(key: String): View? {
         (0 until appRow.childCount).map { appRow.getChildAt(it) }.firstOrNull { it.tag == key }?.let { return it }
-        val at = watchList.indexOfFirst { cardKey(it) == key }
-        if (at < 0) return null
-        addCardsTo(at)
-        return (watchRow.getChildAt(at) as? ViewGroup)?.getChildAt(0)
+        for (r in listOf(shows) + stacked()) {
+            val at = r.list.indexOfFirst { cardKey(it) == key }
+            if (at < 0) continue
+            r.fill(at)
+            return r.card(at)
+        }
+        return null
     }
 
     /**
@@ -6194,7 +6244,7 @@ class MainActivity : Activity() {
         allApps.visibility = View.VISIBLE
         // Glass shows the wallpaper here, so the home screen under the grid has to go; without glass the opaque
         // background covers it anyway.
-        findViewById<View>(R.id.content).visibility = if (recent || glassActive()) View.INVISIBLE else View.VISIBLE
+        home.visibility = if (recent || glassActive()) View.INVISIBLE else View.VISIBLE
         homeFocusable(false)
         val row = if (recent) recentWindowRow else allAppsGrid
         val first = (row.getChildAt(if (at >= 0) minOf(at, row.childCount - 1) else 0) as? ViewGroup)?.getChildAt(0)?.takeIf { recent }
@@ -6350,7 +6400,7 @@ class MainActivity : Activity() {
         val clear = recentClear
         for ((index, app) in list.withIndex()) {
             val preview = if (previews) RecentPreviews.get(this, app.pkg) else null
-            val art = watchList.firstOrNull { it.pkg == app.pkg }?.image?.takeIf { preview == null }
+            val art = shows.list.firstOrNull { it.pkg == app.pkg }?.image?.takeIf { preview == null }
             val window = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(LinearLayout(this@MainActivity).apply {
@@ -6475,7 +6525,7 @@ class MainActivity : Activity() {
         recentsBack = null
         recentAppsOpen = false
         recentWindowRow.removeAllViews()
-        findViewById<View>(R.id.content).visibility = View.VISIBLE
+        home.visibility = View.VISIBLE
         homeFocusable(true)
         renderApps()
         // The row is rebuilt, so a tile is found again by its tag; the top icons stay the same views.
@@ -7271,6 +7321,11 @@ class MainActivity : Activity() {
         }
         publishingPkgs = seen
         val rows = ShowRows.ordered(found.map { it.first }).map { s -> found.first { it.first === s } }
+        // Per channel: the first source fills the shows row and every other one gets a row under it.
+        if (cardsMode() == ShowRows.PER_CHANNEL) {
+            val sources = rows.map { CardSource(it.first.key, it.first.title) }
+            return Cards(sources, sources.firstOrNull(), rows.firstOrNull()?.second ?: emptyList(), below = sources.drop(1).zip(rows.drop(1).map { it.second }))
+        }
         val at = ShowRows.current(rows.map { it.first.key }, prefs.getString("cards_src", null))
         val current = rows.firstOrNull { it.first.key == at }
         // The first posters of the other sources load in the background, so a switch finds them ready.
@@ -7467,15 +7522,8 @@ class MainActivity : Activity() {
 
     /** By title: Left or Right on the title shows the next or the previous source. */
     private fun cycleSource(d: Int) {
-        switchX = d; switchY = 0
+        switchX = d
         switchTo(ShowRows.beside(cardSources.map { it.key }, cardCurrent?.key, d) ?: return) // stops at the ends, as the arrows show
-    }
-
-    /** Per channel: Down on a card shows the next row (+1), Up the one before (-1). False when there is none that way. */
-    private fun pageSource(d: Int): Boolean {
-        switchX = 0; switchY = d
-        switchTo(ShowRows.beside(cardSources.map { it.key }, cardCurrent?.key, d) ?: return false)
-        return true
     }
 
     private fun switchTo(key: String) {
@@ -7486,11 +7534,10 @@ class MainActivity : Activity() {
         refreshWatchNext()
     }
 
-    /** Where the new content of a source change comes from: +1 right or below, -1 left or above (the key's direction). */
+    /** Where the new content of a source change comes from: +1 right, -1 left (the key's direction). */
     private var switchX = 0
-    private var switchY = 0
 
-    /** What the row is called: its own name when mixed, else the source on show; Per channel adds an arrow to each other row. */
+    /** What the row is called: its own name when mixed, else the source on show. */
     private fun rowTitle(): String {
         val cur = cardCurrent
         if (cardsMode() == ShowRows.MIXED || cur == null) return rowName()
@@ -7498,8 +7545,8 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Split by source, the row has one title: the source on show, then a counter (dots up to five sources, "2 / 7" past that).
-     * By title it can be selected: a glass chip that fits the name, with the arrows after the name. The chip's start edge
+     * By title, the row has one title: the source on show, then a counter (dots up to five sources, "2 / 7" past that).
+     * It can be selected: a glass chip that fits the name, with the arrows after the name. The chip's start edge
      * never moves, so the name sits on the grid edge, where the plain title sits, for every source.
      */
     private fun setUpTitle() {
@@ -7538,7 +7585,7 @@ class MainActivity : Activity() {
         if (lp.marginStart != start) { lp.marginStart = start; watchTitle.layoutParams = lp }
         val room = ((resources.displayMetrics.widthPixels - dp(96)) * 2 / 3).toFloat()
         val name = TextUtils.ellipsize(rowTitle(), watchTitle.paint, room, TextUtils.TruncateAt.END)
-        val text: CharSequence = if (cardsMode() == ShowRows.MIXED || cardSources.size < 2 || at < 0) name else {
+        val text: CharSequence = if (cardsMode() != ShowRows.BY_TITLE || cardSources.size < 2 || at < 0) name else {
             val count = if (cardSources.size <= 5) cardSources.indices.joinToString(" ") { if (it == at) "●" else "○" }
                 else "${at + 1} / ${cardSources.size}"
             SpannableStringBuilder(name).append("   ").also {
@@ -7549,7 +7596,7 @@ class MainActivity : Activity() {
             }
         }
         val shift = dp(16).toFloat()
-        watchTitle.change(text, if (fade) TITLE_SLIDE_MS else 0, offsetX = switchX * shift, offsetY = switchY * shift)
+        watchTitle.change(text, if (fade) TITLE_SLIDE_MS else 0, offsetX = switchX * shift)
     }
 
     private fun hideKey(pkg: String?, title: String) = "$pkg/$title"
@@ -7563,10 +7610,10 @@ class MainActivity : Activity() {
     }
 
     /** Small source-app mark for the details line: its logo when we have one (brand colour with colour icons), else its icon (greyscale unless colour). */
-    internal fun sourceIcon(pkg: String?): Drawable? {
+    internal fun sourceIcon(pkg: String?, text: Int = watchInk): Drawable? {
         if (pkg == null) return null
         val colour = cwColour()
-        val tint = BRAND_COLOURS[pkg]?.takeIf { colour } ?: watchInk // a mark without its brand colour goes with the card's text
+        val tint = BRAND_COLOURS[pkg]?.takeIf { colour } ?: text // a mark without its brand colour goes with the card's text
         LOGOS[pkg]?.takeIf { !it.second }?.let { return getDrawable(it.first)!!.mutate().apply { setTint(tint) } }
         return try {
             packageManager.getApplicationIcon(pkg).mutate().apply { if (!colour) colorFilter = GREYSCALE }
@@ -7582,7 +7629,9 @@ class MainActivity : Activity() {
 
     private fun showWatchNext(cards: Cards) {
         val list = cards.list
-        val key = ShowRows.stamp(cards.sources.map { it.key to it.title }, cards.current?.key, list.map { "${it.title}/${it.sub}/${it.progress}/${it.image}" })
+        fun stamp(p: Prog) = "${p.title}/${p.sub}/${p.progress}/${p.image}"
+        val key = ShowRows.stamp(cards.sources.map { it.key to it.title }, cards.current?.key,
+            list.map { stamp(it) } + cards.below.flatMap { (s, l) -> listOf("#${s.key}") + l.map { stamp(it) } })
         if (key == watchKey) { // unchanged: keep views (and focus) as they are, just fill in missing posters
             retryPosters()
             return
@@ -7591,13 +7640,14 @@ class MainActivity : Activity() {
         val inPlace = switching && watchRow.childCount > 0 && list.isNotEmpty() && cardCurrent != null
         switching = false
         watchKey = key
-        watchList = list
+        shows.list = list
         cardSources = cards.sources
         cardCurrent = cards.current
         for (uri in cards.ahead) if (posters.get(uri) == null && loading.add(uri)) posterIo.execute {
             try { decode(uri)?.let { posters.put(uri, it) } } catch (e: Exception) { android.util.Log.w("TvHome", "poster failed: $uri ($e)") } finally { loading.remove(uri) }
         }
         if (cardsPage) pickCardsRows((settingsList.indexOfChild(currentFocus) - 1).coerceIn(0, CARDS_ROWS.size - 1)) // child 0 is the note
+        showStack(cards.below)
         if (inPlace) { // no wait for posters: each one fades in on its card when it is there
             showTitle(fade = true)
             swapCards()
@@ -7609,17 +7659,73 @@ class MainActivity : Activity() {
         watchRow.removeAllViews()
         placeRow(animate = false)
         // ~16 ms per card here and only four show at once: the first four now, the next four on the next frame.
-        addCardsTo(3)
+        shows.fill(3)
         watchRow.post { fitInk() }
-        ui.post { if (watchKey == key) addCardsTo(CARDS_AHEAD - 1) } // unless a newer list replaced this one
+        ui.post { if (watchKey == key) shows.fill(CARDS_AHEAD - 1) } // unless a newer list replaced this one
         if (focusedAt >= 0) {
-            val at = watchList.indexOfFirst { cardKey(it) == focusedKey }.takeIf { it >= 0 } ?: focusedAt.coerceAtMost(watchList.size - 1)
-            addCardsTo(at) // the card may be past the first ones that are built
+            val at = shows.list.indexOfFirst { cardKey(it) == focusedKey }.takeIf { it >= 0 } ?: focusedAt.coerceAtMost(shows.list.size - 1)
+            shows.fill(at) // the card may be past the first ones that are built
             ((watchRow.getChildAt(at) as? LinearLayout)?.getChildAt(0) ?: appRow.getChildAt(0))?.requestFocus()
         }
     }
 
-    private var watchList = emptyList<Prog>()
+    /** The same cards built again (a new look, other source icons), the Per channel rows with them. */
+    private fun redrawCards() {
+        watchKey = null
+        showWatchNext(Cards(cardSources, cardCurrent, shows.list, below = stackRows.map { it.source!! to it.list }))
+    }
+
+    /** The Per channel rows when they show: empty with any other Rows choice, or while the shows row is hidden. */
+    private fun stacked() = if (stack.visibility == View.VISIBLE) stackRows else emptyList()
+
+    /**
+     * Per channel: a row for each source after the first, under the shows row, reached by scrolling the page down (see
+     * HomeScroll). Built again whole when anything in them changes; focus in one stays on the same show in the same row.
+     */
+    private fun showStack(below: List<Pair<CardSource, List<Prog>>>) {
+        val focus = currentFocus
+        val focusedRow = stackRows.indexOfFirst { it.row.hasFocus() }
+        val focusedAt = stackRows.getOrNull(focusedRow)?.row?.indexOfChild(focus?.parent as? View) ?: -1
+        val focusedKey = (focus?.getTag(R.id.watchRow) as? Prog)?.let { cardKey(it) }
+        stack.removeAllViews()
+        stackRows = below.map { (source, list) -> stackRow(source, list) }
+        placeRow(animate = false) // shows or hides the stack with the shows row
+        if (stackRows.isEmpty()) home.toTop()
+        // Each row builds what is on screen now and the rest of its first eight a frame later, as the shows row does.
+        for (r in stackRows) r.fill(3)
+        val rows = stackRows
+        ui.post { if (stackRows === rows) rows.forEach { it.fill(CARDS_AHEAD - 1) } }
+        if (focusedRow >= 0) {
+            val r = stackRows.getOrNull(focusedRow) ?: stackRows.lastOrNull()
+            val at = r?.list?.indexOfFirst { cardKey(it) == focusedKey }?.takeIf { it >= 0 } ?: focusedAt.coerceIn(0, maxOf(0, (r?.list?.size ?: 1) - 1))
+            r?.fill(at)
+            (r?.card(at) ?: shows.landing() ?: appRow.getChildAt(0))?.requestFocus()
+        }
+        stack.post { fitInk() }
+    }
+
+    /** One Per channel row: the shows row's own layout (shows_row.xml) again, with its ids cleared so they stay unique. */
+    private fun stackRow(source: CardSource, list: List<Prog>): CardRow {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+        }
+        layoutInflater.inflate(R.layout.shows_row, box, true)
+        val title = box.getChildAt(0) as TextView
+        val scroll = box.getChildAt(1) as ViewGroup
+        val row = scroll.getChildAt(0) as LinearLayout
+        for (v in listOf(title, scroll, row)) v.id = View.NO_ID
+        title.text = source.title
+        title.isSingleLine = true
+        title.ellipsize = TextUtils.TruncateAt.END
+        (title.layoutParams as LinearLayout.LayoutParams).topMargin = dp(STACK_GAP)
+        title.visibility = View.VISIBLE
+        scroll.visibility = View.VISIBLE
+        scroll.setOnScrollChangeListener { _, _, _, _, _ -> glass.kick(150) }
+        stack.addView(box, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        return CardRow(row, list, source, title)
+    }
 
     /** "always", "down" (hidden until Down reaches it) or "never". */
     private fun rowShow() = prefs.getString("row_show", "always")!!.takeIf { it in ROW_SHOW } ?: "always"
@@ -7636,7 +7742,7 @@ class MainActivity : Activity() {
      */
     private fun placeRow(animate: Boolean) {
         val show = rowShow()
-        val has = watchList.isNotEmpty()
+        val has = shows.list.isNotEmpty()
         val keepSpace = show != "always" && !rowDrops() // "Stays put": the apps keep their place, even with no shows
         // With no shows, an invisible stand-in card holds the row's height, so the apps don't fall to the bottom.
         if (!has && keepSpace && watchRow.childCount == 0) watchRow.addView(watchCard(Prog(" ", " ", 0, null, null, null), false))
@@ -7647,6 +7753,7 @@ class MainActivity : Activity() {
             else -> View.VISIBLE
         }
         if (watchScroll.visibility != vis) { watchTitle.visibility = vis; watchScroll.visibility = vis }
+        stack.visibility = if (vis == View.VISIBLE && stackRows.isNotEmpty()) View.VISIBLE else View.GONE
         val hidden = show == "down" && has && !rowOut
         // From where the app row sits above the bottom row to where it would sit without it.
         val drop = (watchScroll.bottom - appScroll.bottom).toFloat().coerceAtLeast(0f)
@@ -7666,21 +7773,10 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Cards exist up to index [last] only: the four on screen and the four after them, more as focus moves on.
-     * Every card costs drawing time on each frame of the home screen (20 dropped ~6% of frames on the test
-     * TV, 8 about 2%), on screen or not, so the rest of the list waits until focus gets near.
-     */
-    private fun addCardsTo(last: Int) {
-        while (watchRow.childCount <= minOf(last, watchList.size - 1)) {
-            watchRow.addView(watchCard(watchList[watchRow.childCount], watchRow.childCount > 0))
-        }
-    }
-
-    /**
      * Four posters across, each two apps-row columns wide. Progress sits on the artwork's bottom edge;
      * title and details (source, episode, time left) go underneath.
      */
-    private fun watchCard(p: Prog, gapBefore: Boolean): View {
+    private fun watchCard(p: Prog, gapBefore: Boolean, colour: Int = watchInk): View {
         val gap = dp(GRID_GAP)
         val w = (resources.displayMetrics.widthPixels - dp(96) - gap * 3) / 4
         val col = LinearLayout(this).apply {
@@ -7702,7 +7798,7 @@ class MainActivity : Activity() {
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END // MARQUEE while focused
             marqueeRepeatLimit = -1
-            ink(this, watchInk)
+            ink(this, colour)
             // TextView widens its clip by the shadow, so a scrolling title would show past the card's sides.
             addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ -> v.clipBounds = Rect(0, -dp(4), r - l, b - t + dp(4)) }
         }
@@ -7711,9 +7807,9 @@ class MainActivity : Activity() {
         style(frame, dp(8), card = true, lift = 1.1f, frost = false) { focused ->
             title.isSelected = focused
             title.ellipsize = if (focused) TextUtils.TruncateAt.MARQUEE else TextUtils.TruncateAt.END
-            if (focused) {
-                lastCard = frame
-                addCardsTo(watchRow.indexOfChild(col) + CARDS_AHEAD)
+            if (focused) (listOf(shows) + stackRows).firstOrNull { it.row === col.parent }?.let { r ->
+                r.last = frame
+                r.fill(r.row.indexOfChild(col) + CARDS_AHEAD)
             }
         }
         frame.addView(img, MATCH_PARENT, MATCH_PARENT)
@@ -7723,7 +7819,7 @@ class MainActivity : Activity() {
         // Thin bar under the poster, card width. Kept (invisible) when there's no progress so titles line up.
         col.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            progressDrawable = progressBarDrawable(watchInk)
+            progressDrawable = progressBarDrawable(colour)
         }, LinearLayout.LayoutParams(w, dp(3)).apply { topMargin = dp(8) })
         col.addView(title)
         col.addView(TextView(this).apply {
@@ -7731,19 +7827,19 @@ class MainActivity : Activity() {
             textSize = 12f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            ink(this, watchInk)
+            ink(this, colour)
             alpha = 0.8f
             setPadding(0, dp(2), 0, 0)
             compoundDrawablePadding = dp(6)
         })
-        bindCard(col, p)
+        bindCard(col, p, colour = colour)
         return col
     }
 
     /**
      * Keep the card and focus in place. Text and posters crossfade together.
      */
-    private fun bindCard(col: ViewGroup, p: Prog, fade: Boolean = false, delay: Long = 0) {
+    private fun bindCard(col: ViewGroup, p: Prog, fade: Boolean = false, delay: Long = 0, colour: Int = watchInk) {
         val frame = col.getChildAt(0) as ViewGroup
         val img = frame.getChildAt(0) as ImageView
         val bar = col.getChildAt(1) as ProgressBar
@@ -7751,13 +7847,12 @@ class MainActivity : Activity() {
         val sub = col.getChildAt(3) as TextView
         frame.setTag(R.id.watchRow, p) // holding OK hides it (see onHold)
         frame.contentDescription = p.title
-        val icon = sourceIcon(p.pkg)
+        val icon = sourceIcon(p.pkg, colour)
         bar.setProgress(p.progress, fade && ValueAnimator.areAnimatorsEnabled())
         bar.visibility = if (p.progress > 0) View.VISIBLE else View.INVISIBLE
         val slide = fade && ValueAnimator.areAnimatorsEnabled()
         val dx = switchX * dp(SLIDE).toFloat()
-        val dy = switchY * dp(SLIDE).toFloat()
-        fun swap(v: View, rest: Float, after: Long, set: () -> Unit) = if (slide) slideSwap(v, rest, delay + after, dx, dy, set) else set()
+        fun swap(v: View, rest: Float, after: Long, set: () -> Unit) = if (slide) slideSwap(v, rest, delay + after, dx, set) else set()
         swap(title, 1f, 0) { title.text = p.title }
         swap(sub, 0.8f, 20) {
             sub.text = p.sub
@@ -7765,7 +7860,7 @@ class MainActivity : Activity() {
             sub.setCompoundDrawablesRelative(icon, null, null, null)
             // A plain mark (not the app's own icon, not in brand colour) follows the text, as fitInk tints it.
             sub.tag = if (LOGOS[p.pkg]?.second == false && (!cwColour() || BRAND_COLOURS[p.pkg] == null)) INK_MARK else null
-            if (sub.tag == INK_MARK) icon?.setTint(watchInk)
+            if (sub.tag == INK_MARK) icon?.setTint(colour)
             // Split by source, a card without details keeps their space, or the row would change height with the source.
             sub.visibility = if (p.sub.isNotEmpty() || icon != null) View.VISIBLE else if (cardsMode() == ShowRows.MIXED) View.GONE else View.INVISIBLE
         }
@@ -7783,13 +7878,13 @@ class MainActivity : Activity() {
      * from the other side to [rest] alpha. These are view properties, so the GPU moves what is drawn and nothing is drawn again
      * on each frame. The card frame clips the poster, so the card stays still and only its picture moves.
      */
-    private fun slideSwap(v: View, rest: Float, delay: Long, dx: Float, dy: Float, set: () -> Unit) {
+    private fun slideSwap(v: View, rest: Float, delay: Long, dx: Float, set: () -> Unit) {
         v.animate().cancel()
-        v.animate().translationX(-dx).translationY(-dy).alpha(0f).setStartDelay(delay).setDuration(SLIDE_OUT_MS)
+        v.animate().translationX(-dx).alpha(0f).setStartDelay(delay).setDuration(SLIDE_OUT_MS)
             .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction {
                 set()
-                v.translationX = dx; v.translationY = dy
-                v.animate().translationX(0f).translationY(0f).alpha(rest).setStartDelay(0).setDuration(CARD_SLIDE_MS - SLIDE_OUT_MS)
+                v.translationX = dx
+                v.animate().translationX(0f).alpha(rest).setStartDelay(0).setDuration(CARD_SLIDE_MS - SLIDE_OUT_MS)
                     .setInterpolator(CrossfadeLabel.EASE).withEndAction(null).start()
             }.start()
     }
@@ -7800,12 +7895,12 @@ class MainActivity : Activity() {
      */
     private fun swapCards() {
         for (i in watchRow.childCount - 1 downTo 0) if (watchRow.getChildAt(i).tag == FADING) watchRow.removeViewAt(i)
-        val kept = minOf(watchRow.childCount, watchList.size)
+        val kept = minOf(watchRow.childCount, shows.list.size)
         // A new source starts at its first show, at the start of the row.
         if (watchRow.hasFocus()) (watchRow.getChildAt(0) as ViewGroup).getChildAt(0).requestFocus()
         (watchScroll as? android.widget.HorizontalScrollView)?.smoothScrollTo(0, 0)
         // Only the cards on screen move, left to right; the ones past them change at once.
-        for (i in 0 until kept) bindCard(watchRow.getChildAt(i) as ViewGroup, watchList[i], fade = i < 4, delay = i * STAGGER_MS)
+        for (i in 0 until kept) bindCard(watchRow.getChildAt(i) as ViewGroup, shows.list[i], fade = i < 4, delay = i * STAGGER_MS)
         for (i in watchRow.childCount - 1 downTo kept) {
             val col = watchRow.getChildAt(i)
             if (col.hasFocus()) (watchRow.getChildAt(kept - 1) as ViewGroup).getChildAt(0).requestFocus()
@@ -7813,12 +7908,12 @@ class MainActivity : Activity() {
             col.animate().alpha(0f).setDuration(SWAP_OUT_MS).withEndAction { watchRow.removeView(col) }.start()
         }
         val before = watchRow.childCount
-        addCardsTo(3)
+        shows.fill(3)
         for (i in before until watchRow.childCount) watchRow.getChildAt(i).apply { alpha = 0f; animate().alpha(1f).setStartDelay(i * STAGGER_MS).setDuration(CARD_SLIDE_MS).start() }
         placeRow(animate = false)
         watchRow.post { fitInk() }
         val key = watchKey
-        ui.post { if (watchKey == key) addCardsTo(CARDS_AHEAD - 1) }
+        ui.post { if (watchKey == key) shows.fill(CARDS_AHEAD - 1) }
     }
 
     /** [ink] fills it; the track is a faint version on the same side, light behind white and dark behind near-black. */
@@ -7871,10 +7966,7 @@ class MainActivity : Activity() {
     private fun posterArrived(uri: String) {
         if (isDestroyed) return
         val bmp = posters.get(uri) ?: return
-        for (i in 0 until watchRow.childCount) {
-            val img = ((watchRow.getChildAt(i) as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? ImageView ?: continue
-            if (img.tag == uri) showPoster(img, uri, bmp)
-        }
+        for (img in cardPosters()) if (img.tag == uri) showPoster(img, uri, bmp)
     }
 
     private fun showPoster(v: ImageView, uri: String, bmp: Bitmap) {
@@ -7896,11 +7988,11 @@ class MainActivity : Activity() {
 
     /** Cards whose poster never arrived (offline, server timeout) try again; loaded ones are left alone. */
     private fun retryPosters() {
-        for (i in 0 until watchRow.childCount) {
-            val img = ((watchRow.getChildAt(i) as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? ImageView ?: continue
-            if (img.tag != img.getTag(R.id.poster_loaded)) loadPoster(img, img.tag as? String)
-        }
+        for (img in cardPosters()) if (img.tag != img.getTag(R.id.poster_loaded)) loadPoster(img, img.tag as? String)
     }
+
+    /** Every card's poster: the shows row's and the Per channel rows'. */
+    private fun cardPosters() = (listOf(shows) + stackRows).flatMap { it.posters() }
 
     /** Downsample to card size in RGB_565 so a dozen posters stay around 1-2 MB. */
     /** At least [wide] px across (halved while it stays that wide); [config] RGB_565 for small cards, ARGB for large art. */
@@ -8192,6 +8284,7 @@ class MainActivity : Activity() {
         const val STAGGER_MS = 30L // each card starts this long after the one before it
         const val SLIDE = 24 // dp the content moves
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
+        const val STACK_GAP = 22 // dp from one Per channel row's cards to the next row's title
         const val FADING = "fading" // the tag of a card that is fading out
         const val CARDS_AHEAD = 8 // Continue Watching cards built past the focused one (see addCardsTo)
         val READ_PHOTOS = if (Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_IMAGES" else "android.permission.READ_EXTERNAL_STORAGE"

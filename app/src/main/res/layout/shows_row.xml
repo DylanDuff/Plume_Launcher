@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A row of show cards: its title, then the cards in a SnapScrollView. Included once in activity_main as the
+     shows row (ids watchTitle, watchScroll, watchRow), and inflated again for each Per channel row (ids cleared). -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <dev.plume.CrossfadeLabel
+        android:id="@+id/watchTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:alpha="0.7"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/continue_watching"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <!-- 16dp between the title and the cards: room for the focused card's rise (~13dp). -->
+    <dev.plume.SnapScrollView
+        android:id="@+id/watchScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="-16dp"
+        android:layout_marginTop="-8dp"
+        android:layout_marginEnd="-16dp"
+        android:layout_marginBottom="-24dp"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="24dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/watchRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:orientation="horizontal" />
+    </dev.plume.SnapScrollView>
+</merge>
