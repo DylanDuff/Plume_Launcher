@@ -1459,22 +1459,59 @@ class MainActivity : Activity() {
      * blurred hard, as only its colours should show, and scaled up smooth. None for a plain background.
      */
     private fun showBackdrop(px: IntArray?) {
-        val view = findViewById<ImageView>(R.id.backdrop)
-        if (px == null) return view.setImageDrawable(null)
+        if (px == null) { backdropPicture = null; return backdrop.clear() }
         io.execute {
-            val blurred = Bitmap.createBitmap(boxBlur(px, GLASS_W, GLASS_H, BACKDROP_BLUR, passes = 3), GLASS_W, GLASS_H, Bitmap.Config.ARGB_8888)
+            // Mutable, to dim it once here, into the picture: nothing is done to it on any frame after.
+            val blurred = Bitmap.createBitmap(GLASS_W, GLASS_H, Bitmap.Config.ARGB_8888)
+                .apply { setPixels(boxBlur(px, GLASS_W, GLASS_H, BACKDROP_BLUR, passes = 3), 0, GLASS_W, 0, 0, GLASS_W, GLASS_H) }
+            Canvas(blurred).drawColor(BACKDROP_DIM)
             ui.post {
                 if (isDestroyed || glassPixels !== px) return@post // a newer picture is on its way
-                view.setImageDrawable(BitmapDrawable(resources, blurred).apply { isFilterBitmap = true })
-                view.setColorFilter(BACKDROP_DIM, PorterDuff.Mode.SRC_ATOP)
+                backdropPicture = blurred
+                if (backdropOn) backdrop.show(blurred) {} // over the rows now: the new picture at once
             }
         }
     }
 
-    /** The backdrop follows the page: none on the first screen, all of it once the first screen has half gone. */
+    private var backdropOn = false
+    private var backdropFade: ValueAnimator? = null
+
+    /**
+     * Into the stacked rows (the page scrolled past a quarter of the first screen) the backdrop fades in over the sharp
+     * wallpaper; back on the first screen it fades out. The backdrop is a surface the display composes: painted in the
+     * window, a whole-screen picture on every frame tripled a scroll's frame time on the test TV, whose wallpaper is a
+     * surface too and so had cost the window nothing.
+     */
     private fun fadeBackdrop(scrollY: Int) {
-        findViewById<View>(R.id.backdrop).alpha = (scrollY / (home.height * 0.5f)).coerceIn(0f, 1f)
+        val on = scrollY > home.height / 4
+        if (on == backdropOn) return
+        backdropOn = on
+        val picture = backdropPicture ?: return // a plain background: nothing to blur
+        val sharp = findViewById<ImageView>(R.id.wallpaper)
+        backdropFade?.cancel()
+        // The surface is there only while some of it shows: off, it costs the display nothing either.
+        if (on && findViewById<View>(R.id.backdrop).visibility != View.VISIBLE) { backdrop.fade(0); backdrop.show(picture) {} }
+        // The backdrop fades in its own surface, the sharp picture (when it is the window's, not a surface) out by its
+        // own alpha: the window paints nothing more on any frame than it did before.
+        backdropFade = ValueAnimator.ofInt(backdrop.opacity, if (on) 255 else 0).apply {
+            duration = BACKDROP_FADE_MS
+            interpolator = STANDARD
+            addUpdateListener {
+                val a = it.animatedValue as Int
+                backdrop.fade(a)
+                sharp.imageAlpha = 255 - a
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (backdropFade === animation && !on) backdrop.clear()
+                }
+            })
+            start()
+        }
     }
+
+    /** The blurred, dimmed picture for the backdrop, kept while the surface is away. */
+    private var backdropPicture: Bitmap? = null
 
     /** A card that is Frosted whatever the Glass setting is (see [homePopup]). */
     private var frostedCard: java.lang.ref.WeakReference<GlassDrawable>? = null
@@ -1575,6 +1612,12 @@ class MainActivity : Activity() {
     }
 
     private val photoWallpaper by lazy { PhotoWallpaperSurface(findViewById(R.id.photoWallpaper)) { ground } }
+
+    /** The blurred backdrop's surface, over the photo and video surfaces, under the window (see fadeBackdrop). */
+    private val backdrop by lazy {
+        val view = findViewById<SurfaceView>(R.id.backdrop).apply { setZOrderMediaOverlay(true) }
+        PhotoWallpaperSurface(view, BACKDROP_W, BACKDROP_H, translucent = true) { ground }
+    }
 
     @Suppress("DEPRECATION") // defaultDisplay is the fallback on Android 8 and 9.
     private fun supportsUhdWallpaper(): Boolean {
@@ -8305,9 +8348,16 @@ class MainActivity : Activity() {
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
         const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
         const val STACK_GAP = 14
+        const val ROW_DIM = 0.6f // a Per channel row without focus, while another has it
+        const val ROW_EASE_MS = 250L // a row's height and brightness easing as focus moves between rows
+        const val TITLE_REST = 0.9f // a stacked row's title, as the shows row's (shows_row.xml)
+        val STANDARD = android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f) // Material's standard curve
         const val CARD_WIDTH = 0.96f // of a quarter of the row: four fit with the next peeking in, as on Google TV
         const val RING_PAD = 6 // dp around a show card's poster for its focus ring: 3 of ring, 3 of gap
         const val TEXT_FADE_MS = 150L // card text coming into sight
+        const val BACKDROP_FADE_MS = 300L
+        const val BACKDROP_W = 640 // the backdrop surface; the display scales it to the screen, smooth
+        const val BACKDROP_H = 360
         const val BACKDROP_BLUR = 8 // px of the 320x180 picture, 3 passes: only the colours are left
         const val BACKDROP_DIM = 0x40000000 // a quarter black over it: rows stand apart without the picture going dark
         // dp from the top of the screen to a focused stacked row's title: the row above peeks in over it, as on Google TV.

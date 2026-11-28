@@ -20,20 +20,20 @@
         android:importantForAccessibility="no"
         android:visibility="gone" />
 
+    <!-- The wallpaper blurred and dimmed, on its own surface: shown as the page scrolls past the first screen, to set
+         the stacked rows apart from the picture, as Google TV's rows are from its hero (see fadeBackdrop). Before the
+         wallpaper image, so the hole it punches in the window doesn't erase that picture. -->
+    <SurfaceView
+        android:id="@+id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/wallpaper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
-
-    <!-- The wallpaper blurred and dimmed: fades in as the page scrolls past the first screen, to set the stacked
-         rows apart from the picture, as Google TV's rows are from its hero (see showBackdrop). -->
-    <ImageView
-        android:id="@+id/backdrop"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:alpha="0"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop" />
 
