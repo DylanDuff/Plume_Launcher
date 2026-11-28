@@ -18,8 +18,20 @@ internal object ShowRows {
 
     class Source(val key: String, val title: String, val kind: Kind)
 
-    /** Watch Next first, then the Continue Watching channels, then the others. Each group keeps the order it came in. */
-    fun ordered(sources: List<Source>) = sources.sortedBy { it.kind.ordinal }
+    /**
+     * The rows in the order chosen with Move row ([saved], source keys), then any source not in it: Watch Next first,
+     * then the Continue Watching channels, then the others. Each group keeps the order it came in.
+     */
+    fun ordered(sources: List<Source>, saved: List<String> = emptyList()) =
+        sources.sortedWith(compareBy<Source> { saved.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.thenBy { it.kind.ordinal })
+
+    /** [key] one place up (-1) or down (+1) in [keys]; past either end the order stays. */
+    fun move(keys: List<String>, key: String, d: Int): List<String> {
+        val at = keys.indexOf(key)
+        val to = at + d
+        if (at < 0 || to !in keys.indices) return keys
+        return keys.toMutableList().apply { removeAt(at); add(to, key) }
+    }
 
     /** The source on show: the saved one if it is still there, else the first. Null with no source. */
     fun current(keys: List<String>, saved: String?) = keys.firstOrNull { it == saved } ?: keys.firstOrNull()

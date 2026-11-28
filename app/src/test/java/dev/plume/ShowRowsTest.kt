@@ -23,6 +23,21 @@ class ShowRowsTest {
         assertEquals(listOf("watchnext", "stremio-cw", "other-cw", "plex", "catalog"), ShowRows.ordered(given).map { it.key })
     }
 
+    @Test fun aSavedOrderComesFirstAndNewSourcesFollowByKind() {
+        val given = listOf(src("watchnext", ShowRows.Kind.WATCH_NEXT), src("plex", ShowRows.Kind.OTHER),
+            src("yt", ShowRows.Kind.OTHER), src("stremio-cw", ShowRows.Kind.CONTINUE))
+        assertEquals(listOf("yt", "watchnext", "stremio-cw", "plex"), ShowRows.ordered(given, listOf("yt", "watchnext", "gone")).map { it.key })
+    }
+
+    @Test fun moveStepsOnePlaceAndStopsAtTheEnds() {
+        val keys = listOf("a", "b", "c")
+        assertEquals(listOf("b", "a", "c"), ShowRows.move(keys, "a", 1))
+        assertEquals(listOf("a", "c", "b"), ShowRows.move(keys, "c", -1))
+        assertEquals(keys, ShowRows.move(keys, "a", -1))
+        assertEquals(keys, ShowRows.move(keys, "c", 1))
+        assertEquals(keys, ShowRows.move(keys, "gone", 1))
+    }
+
     @Test fun theSavedSourceIsKeptWhileItExistsElseTheFirstOne() {
         assertEquals("b", ShowRows.current(listOf("a", "b", "c"), "b"))
         assertEquals("a", ShowRows.current(listOf("a", "b", "c"), "gone"))

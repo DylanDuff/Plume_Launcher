@@ -102,6 +102,8 @@
     <string name="banner">Banner</string>
     <string name="banner_mono">Monochrome banner</string>
     <string name="restore_hidden">Hidden shows</string>
+    <string name="move_row">Move row</string>
+    <string name="move_row_hint">▲ ▼ move the row · OK places it · Back undoes</string>
     <string name="shows_from">Apps and rows</string>
     <string name="choose_shows_hint">OK on an app chooses what it adds: the shows you are watching, and its own rows.</string>
     <string name="help_shows_from">Choose each app\'s shows: what you are watching in it, and the rows it offers, like Recommended.</string>

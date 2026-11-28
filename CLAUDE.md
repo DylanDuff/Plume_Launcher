@@ -50,6 +50,15 @@ on slow TVs). Do not add libraries.
 - While it is open, `routeKey` hands it every key (`controls.key`) and `homeFocusable(false)` blocks the page.
   `HomeScroll` must stay non-focusable or focus falls onto the page itself.
 
+## Shows sources and order
+
+- **Apps and rows** (`pickShowSources`) is an `AppChoice` in the All apps grid; OK opens `appShowsMenu` for that
+  app. `cw_off` (packages) filters Watch Next items only; `ch_flip` holds channels flipped from `channelOn`'s default.
+  `appChannels()` lists `TYPE_PREVIEW` channels only (TCL Live TV writes hundreds of broadcast channels).
+- `AppChoice` (title, hint, apps, on, pick, setting) is the one grid picker; Choose apps uses it too.
+- Row order: `rows_order` pref (source keys), applied by `ShowRows.ordered`; Move row (`movingRow`) reorders the
+  rows already on screen via `showRows` without re-querying.
+
 ## App tile marks
 
 - Order: icon pack → `LOGOS` (bundled marks; `true` = wordmark, sized by width via `wordmarkInset`) → a mark

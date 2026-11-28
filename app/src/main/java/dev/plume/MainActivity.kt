@@ -717,6 +717,7 @@ class MainActivity : Activity() {
             ui.removeCallbacks(wallpaperTick)
             if (editing) endEdit()
             controls.close() // Home or an app opened: a moved tile goes back
+            if (movingRow != null) endRowMove(keep = true) // the row stays where it was moved to
         }
         super.onPause()
     }
@@ -5309,6 +5310,7 @@ class MainActivity : Activity() {
         val confirm = e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER ||
             e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
         if (controls.open && controls.key(e, confirm)) return true
+        if (movingRow != null && rowMoveKey(e, confirm)) return true
         if (confirm) {
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) holdFired = false
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount > 0) {
@@ -5538,8 +5540,10 @@ class MainActivity : Activity() {
 
     /** Hold OK on a Continue Watching card: hide the show, or open its app rather than the episode. */
     private fun watchMenu(v: View, p: Prog) {
+        val row = rowKeyOf(v)
         holdMenu(v, listOfNotNull(
             if (locked()) null else getString(R.string.remove_from_cw) to { hideWatch(p) },
+            if (locked() || row == null || rowKeys().size < 2) null else getString(R.string.move_row) to { startRowMove(row) },
             if (!locked()) null else getString(R.string.unlock_to_edit) to { unlock { v.requestFocus(); watchMenu(v, p) } },
             p.pkg?.let { pkg ->
                 getString(R.string.open_app) to {
@@ -7128,7 +7132,7 @@ class MainActivity : Activity() {
                 readPrograms(TvContract.buildPreviewProgramsUriForChannel(id), hidden, "ch$id"))
         }
         publishingPkgs = seen
-        val rows = ShowRows.ordered(found.map { it.first }).map { s -> found.first { it.first === s } }
+        val rows = ShowRows.ordered(found.map { it.first }, rowsOrder()).map { s -> found.first { it.first === s } }
         // Per channel: the first source fills the shows row and every other one gets a row under it.
         if (cardsMode() == ShowRows.PER_CHANNEL) {
             val sources = rows.map { CardSource(it.first.key, it.first.title) }
@@ -7374,7 +7378,7 @@ class MainActivity : Activity() {
     private fun rowTitle(): String {
         val cur = cardCurrent
         if (cardsMode() == ShowRows.MIXED || cur == null) return rowName()
-        return cur.title
+        return rowLabel(cur)
     }
 
     /**
@@ -7502,6 +7506,69 @@ class MainActivity : Activity() {
         }
     }
 
+    // ---------- moving a Per channel row (hold OK on a card › Move row) ----------
+
+    /** The row being moved: Up and Down move it, OK places it, Back puts every row back. Null while none is. */
+    private var movingRow: String? = null
+    private var rowsBefore = emptyList<String>()
+
+    private fun rowsOrder() = prefs.getString("rows_order", null)?.split(',').orEmpty()
+
+    /** Per channel's rows on screen, top to bottom, by source key. Empty in the other modes, which have one row. */
+    private fun rowKeys() = if (cardsMode() != ShowRows.PER_CHANNEL) emptyList() else listOfNotNull(cardCurrent?.key) + stacked().mapNotNull { it.source?.key }
+
+    private fun rowKeyOf(card: View): String? {
+        val row = card.parent?.parent ?: return null
+        return if (row === watchRow) cardCurrent?.key else stackRows.firstOrNull { it.row === row }?.source?.key
+    }
+
+    /** A row's title; the one being moved is marked, so it's clear what Up and Down move. */
+    private fun rowLabel(s: CardSource) = if (s.key == movingRow) "↕  ${s.title}" else s.title
+
+    private fun startRowMove(key: String) {
+        rowsBefore = rowKeys()
+        movingRow = key
+        showRows(rowsBefore)
+        toast(getString(R.string.move_row_hint))
+    }
+
+    /** Every key while a row moves. Left and Right still browse its cards. */
+    private fun rowMoveKey(e: KeyEvent, confirm: Boolean): Boolean {
+        val key = movingRow ?: return false
+        val down = e.action == KeyEvent.ACTION_DOWN
+        when {
+            e.keyCode == KeyEvent.KEYCODE_BACK -> if (!down) endRowMove(keep = false)
+            confirm -> if (!down) endRowMove(keep = true)
+            e.keyCode == KeyEvent.KEYCODE_DPAD_UP || e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> if (down) {
+                val keys = ShowRows.move(rowKeys(), key, if (e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1)
+                if (keys != rowKeys()) { saveRowsOrder(keys); showRows(keys) }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    private fun endRowMove(keep: Boolean) {
+        val key = movingRow ?: return
+        movingRow = null
+        val keys = if (keep) rowKeys() else rowsBefore
+        saveRowsOrder(keys)
+        showRows(keys, focus = key)
+    }
+
+    private fun saveRowsOrder(keys: List<String>) = prefs.edit().putString("rows_order", keys.joinToString(",")).apply()
+
+    /** The rows on screen again in [keys]' order, from the cards they hold now (nothing is read again), focus on [focus]'s row. */
+    private fun showRows(keys: List<String>, focus: String? = movingRow) {
+        val have = (listOfNotNull(cardCurrent?.let { it to shows.list }) + stackRows.mapNotNull { r -> r.source?.let { it to r.list } })
+            .associateBy { it.first.key }
+        val rows = keys.mapNotNull { have[it] }.ifEmpty { return }
+        watchKey = null
+        showWatchNext(Cards(rows.map { it.first }, rows.first().first, rows.first().second, below = rows.drop(1)))
+        val row = if (cardCurrent?.key == focus) shows else stackRows.firstOrNull { it.source?.key == focus }
+        row?.landing()?.requestFocus()
+    }
+
     /** The same cards built again (a new look, other source icons), the Per channel rows with them. */
     private fun redrawCards() {
         watchKey = null
@@ -7571,7 +7638,7 @@ class MainActivity : Activity() {
         val scroll = box.getChildAt(1) as ViewGroup
         val row = scroll.getChildAt(0) as LinearLayout
         for (v in listOf(title, scroll, row)) v.id = View.NO_ID
-        title.text = source.title
+        title.text = rowLabel(source)
         title.isSingleLine = true
         title.ellipsize = TextUtils.TruncateAt.END
         (title.layoutParams as LinearLayout.LayoutParams).topMargin = dp(STACK_GAP)
