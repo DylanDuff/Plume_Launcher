@@ -3434,6 +3434,10 @@ class MainActivity : Activity() {
                 renderApps()
                 renderSettings(R.string.app_names)
             },
+            R.string.yt_opener to { d ->
+                prefs.edit().putString("yt_opener", ytOpeners().step(ytOpener(), d)).apply()
+                renderSettings(R.string.yt_opener)
+            },
             R.string.show_row to { d ->
                 prefs.edit().putString("row_show", ROW_SHOW.keys.toList().step(rowShow(), d)).apply()
                 placeRow(animate = false)
@@ -3520,6 +3524,7 @@ class MainActivity : Activity() {
                 refreshWatchNext()
                 renderSettings(R.string.restore_hidden)
             },
+            R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { steps[R.string.yt_opener]!!(1) },
             R.string.shows_from to Triple(getString(R.string.shows_from), resources.getQuantityString(R.plurals.rows_on, channelsOn, channelsOn)) { pickShowSources() },
             R.string.row_name to Triple(getString(R.string.row_name), rowName()) { pickRowName() },
             R.string.show_icons to Triple(getString(R.string.show_icons), getString(if (cwColour()) R.string.colour else R.string.monochrome)) {
@@ -3671,7 +3676,7 @@ class MainActivity : Activity() {
                 listOfNotNull(R.string.edit_apps_row, R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
-                R.string.row_name, R.string.show_icons, R.string.shows_from, R.string.cards_rows, R.string.restore_hidden)),
+                R.string.row_name, R.string.show_icons, R.string.shows_from, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, if (weather == "off") on(false) else "${rows[R.string.weather_units]!!.second} · ${prefs.getString("geo_city", null) ?: rows[R.string.weather_location]!!.second}",
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
@@ -3713,6 +3718,7 @@ class MainActivity : Activity() {
                     R.string.theme_wallpaper to R.drawable.ms_wallpaper, R.string.theme_auto to R.drawable.ms_routine).map { (s, i) -> getString(s) to i },
                 R.string.glass to listOf(R.string.off, R.string.glass_frosted, R.string.glass_clear).map { getString(it) to null },
                 R.string.sort_apps to listOf(R.string.manual, R.string.most_used).map { getString(it) to null },
+                R.string.yt_opener to ytOpeners().map { (appLabel(this, it) ?: it) to null },
                 R.string.app_names to listOf(R.string.on_focus, R.string.always, R.string.never).map { getString(it) to null },
                 R.string.row_size to ROW_SIZES.values.map { getString(it.first) to null },
                 R.string.row_position to ROW_ALIGN.values.map { getString(it.first) to null },
@@ -8024,10 +8030,39 @@ class MainActivity : Activity() {
         prefs.edit().putLong("t_${p.pkg}", System.currentTimeMillis()).apply()
         val from = currentFocus?.takeIf { it.getTag(R.id.watchRow) is Prog }
         try {
-            startApp(Intent.parseUri(p.intent, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), from)
+            startApp(ytRedirect(Intent.parseUri(p.intent, Intent.URI_INTENT_SCHEME)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), from)
         } catch (e: Exception) {
-            p.pkg?.let { packageManager.getLeanbackLaunchIntentForPackage(it) }?.let { startApp(it, from) }
+            val pkg = if (p.pkg == YOUTUBE) ytOpener() else p.pkg
+            pkg?.let { packageManager.getLeanbackLaunchIntentForPackage(it) }?.let { startApp(it, from) }
         }
+    }
+
+    /**
+     * "Open YouTube with": apps that take YouTube's own links (a YouTube client such as UTV or SmartTube), YouTube first.
+     * Only the ones Android says open a youtube.com watch link, so a card's link is sure to land.
+     */
+    private fun ytOpeners(): List<String> {
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=0"))
+        // A TV app only: system stubs claim these links too ("Activity stub"), with nothing to open.
+        val others = packageManager.queryIntentActivities(link, 0).map { it.activityInfo.packageName }
+            .filter { it != YOUTUBE && packageManager.getLeanbackLaunchIntentForPackage(it) != null }
+        return (listOf(YOUTUBE) + others).distinct()
+    }
+
+    /** The app YouTube cards open in: the one picked, while it is still installed, else YouTube. */
+    private fun ytOpener() = prefs.getString("yt_opener", null)?.takeIf { it in ytOpeners() } ?: YOUTUBE
+
+    /**
+     * A YouTube card's link, sent to [ytOpener] instead: the same link, action and extras, only the app changes. A YouTube
+     * card opens youtube.com links in YouTube's ShellActivity, which UTV has too; Android finds the activity in the app.
+     */
+    private fun ytRedirect(i: Intent): Intent {
+        val to = ytOpener().takeIf { it != YOUTUBE } ?: return i
+        if (i.`package` == YOUTUBE || i.component?.packageName == YOUTUBE) {
+            i.component = null
+            i.`package` = to
+        }
+        return i
     }
 
     private fun loadPoster(v: ImageView, uri: String?) {
@@ -8310,7 +8345,7 @@ class MainActivity : Activity() {
             R.string.icon_style to R.drawable.ms_apps, R.string.icon_pack to R.drawable.ms_apps, R.string.row_size to R.drawable.ms_format_size, R.string.app_names to R.drawable.ms_label,
             R.string.row_position to R.drawable.ms_format_align_left,
             R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, R.string.row_name to R.drawable.ms_edit,
-            R.string.show_icons to R.drawable.ms_badge, R.string.shows_from to R.drawable.ms_widgets,
+            R.string.show_icons to R.drawable.ms_badge, R.string.shows_from to R.drawable.ms_widgets, R.string.yt_opener to R.drawable.ms_play_circle,
             R.string.restore_hidden to R.drawable.ms_visibility_off,
             R.string.clock_style to R.drawable.ms_schedule, R.string.clock_size to R.drawable.ms_format_size,
             R.string.date_format to R.drawable.ms_schedule, R.string.time_format to R.drawable.ms_schedule,
@@ -8346,7 +8381,7 @@ class MainActivity : Activity() {
             R.string.sort_apps to R.string.help_order, R.string.icon_style to R.string.help_icon_style, R.string.icon_pack to R.string.help_icon_pack, R.string.row_size to R.string.help_row_size,
             R.string.apps_when_hidden to R.string.help_apps_when_hidden, R.string.row_name to R.string.help_row_name,
             R.string.show_icons to R.string.help_show_icons,
-            R.string.shows_from to R.string.help_shows_from, R.string.cards_rows to R.string.help_cards_rows,
+            R.string.shows_from to R.string.help_shows_from, R.string.yt_opener to R.string.help_yt_opener, R.string.cards_rows to R.string.help_cards_rows,
             R.string.wp_sources to R.string.help_wp_sources, R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
             R.string.home_button to R.string.help_home_button, R.string.smooth_volume to R.string.help_smooth_volume,
             R.string.recent_previews to R.string.help_recent_previews,
@@ -8403,6 +8438,7 @@ class MainActivity : Activity() {
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
         const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
         const val STACK_GAP = 14
+        const val YOUTUBE = "com.google.android.youtube.tv"
         const val ROW_DIM = 0.6f // a Per channel row without focus, while another has it
         const val ROW_EASE_MS = 250L // a row's height and brightness easing as focus moves between rows
         const val TITLE_REST = 0.9f // a stacked row's title, as the shows row's (shows_row.xml)

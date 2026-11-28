@@ -104,6 +104,8 @@
     <string name="restore_hidden">Hidden shows</string>
     <string name="move_row">Move row</string>
     <string name="move_row_hint">▲ ▼ move the row · OK places it · Back undoes</string>
+    <string name="yt_opener">Open YouTube with</string>
+    <string name="help_yt_opener">YouTube\'s rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would.</string>
     <string name="shows_from">Apps and rows</string>
     <string name="choose_shows_hint">OK on an app chooses what it adds: the shows you are watching, and its own rows.</string>
     <string name="help_shows_from">Choose each app\'s shows: what you are watching in it, and the rows it offers, like Recommended.</string>
