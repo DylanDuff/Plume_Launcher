@@ -17,9 +17,9 @@ class UnsplashTest {
     }
 
     @Test fun accessKeyShape() {
-        assertTrue(Unsplash.form.valid("Ab3_-defghijklmnopqrstuvwxyz0123456789ABCDE"))
-        assertFalse(Unsplash.form.valid("short"))
-        assertFalse(Unsplash.form.valid("has spaces in it and is long enough"))
-        assertFalse(Unsplash.form.valid("a".repeat(65)))
+        assertTrue(Unsplash.field.valid("Ab3_-defghijklmnopqrstuvwxyz0123456789ABCDE"))
+        assertFalse(Unsplash.field.valid("short"))
+        assertFalse(Unsplash.field.valid("has spaces in it and is long enough"))
+        assertFalse(Unsplash.field.valid("a".repeat(65)))
     }
 }

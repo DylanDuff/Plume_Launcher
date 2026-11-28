@@ -307,8 +307,9 @@ class MainActivity : Activity() {
         val icon: Drawable get() = strong ?: weak.get() ?: load!!().also { weak = java.lang.ref.WeakReference(it) }
     }
     /** [group]: what shares the front places in Continue Watching, the app or, for an app channel, that channel. */
+    /** [kind]: "movie" or "tv" when the app says which (for its Rotten Tomatoes score, see Seerr); [year]: its release year. */
     private class Prog(val title: String, val sub: String, val progress: Int, val image: String?, val intent: String?, val pkg: String?,
-                       val group: String? = pkg)
+                       val group: String? = pkg, val kind: String? = null, val year: Int? = null)
     /** One row of cards you can switch to: Watch Next, or one app channel that is on. */
     private class CardSource(val key: String, val title: String)
     /**
@@ -2637,96 +2638,150 @@ class MainActivity : Activity() {
         v.visibility = if (author == null) View.GONE else View.VISIBLE
     }
 
-    /** The access key page. Back goes to [back]; a key that Unsplash accepts goes on to [done]; removing it, to the wallpaper page. */
-    private fun configureUnsplash(receivedKey: String = "", back: () -> Unit, done: () -> Unit = back) {
-        val configured = Unsplash.key(this) != null
-        lateinit var field: EditText
-        fun save(key: String?) {
-            if (!field.isEnabled) return
-            if (key != null && !Unsplash.form.valid(key)) {
-                field.error = getString(R.string.unsplash_key_invalid)
+    // ---------- service keys (Unsplash, Seerr) ----------
+
+    /**
+     * A service the user brings their own key (and address) for. [hints] name the form's fields on the TV; [apply]
+     * checks and saves the values (null removes them) off the UI thread, and returns what went wrong, or null;
+     * [removed] is where the page goes once they are removed.
+     */
+    private class Credentials(
+        val title: String, val help: String, val crumb: String, val form: KeyForm, val hints: List<String>,
+        val invalid: String, val remove: String, val saved: () -> Map<String, String>?,
+        val apply: (Map<String, String>?) -> String?, val removed: () -> Unit,
+    )
+
+    /** A service's key page: a field for each value, then Done, Send from phone, and Remove once set. */
+    private fun credentials(spec: Credentials, received: Map<String, String>? = null, back: () -> Unit, done: () -> Unit = back) {
+        val configured = spec.saved() != null
+        val start = received ?: spec.saved().orEmpty()
+        lateinit var fields: List<EditText>
+        fun values() = spec.form.fields.zip(fields).associate { (f, e) -> f.name to e.text.toString().trim() }
+        fun save(values: Map<String, String>?) {
+            if (!fields[0].isEnabled) return
+            if (values != null) spec.form.fields.zip(fields).firstOrNull { (f, _) -> !f.valid(values.getValue(f.name)) }?.let { (_, e) ->
+                e.requestFocus()
+                e.error = spec.invalid
                 return
             }
-            field.isEnabled = false
+            fields.forEach { it.isEnabled = false }
             web.execute {
-                val error = try {
-                    key?.let(Unsplash::check)
-                    Unsplash.saveKey(this, key)
-                    null
-                } catch (e: Unsplash.Refused) {
-                    if (e.limited) R.string.unsplash_limited else R.string.unsplash_key_invalid
-                } catch (_: Exception) {
-                    R.string.unsplash_key_error
-                }
+                val error = spec.apply(values)
                 ui.post {
-                    if (isDestroyed) return@post
+                    if (isDestroyed || !fields[0].isAttachedToWindow) return@post
                     if (error == null) {
-                        unsplashTopics = null
-                        unsplashPages.clear()
-                        if (field.isAttachedToWindow) {
-                            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(field.windowToken, 0)
-                            if (key == null) pickWallpaper(dark, getString(R.string.unsplash)) else done()
-                        }
-                    } else if (field.isAttachedToWindow) {
-                        field.isEnabled = true
-                        field.requestFocus()
-                        field.error = getString(error)
+                        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(fields[0].windowToken, 0)
+                        if (values == null) spec.removed() else done()
+                    } else {
+                        fields.forEach { it.isEnabled = true }
+                        fields[0].requestFocus()
+                        fields[0].error = error
                     }
                 }
             }
         }
-        field = textField(receivedKey, getString(R.string.unsplash_key), InputType.TYPE_TEXT_VARIATION_PASSWORD,
-            EditorInfo.IME_ACTION_DONE) { save(it) }
-        field.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        field.isSaveEnabled = false
-        (field.parent as LinearLayout).addView(label(getString(R.string.unsplash_help), 14f).apply {
-            maxLines = 4
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-        }, 0)
-        val top = field.parent as LinearLayout
+        fields = spec.form.fields.mapIndexed { i, f ->
+            val last = i == spec.form.fields.lastIndex
+            textField(start[f.name].orEmpty(), spec.hints[i],
+                if (f.secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI,
+                if (last) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT) { if (last) save(values()) }.apply {
+                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+                isSaveEnabled = false
+            }
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(label(spec.help, 14f).apply {
+                maxLines = 5
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+            })
+            fields.forEach { addView(it.parent as View) }
+        }
         val rows = listOfNotNull(
-            page(getString(R.string.done)) { save(field.text.toString().trim()) },
-            page(getString(R.string.unsplash_from_phone)) { if (field.isEnabled) openUnsplashKeyQr(field, back, done) },
-            if (configured) page(getString(R.string.unsplash_turn_off)) { save(null) } else null,
+            page(getString(R.string.done)) { save(values()) },
+            page(getString(R.string.key_from_phone)) { if (fields[0].isEnabled) credentialsFromPhone(spec, values(), back, done) },
+            if (configured) page(spec.remove) { save(null) } else null,
         )
-        showPage(getString(R.string.unsplash_access_key), rows, top = top, crumb = getString(R.string.unsplash), back = back)
-        settingsList.getChildAt(1).nextFocusUpId = field.id
-        field.nextFocusDownId = settingsList.getChildAt(1).id
-        if (receivedKey.isEmpty()) field.requestFocus()
+        showPage(spec.title, rows, top = top, crumb = spec.crumb, back = back)
+        fields.zipWithNext { a, b -> a.nextFocusDownId = b.id; b.nextFocusUpId = a.id }
+        settingsList.getChildAt(1).nextFocusUpId = fields.last().id
+        fields.last().nextFocusDownId = settingsList.getChildAt(1).id
+        if (received == null) fields[0].requestFocus()
     }
 
-    private fun openUnsplashKeyQr(field: EditText, back: () -> Unit, done: () -> Unit) {
+    /** The phone form: a QR code for a one-use page on the TV, whose values come back into the key page. */
+    private fun credentialsFromPhone(spec: Credentials, typed: Map<String, String>, back: () -> Unit, done: () -> Unit) {
         val ip = lanAddress() ?: return toast(getString(R.string.connect_network))
         val address = java.net.InetAddress.getByName(ip)
         if (!address.isSiteLocalAddress) return toast(getString(R.string.connect_network))
         val active = AtomicBoolean(true)
         val transfer = try {
-            KeyTransfer(address, Unsplash.form) { key ->
-                ui.post { if (!isDestroyed && active.get()) configureUnsplash(key, back, done) }
+            KeyTransfer(address, spec.form) { values ->
+                ui.post { if (!isDestroyed && active.get()) credentials(spec, values, back, done) }
             }
         } catch (_: IOException) {
-            return toast(getString(R.string.unsplash_phone_unavailable))
+            return toast(getString(R.string.key_phone_unavailable))
         }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             addView(ImageView(context).apply {
                 setImageBitmap(qrBitmap(transfer.url, dp(190), rounded = true))
-                contentDescription = getString(R.string.unsplash_from_phone)
+                contentDescription = getString(R.string.key_from_phone)
             }, LinearLayout.LayoutParams(dp(190), dp(190)))
-            addView(label(getString(R.string.unsplash_scan), 14f).apply {
+            addView(label(getString(R.string.key_scan), 14f).apply {
                 maxLines = 4
                 setPadding(dp(14), dp(10), dp(14), dp(6))
             })
         }
-        val cancel = { configureUnsplash(field.text.toString(), back, done) }
-        showPage(getString(R.string.unsplash_from_phone), listOf(page(getString(R.string.cancel), action = cancel)),
-            top = top, crumb = getString(R.string.unsplash_access_key), back = cancel)
+        val cancel = { credentials(spec, typed, back, done) }
+        showPage(getString(R.string.key_from_phone), listOf(page(getString(R.string.cancel), action = cancel)),
+            top = top, crumb = spec.title, back = cancel)
         pageExit = {
             active.set(false)
             transfer.stop()
         }
     }
+
+    /** Unsplash's access key. Back goes to [back]; a key that Unsplash accepts goes on to [done]; removing it, to the wallpaper page. */
+    private fun configureUnsplash(back: () -> Unit, done: () -> Unit = back) = credentials(Credentials(
+        getString(R.string.unsplash_access_key), getString(R.string.unsplash_help), getString(R.string.unsplash), Unsplash.form,
+        listOf(getString(R.string.unsplash_key)), getString(R.string.unsplash_key_invalid), getString(R.string.unsplash_turn_off),
+        saved = { Unsplash.key(this)?.let { mapOf("key" to it) } },
+        apply = { values ->
+            try {
+                values?.getValue("key")?.let(Unsplash::check)
+                Unsplash.saveKey(this, values?.getValue("key"))
+                ui.post { unsplashTopics = null; unsplashPages.clear() }
+                null
+            } catch (e: Unsplash.Refused) {
+                getString(if (e.limited) R.string.unsplash_limited else R.string.unsplash_key_invalid)
+            } catch (_: Exception) {
+                getString(R.string.unsplash_key_error)
+            }
+        },
+        removed = { pickWallpaper(dark, getString(R.string.unsplash)) },
+    ), back = back, done = done)
+
+    /** Seerr's address and API key, for Rotten Tomatoes scores on show cards (see Seerr). */
+    private fun configureSeerr() = credentials(Credentials(
+        getString(R.string.seerr), getString(R.string.seerr_help), getString(R.string.bottom_row), Seerr.form,
+        listOf(getString(R.string.seerr_url), getString(R.string.seerr_key)), getString(R.string.seerr_invalid), getString(R.string.seerr_remove),
+        saved = { Seerr.config(this)?.let { mapOf("url" to it.url, "key" to it.key) } },
+        apply = { values ->
+            try {
+                val config = values?.let { Seerr.Config(it.getValue("url"), it.getValue("key")) }
+                config?.let(Seerr::check)
+                Seerr.save(this, config)
+                null
+            } catch (_: Seerr.Refused) {
+                getString(R.string.seerr_refused)
+            } catch (_: Exception) {
+                getString(R.string.seerr_unreachable)
+            }
+        },
+        removed = { renderSettings(R.string.seerr) },
+    ), back = { renderSettings(R.string.seerr) })
 
     // ---------- folder wallpapers ----------
 
@@ -3394,6 +3449,7 @@ class MainActivity : Activity() {
                 refreshWatchNext()
                 renderSettings(R.string.restore_hidden)
             },
+            R.string.seerr to Triple(getString(R.string.seerr), getString(if (Seerr.config(this) != null) R.string.on else R.string.off)) { configureSeerr() },
             R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { steps[R.string.yt_opener]!!(1) },
             R.string.shows_from to Triple(getString(R.string.shows_from), resources.getQuantityString(R.plurals.rows_on, channelsOn, channelsOn)) { pickShowSources() },
             R.string.row_name to Triple(getString(R.string.row_name), rowName()) { pickRowName() },
@@ -3535,7 +3591,8 @@ class MainActivity : Activity() {
                 listOfNotNull(R.string.edit_apps_row, R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
-                R.string.row_name, R.string.show_icons, R.string.shows_from, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows, R.string.restore_hidden)),
+                R.string.row_name, R.string.show_icons, R.string.shows_from, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows,
+                R.string.seerr, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, if (weather == "off") on(false) else "${rows[R.string.weather_units]!!.second} · ${prefs.getString("geo_city", null) ?: rows[R.string.weather_location]!!.second}",
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
@@ -6884,7 +6941,7 @@ class MainActivity : Activity() {
     private fun programColumns(uri: Uri): Array<String> {
         val common = arrayOf("browsable", "title", "package_name", "season_display_number", "episode_display_number",
             "duration_millis", "last_playback_position_millis", "thumbnail_uri", "poster_art_uri", "poster_art_aspect_ratio",
-            "type", "intent_uri")
+            "type", "intent_uri", "release_date")
         return if (uri.pathSegments.firstOrNull() == TvContract.WatchNextPrograms.CONTENT_URI.pathSegments.first())
             common + arrayOf("watch_next_type", "last_engagement_time_utc_millis")
         else common + "weight"
@@ -6915,7 +6972,14 @@ class MainActivity : Activity() {
                 val pkg = str("package_name")
                 val thumbnail = str("thumbnail_uri")
                 val poster = str("poster_art_uri")
-                val prog = Prog(title, sub, progress, thumbnail ?: poster, str("intent_uri"), pkg, group ?: pkg)
+                val kind = when (str("type")?.toIntOrNull()) {
+                    TvContract.PreviewPrograms.TYPE_MOVIE -> "movie"
+                    TvContract.PreviewPrograms.TYPE_TV_SERIES, TvContract.PreviewPrograms.TYPE_TV_SEASON,
+                    TvContract.PreviewPrograms.TYPE_TV_EPISODE -> "tv"
+                    else -> null // clips, games, tracks: no Rotten Tomatoes page
+                }
+                val prog = Prog(title, sub, progress, thumbnail ?: poster, str("intent_uri"), pkg, group ?: pkg,
+                    kind, str("release_date")?.take(4)?.toIntOrNull()?.takeIf { it in 1888..2100 })
                 val engaged = num("last_engagement_time_utc_millis")
                 out += Triple(num("weight"),
                     if (group == null) watchSortKey(num("watch_next_type"), engaged) else channelSortKey(engaged, prefs.getLong("t_$pkg", 0)), prog)
@@ -7209,8 +7273,63 @@ class MainActivity : Activity() {
         val parts = CardParts(col)
         val sub = parts.sub
         val title = on && (cardsMode() != ShowRows.PER_CHANNEL || parts.frame.isFocused)
+        rating(parts, on && parts.frame.isFocused)
         show(parts.title, if (title) View.VISIBLE else if (on) View.GONE else hidden, 1f)
         show(sub, if (on) detailsVisibility(sub) else hidden, 0.8f)
+    }
+
+    /** Titles being looked up in Seerr now, so a card focused again doesn't ask twice. Main thread. */
+    private val rating = HashSet<String>()
+
+    /**
+     * The focused card's detail line ends with its Rotten Tomatoes score, as Google TV's does ("1 hr left • 🍅 94%"),
+     * when Seerr is set up and finds the title; other cards show their line as it is. A score not known yet is looked
+     * up once and appears when it comes, if the card still has focus.
+     */
+    private fun rating(parts: CardParts, focused: Boolean) {
+        val p = parts.frame.getTag(R.id.watchRow) as? Prog ?: return
+        val kind = p.kind
+        val config = if (focused && kind != null) Seerr.config(this) else null
+        if (config == null || kind == null) return scoreLine(parts.sub, p, null)
+        val (known, score) = Seerr.cached(this, kind, p.title, p.year)
+        if (known) return scoreLine(parts.sub, p, score)
+        scoreLine(parts.sub, p, null)
+        val key = Seerr.cacheKey(kind, p.title, p.year)
+        if (!rating.add(key)) return
+        web.execute {
+            val found = try {
+                Seerr.score(this, config, kind, p.title, p.year)
+            } catch (e: Exception) {
+                android.util.Log.w("Plume", "Seerr score failed ($e)") // not kept: the next focus asks again
+                null
+            }
+            ui.post {
+                rating.remove(key)
+                if (!isDestroyed && parts.frame.isFocused && parts.frame.getTag(R.id.watchRow) === p) {
+                    scoreLine(parts.sub, p, found)
+                    parts.sub.visibility = detailsVisibility(parts.sub)
+                }
+            }
+        }
+    }
+
+    /** [p]'s detail line, with [score] at its end after a dot: a tomato when fresh, a splat when rotten. */
+    private fun scoreLine(sub: TextView, p: Prog, score: Seerr.Score?) {
+        if (score == null) {
+            if (sub.text.toString() != p.sub) sub.text = p.sub
+            return
+        }
+        val icon = getDrawable(if (score.fresh) R.drawable.ic_tomato else R.drawable.ic_splat)!!.mutate()
+        val size = (sub.textSize * 1.05f).toInt()
+        icon.setBounds(0, 0, size, size)
+        sub.text = android.text.SpannableStringBuilder(p.sub).apply {
+            if (isNotEmpty()) append("  •  ")
+            val at = length
+            append(" ")
+            setSpan(android.text.style.ImageSpan(icon, if (Build.VERSION.SDK_INT >= 29) android.text.style.DynamicDrawableSpan.ALIGN_CENTER
+                else android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), at, at + 1, 0)
+            append(" ${score.percent}%")
+        }
     }
 
     /**
@@ -7856,7 +7975,7 @@ class MainActivity : Activity() {
             R.string.row_position to R.drawable.ms_format_align_left,
             R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, R.string.row_name to R.drawable.ms_edit,
             R.string.show_icons to R.drawable.ms_badge, R.string.shows_from to R.drawable.ms_widgets, R.string.yt_opener to R.drawable.ms_play_circle,
-            R.string.restore_hidden to R.drawable.ms_visibility_off,
+            R.string.restore_hidden to R.drawable.ms_visibility_off, R.string.seerr to R.drawable.ic_tomato,
             R.string.clock_style to R.drawable.ms_schedule, R.string.clock_size to R.drawable.ms_format_size,
             R.string.date_format to R.drawable.ms_schedule, R.string.time_format to R.drawable.ms_schedule,
             R.string.weather to R.drawable.ms_partly_cloudy_day, R.string.weather_units to R.drawable.ms_thermostat, R.string.weather_location to R.drawable.ms_location_on,
@@ -7893,7 +8012,7 @@ class MainActivity : Activity() {
 R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
             R.string.home_button to R.string.help_home_button, R.string.smooth_volume to R.string.help_smooth_volume,
             R.string.recent_previews to R.string.help_recent_previews,
-            R.string.default_launcher to R.string.help_default_launcher, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
+            R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
             R.string.setup_home to R.string.help_run_setup, R.string.section_keys to R.string.help_remote_keys,
             R.string.isl_section to R.string.help_isl_section, R.string.isl_on to R.string.help_isl_on, R.string.isl_access to R.string.help_isl_access, R.string.isl_overlay_access to R.string.help_isl_overlay_access, R.string.isl_overlay to R.string.help_isl_overlay, R.string.isl_alert_time to R.string.help_isl_alert_time,
             R.string.isl_music to R.string.help_isl_music, R.string.isl_idle to R.string.help_isl_idle, R.string.isl_timers to R.string.help_isl_timers,

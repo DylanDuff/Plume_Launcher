@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A rotten Tomatometer score: a green splat, drawn for Plume (not Rotten Tomatoes' artwork). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#0AC855"
+        android:pathData="M12,3.5l1.6,3.4l2.9,-2.2l-0.6,3.6l3.6,-0.6l-2.2,2.9l3.4,1.6l-3.4,1.6l2.2,2.9l-3.6,-0.6l0.6,3.6l-2.9,-2.2L12,20.5l-1.6,-3.4l-2.9,2.2l0.6,-3.6l-3.6,0.6l2.2,-2.9L3.3,12l3.4,-1.6L4.5,7.5l3.6,0.6L7.5,4.5l2.9,2.2z" />
+</vector>

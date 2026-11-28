@@ -26,9 +26,10 @@ internal object Unsplash {
     const val PHOTO = "unsplash-photo:"
 
     /** Keys are 43 URL-safe characters today; the range leaves room for Unsplash to change that. */
-    val form = KeyForm("Unsplash", "Unsplash access key",
+    val field = KeyField("key", "Unsplash access key", "[A-Za-z0-9_-]{20,64}", 64)
+    val form = KeyForm("Unsplash",
         """Create an app at <a href="https://unsplash.com/oauth/applications" target="_blank" rel="noopener">Unsplash Developers</a> and copy its <strong>Access Key</strong>.""",
-        "[A-Za-z0-9_-]{20,64}", 64)
+        listOf(field))
 
     data class Topic(val id: String, val title: String, val cover: String?)
 
@@ -50,7 +51,7 @@ internal object Unsplash {
     private fun keyFile(c: Context) = AtomicFile(File(c.noBackupFilesDir, "unsplash-key"))
 
     fun key(c: Context): String? = try {
-        keyFile(c).readFully().decodeToString().takeIf(form::valid)
+        keyFile(c).readFully().decodeToString().takeIf(field::valid)
     } catch (_: IOException) {
         null
     }

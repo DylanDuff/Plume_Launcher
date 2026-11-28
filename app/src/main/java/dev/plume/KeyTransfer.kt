@@ -9,17 +9,33 @@ import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * What the phone's form asks for: the service's [name], where its key is found ([help] is HTML), and the key's
- * [pattern] (checked again on the TV, so the browser's check is only a convenience).
+ * One field of the phone's form: its [name] in the post, the [label] shown, and the value's [pattern] (checked again on
+ * the TV, so the browser's check is only a convenience). [secret]: typed as a password; otherwise an address.
  */
-internal class KeyForm(val name: String, val label: String, val help: String, val pattern: String, val maxLength: Int) {
+internal class KeyField(val name: String, val label: String, val pattern: String, val maxLength: Int, val secret: Boolean = true) {
     private val regex = Regex(pattern)
 
-    fun valid(key: String) = key.length <= maxLength && regex.matches(key)
+    fun valid(value: String) = value.length <= maxLength && regex.matches(value)
+}
+
+/** What the phone's form asks for: the service's [name], where its key is found ([help] is HTML), and its [fields]. */
+internal class KeyForm(val name: String, val help: String, val fields: List<KeyField>) {
+    /** The longest post the form can make: every value percent-encoded (3 bytes a character at most), named and joined. */
+    val maxBody = fields.sumOf { it.name.length + 1 + it.maxLength * 3 } + fields.size - 1
+
+    /** The values of a posted body, or null unless it holds exactly a valid value for every field. */
+    fun parse(body: String): Map<String, String>? {
+        val values = body.split('&').associate { pair ->
+            val name = pair.substringBefore('=')
+            name to java.net.URLDecoder.decode(pair.substringAfter('=', ""), "UTF-8")
+        }
+        if (values.keys != fields.map { it.name }.toSet()) return null
+        return values.takeIf { fields.all { f -> f.valid(values.getValue(f.name)) } }
+    }
 }
 
 /** A one-use form on the TV, open for five minutes or until the user leaves the QR screen. */
-internal class KeyTransfer(address: InetAddress, private val form: KeyForm, private val receive: (String) -> Unit) {
+internal class KeyTransfer(address: InetAddress, private val form: KeyForm, private val receive: (Map<String, String>) -> Unit) {
     private val token = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(16).also(SecureRandom()::nextBytes))
     private val server = ServerSocket(0, 2, address)
     private val host = "${address.hostAddress}:${server.localPort}"
@@ -70,18 +86,17 @@ internal class KeyTransfer(address: InetAddress, private val form: KeyForm, priv
         when (request) {
             "GET /$token HTTP/1.1" -> reply(output, "200 OK", "Send a ${form.name} key", formHtml())
             "POST /$token HTTP/1.1" -> {
-                // The keys asked for are URL-safe as they are, so the body is "key=" and the key, not encoded.
-                val length = headers["content-length"]?.toIntOrNull()?.takeIf { it in 5..4 + form.maxLength }
+                val length = headers["content-length"]?.toIntOrNull()?.takeIf { it in 3..form.maxBody }
                 val validForm = headers["origin"] == "http://$host" && length != null &&
                     headers["content-type"] == "application/x-www-form-urlencoded"
                 val body = if (validForm) ByteArray(length!!) { input.read().toByte() }.decodeToString() else ""
-                val key = body.takeIf { it.startsWith("key=") }?.removePrefix("key=")?.takeIf(form::valid)
-                if (key == null || server.isClosed || System.nanoTime() >= expires) {
+                val values = try { form.parse(body) } catch (_: IllegalArgumentException) { null } // a broken %-escape
+                if (values == null || server.isClosed || System.nanoTime() >= expires) {
                     return reply(output, "400 Bad Request", "Key not sent",
                         """<p>Check the key or scan a new code.</p><a href="/$token">Back to the form</a>""")
                 }
                 stop()
-                receive(key)
+                receive(values)
                 reply(output, "200 OK", "Key sent", "<p>Select <strong>Done</strong> on the TV.</p>")
             }
             else -> reply(output, "404 Not Found", "Code unavailable", "<p>Scan the code on the TV.</p>")
@@ -125,8 +140,9 @@ internal class KeyTransfer(address: InetAddress, private val form: KeyForm, priv
     private fun formHtml() = """
         <p>${form.help}</p>
         <form method="post">
-          <label for="key">${form.label}</label>
-          <input id="key" name="key" type="password" required pattern="${form.pattern}" maxlength="${form.maxLength}" autocomplete="off" autocapitalize="none" spellcheck="false">
+          ${form.fields.joinToString("\n") { f -> """
+          <label for="${f.name}">${f.label}</label>
+          <input id="${f.name}" name="${f.name}" type="${if (f.secret) "password" else "url"}" required pattern="${f.pattern}" maxlength="${f.maxLength}" autocomplete="off" autocapitalize="none" spellcheck="false">""" }}
           <button>Send to TV</button>
         </form>
         <p class="connection">Use trusted Wi-Fi. The connection to the TV is unencrypted.</p>

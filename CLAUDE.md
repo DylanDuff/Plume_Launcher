@@ -98,6 +98,12 @@ on slow TVs). Do not add libraries.
   once at full size over `content` in `stage`, revealed by an animated rounded outline from the tile (`reveal`, no
   per-frame layout), other items faded and their focus blocked. Back collapses it. Its `ControlChoice`s come from
   `MainActivity.controlSources` (inputs with a signal first), the same on home and over apps.
+- **Service keys**: `credentials(Credentials)` is the one key page (fields, Done, Send from phone via `KeyTransfer`,
+  Remove) for Unsplash and Seerr. `KeyForm` is multi-field; values come back percent-decoded (`KeyForm.parse`).
+- **Rotten Tomatoes (Seerr)**: `Seerr` finds a card's title through the user's Seerr search and reads
+  `/{movie|tv}/{tmdbId}/ratings`. Only cards with a TvContract type of movie or TV (`Prog.kind`) and one clear match
+  (`Seerr.match`, year when given) get a score; answers are cached in the `seerr` prefs (14 days found, 2 days none).
+  The score goes on the focused card's detail line only (`rating`/`scoreLine`), as Google TV shows it.
 - **Settings button**: the remote's gear button sends `KEYCODE_NOTIFICATION` (not `SETTINGS`), which Google TV opens
   its panel with. `HomeOverride.settingsKey` takes it when `Remap.SETTINGS_KEY` is on (a Remote keys mapping wins) and
   toggles the control center: Plume's own (via `MainActivity.front`) when Plume is in front, else `ControlOverlay`.

@@ -14,8 +14,8 @@ class KeyTransferTest {
     @Test fun localFormAcceptsOneSameOriginKey() {
         val address = InetAddress.getByName("127.0.0.1")
         val received = LinkedBlockingQueue<String>()
-        val form = KeyForm("Test", "Test key", "Copy the key.", "[a-f0-9]{32}", 32)
-        val transfer = KeyTransfer(address, form) { received.add(it) }
+        val form = KeyForm("Test", "Copy the key.", listOf(KeyField("key", "Test key", "[a-f0-9]{32}", 32)))
+        val transfer = KeyTransfer(address, form) { received.add(it.getValue("key")) }
         try {
             Qr.encode(transfer.url)
             val url = URI(transfer.url)
@@ -47,5 +47,18 @@ class KeyTransferTest {
         } finally {
             transfer.stop()
         }
+    }
+
+    @Test fun formParsesEncodedFieldsAndRefusesExtras() {
+        val form = KeyForm("Seerr", "", listOf(
+            KeyField("url", "Address", "https?://[^\\s]{3,200}", 200, secret = false),
+            KeyField("key", "API key", "[A-Za-z0-9+/=_-]{16,128}", 128),
+        ))
+        val values = form.parse("url=http%3A%2F%2F192.168.20.5%3A5055&key=MTY4NDk%2BabcdEFGH%3D%3D")
+        assertEquals("http://192.168.20.5:5055", values?.get("url"))
+        assertEquals("MTY4NDk+abcdEFGH==", values?.get("key"))
+        assertNull("a missing field", form.parse("url=http%3A%2F%2Fx.lan"))
+        assertNull("an extra field", form.parse("url=http%3A%2F%2Fx.lan&key=MTY4NDkabcdEFGH12&more=1"))
+        assertNull("an invalid value", form.parse("url=ftp%3A%2F%2Fx&key=MTY4NDkabcdEFGH12"))
     }
 }
