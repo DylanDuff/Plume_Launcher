@@ -385,7 +385,7 @@ class MainActivity : Activity() {
 
         fun columns() = (0 until row.childCount).map { row.getChildAt(it) as ViewGroup }
 
-        fun posters() = columns().mapNotNull { (it.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? ImageView }
+        fun posters() = columns().map { CardParts(it).img }
     }
 
     internal val isl by lazy { CueView(this) }
@@ -7620,9 +7620,10 @@ class MainActivity : Activity() {
      * moved up into the title's place.
      */
     private fun cardText(col: ViewGroup, on: Boolean, hidden: Int) {
-        val sub = col.getChildAt(3) as TextView
-        val title = on && (cardsMode() != ShowRows.PER_CHANNEL || col.getChildAt(0).isFocused)
-        show(col.getChildAt(2), if (title) View.VISIBLE else if (on) View.GONE else hidden, 1f)
+        val parts = CardParts(col)
+        val sub = parts.sub
+        val title = on && (cardsMode() != ShowRows.PER_CHANNEL || parts.frame.isFocused)
+        show(parts.title, if (title) View.VISIBLE else if (on) View.GONE else hidden, 1f)
         show(sub, if (on) detailsVisibility(sub) else hidden, 0.8f)
     }
 
@@ -7746,12 +7747,15 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Four posters across, each two apps-row columns wide. Progress sits on the artwork's bottom edge;
-     * title and details (source, episode, time left) go underneath.
+     * A show card, as Google TV draws one: a 16:9 poster with its progress over the artwork's bottom edge, then the title
+     * and details underneath. Four fit across, a little narrower than the row, so the next one peeks in at the edge.
+     * The poster sits in a focusable frame [RING_PAD] larger on every side (negative margins keep its place in the row):
+     * the focus ring is drawn on that frame, outside the poster with a gap, and grows with it. See [CardParts].
      */
     private fun watchCard(p: Prog, gapBefore: Boolean, colour: Int = watchInk, marks: Boolean = true): View {
         val gap = dp(GRID_GAP)
-        val w = (resources.displayMetrics.widthPixels - dp(96) - gap * 3) / 4
+        val w = ((resources.displayMetrics.widthPixels - dp(96) - gap * 3) / 4 * CARD_WIDTH).toInt()
+        val pad = dp(RING_PAD)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
@@ -7759,15 +7763,26 @@ class MainActivity : Activity() {
                 if (gapBefore) marginStart = gap
             }
         }
-        val img = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
+        val img = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        val radius = dp(12)
+        val poster = FrameLayout(this).apply {
             setBackgroundColor(if (dark) DARK_SURFACE else 0xFFDDE1E5.toInt())
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, radius.toFloat())
+            }
+            clipToOutline = true
+            addView(img, MATCH_PARENT, MATCH_PARENT)
+            // Progress over the picture's bottom edge, inset from its sides; white, as it sits on the art, not the wallpaper.
+            addView(ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progressDrawable = progressBarDrawable(Color.WHITE)
+            }, FrameLayout.LayoutParams(MATCH_PARENT, dp(3), Gravity.BOTTOM).apply { setMargins(dp(10), 0, dp(10), dp(8)) })
         }
         // Long titles scroll while their poster is focused instead of staying cut off.
         val title = TextView(this).apply {
             text = p.title
             textSize = 13f
-            setPadding(0, dp(6), 0, 0)
+            setPadding(0, dp(10), 0, 0)
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END // MARQUEE while focused
             marqueeRepeatLimit = -1
@@ -7775,9 +7790,9 @@ class MainActivity : Activity() {
             // TextView widens its clip by the shadow, so a scrolling title would show past the card's sides.
             addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ -> v.clipBounds = Rect(0, -dp(4), r - l, b - t + dp(4)) }
         }
-        val frame = FrameLayout(this)
+        val frame = FrameLayout(this).apply { setPadding(pad, pad, pad, pad); clipChildren = false }
         // The poster fills the card, so frost under it would never show and would only cost work on every frame.
-        style(frame, dp(12), card = true, lift = 1.06f, frost = false, ring = true) { focused ->
+        style(frame, radius + pad, card = false, lift = 1.1f, frost = false, ring = true) { focused ->
             title.isSelected = focused
             title.ellipsize = if (focused) TextUtils.TruncateAt.MARQUEE else TextUtils.TruncateAt.END
             (listOf(shows) + stackRows).firstOrNull { it.row === col.parent }?.let { r ->
@@ -7787,15 +7802,10 @@ class MainActivity : Activity() {
                 r.fill(r.row.indexOfChild(col) + CARDS_AHEAD)
             }
         }
-        frame.addView(img, MATCH_PARENT, MATCH_PARENT)
+        frame.addView(poster, MATCH_PARENT, MATCH_PARENT)
         frame.setOnClickListener { (frame.getTag(R.id.watchRow) as? Prog)?.let { open(it) } }
         // 16:9, the shape providers make their art in, as Google TV shows it: logos and badges stay whole.
-        col.addView(frame, LinearLayout.LayoutParams(w, w * 9 / 16))
-        // Thin bar under the poster, card width. Kept (invisible) when there's no progress so titles line up.
-        col.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progressDrawable = progressBarDrawable(colour)
-        }, LinearLayout.LayoutParams(w, dp(3)).apply { topMargin = dp(8) })
+        col.addView(frame, LinearLayout.LayoutParams(w + pad * 2, w * 9 / 16 + pad * 2).apply { setMargins(-pad, -pad, -pad, -pad) })
         col.addView(title)
         col.addView(TextView(this).apply {
             text = p.sub
@@ -7811,15 +7821,26 @@ class MainActivity : Activity() {
         return col
     }
 
+    /** The parts of a [watchCard] column, by place: the focusable frame, the poster, its picture and progress, the text. */
+    private class CardParts(col: ViewGroup) {
+        val frame = col.getChildAt(0) as ViewGroup
+        val poster = frame.getChildAt(0) as ViewGroup
+        val img = poster.getChildAt(0) as ImageView
+        val bar = poster.getChildAt(1) as ProgressBar
+        val title = col.getChildAt(1) as TextView
+        val sub = col.getChildAt(2) as TextView
+    }
+
     /**
      * Keep the card and focus in place. Text and posters crossfade together.
      */
     private fun bindCard(col: ViewGroup, p: Prog, fade: Boolean = false, delay: Long = 0, colour: Int = watchInk, marks: Boolean = true) {
-        val frame = col.getChildAt(0) as ViewGroup
-        val img = frame.getChildAt(0) as ImageView
-        val bar = col.getChildAt(1) as ProgressBar
-        val title = col.getChildAt(2) as TextView
-        val sub = col.getChildAt(3) as TextView
+        val parts = CardParts(col)
+        val frame = parts.frame
+        val img = parts.img
+        val bar = parts.bar
+        val title = parts.title
+        val sub = parts.sub
         frame.setTag(R.id.watchRow, p) // holding OK hides it (see onHold)
         frame.contentDescription = p.title
         val icon = if (marks) sourceIcon(p.pkg, colour) else null
@@ -8049,14 +8070,14 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Google TV's focus outline, drawn just inside the tile's edge (the tile clips to its outline): thin and soft, in a
-     * pale tint of the wallpaper's own colour (glass_hue) rather than plain white, so it belongs to the picture.
+     * Google TV's focus outline at the tile's edge: soft, in a light tint of the wallpaper's own colour (glass_hue) rather
+     * than plain white, so it belongs to the picture. A show card's frame keeps a gap between it and the poster.
      */
     private fun focusRing(radius: Int): Drawable = GradientDrawable().apply {
         cornerRadius = radius.toFloat()
         val hue = prefs.getInt("glass_hue", GLASS_GREY)
-        fun pale(c: Int) = c + (255 - c) * 7 / 10 // most of the way to white: the hue only tints it
-        setStroke(dp(2), Color.argb(235, pale(Color.red(hue)), pale(Color.green(hue)), pale(Color.blue(hue))))
+        fun pale(c: Int) = c + (255 - c) / 2 // half way to white: a light tint of the picture, not white
+        setStroke(dp(3), Color.argb(200, pale(Color.red(hue)), pale(Color.green(hue)), pale(Color.blue(hue))))
     }
 
     /**
@@ -8284,6 +8305,8 @@ class MainActivity : Activity() {
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
         const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
         const val STACK_GAP = 14
+        const val CARD_WIDTH = 0.96f // of a quarter of the row: four fit with the next peeking in, as on Google TV
+        const val RING_PAD = 6 // dp around a show card's poster for its focus ring: 3 of ring, 3 of gap
         const val TEXT_FADE_MS = 150L // card text coming into sight
         const val BACKDROP_BLUR = 8 // px of the 320x180 picture, 3 passes: only the colours are left
         const val BACKDROP_DIM = 0x40000000 // a quarter black over it: rows stand apart without the picture going dark
