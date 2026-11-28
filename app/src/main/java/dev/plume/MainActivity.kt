@@ -375,6 +375,9 @@ class MainActivity : Activity() {
             for (col in columns()) cardText(col, on, hidden)
         }
 
+        /** One card's text again: its focus changed, which decides whether it shows its title (see [cardText]). */
+        fun label(col: ViewGroup) = cardText(col, text, hidden)
+
         fun card(at: Int): View? = (row.getChildAt(at) as? ViewGroup)?.getChildAt(0)
 
         /** Where Up or Down lands in this row: the card it last had, else its first. */
@@ -7611,10 +7614,15 @@ class MainActivity : Activity() {
         if (sub.text.isNotEmpty() || sub.compoundDrawablesRelative[0] != null) View.VISIBLE
         else if (cardsMode() == ShowRows.MIXED) View.GONE else View.INVISIBLE
 
-    /** A card's title and details line: shown, or [hidden] (INVISIBLE or GONE). The progress bar stays on the poster. */
+    /**
+     * A card's title and details line: shown, or [hidden] (INVISIBLE or GONE). The progress bar stays on the poster.
+     * Per channel, as on Google TV, only the focused card shows its title; the others in its row show their details,
+     * moved up into the title's place.
+     */
     private fun cardText(col: ViewGroup, on: Boolean, hidden: Int) {
         val sub = col.getChildAt(3) as TextView
-        col.getChildAt(2).visibility = if (on) View.VISIBLE else hidden
+        val title = on && (cardsMode() != ShowRows.PER_CHANNEL || col.getChildAt(0).isFocused)
+        col.getChildAt(2).visibility = if (title) View.VISIBLE else if (on) View.GONE else hidden
         sub.visibility = if (on) detailsVisibility(sub) else hidden
     }
 
