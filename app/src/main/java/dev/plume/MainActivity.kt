@@ -2559,8 +2559,8 @@ class MainActivity : Activity() {
         val tiles = topics.map { t ->
             val choice = Unsplash.topicChoice(t)
             t.cover?.let { unsplashThumbs[choice] = it }
-            Tile(t.title, choice) { pickUnsplashTopic(forDark, t) }
-        } + Tile(getString(R.string.unsplash_access_key), icon = R.drawable.ms_edit) {
+            Tile(t.title, choice, help = R.string.help_unsplash_topic) { pickUnsplashTopic(forDark, t) }
+        } + Tile(getString(R.string.unsplash_access_key), icon = R.drawable.ms_edit, help = R.string.help_unsplash_key) {
             val again = { pickUnsplash(forDark, getString(R.string.unsplash_access_key)) }
             configureUnsplash(back = again, done = again)
         }
@@ -2579,13 +2579,13 @@ class MainActivity : Activity() {
         val topicChoice = Unsplash.topicChoice(topic)
         val current = currentWallpaper(forDark)
         val shuffle = getString(R.string.unsplash_shuffle)
-        val tiles = listOf(Tile(shuffle, icon = R.drawable.ms_shuffle, checked = current == topicChoice) {
+        val tiles = listOf(Tile(shuffle, icon = R.drawable.ms_shuffle, help = R.string.help_unsplash_shuffle, checked = current == topicChoice) {
             useUnsplash(forDark, topicChoice, { Unsplash.random(it, topic.id) }) { pickUnsplashTopic(forDark, topic, page, shuffle) }
         }) + photos.map { p ->
             val choice = Unsplash.PHOTO + p.id
             unsplashThumbs[choice] = p.thumb
             Tile(p.author, choice) { useUnsplash(forDark, choice, { p }) { pickUnsplashTopic(forDark, topic, page, choice) } }
-        } + listOfNotNull(if (photos.size < 30) null else Tile(getString(R.string.unsplash_more), icon = R.drawable.ms_chevron_right) {
+        } + listOfNotNull(if (photos.size < 30) null else Tile(getString(R.string.unsplash_more), icon = R.drawable.ms_chevron_right, help = R.string.help_unsplash_more) {
             pickUnsplashTopic(forDark, topic, page + 1)
         })
         wallGrid(topic.title, listOf(null to tiles), forDark, current, focusOn, crumb = getString(R.string.unsplash)) {

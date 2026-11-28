@@ -203,6 +203,10 @@
     <string name="unsplash_shuffle">Shuffle this topic</string>
     <string name="unsplash_more">More photos</string>
     <string name="unsplash_photo">Unsplash photo</string>
+    <string name="help_unsplash_topic">Press OK to see this topic\'s photos.</string>
+    <string name="help_unsplash_key">Change or remove your Unsplash access key.</string>
+    <string name="help_unsplash_shuffle">A new photo from this topic on the photo interval. Press OK to start it.</string>
+    <string name="help_unsplash_more">Press OK for the next page of photos.</string>
     <string name="unsplash_credit">Photo by %1$s on Unsplash</string>
     <string name="your_photos">Your photos</string>
     <string name="aerial_views">Aerial Views</string>
