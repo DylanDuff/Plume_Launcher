@@ -5460,7 +5460,8 @@ class MainActivity : Activity() {
 
     /**
      * The home screen is three rows: top bar, apps, Continue Watching. Left/Right stay inside a row.
-     * Right from the last app returns to the first; other row ends stop focus. Up/Down move between
+     * The apps row wraps round: Right from the last app goes to the first, Left from the first to the last; other row
+     * ends stop focus. Up/Down move between
      * rows and land where you last were, not on whatever happens to sit nearest on screen.
      * Returns the view to focus (itself = stay), or null to let Android handle the key.
      */
@@ -5483,7 +5484,7 @@ class MainActivity : Activity() {
             v.parent === appRow -> when (key) {
                 KeyEvent.KEYCODE_DPAD_UP -> top
                 KeyEvent.KEYCODE_DPAD_DOWN -> title ?: cards ?: v
-                KeyEvent.KEYCODE_DPAD_LEFT -> if (appRow.indexOfChild(v) == 0) v else null
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (appRow.indexOfChild(v) == 0) appRow.getChildAt(appRow.childCount - 1) else null
                 KeyEvent.KEYCODE_DPAD_RIGHT -> if (appRow.indexOfChild(v) == appRow.childCount - 1) appRow.getChildAt(0) else null
                 else -> null
             }
