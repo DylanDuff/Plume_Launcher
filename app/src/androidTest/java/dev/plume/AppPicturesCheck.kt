@@ -113,12 +113,11 @@ class AppPicturesCheck(private val runner: Instrumentation) {
     private fun checkHome(png: ByteArray, replacement: ByteArray) = with(runner) {
         val prefs = targetContext.getSharedPreferences("home", Context.MODE_PRIVATE)
         val setup = prefs.all["setup_shown"] as? Boolean
-        val lock = prefs.getString("lock_pin", null)
         val style = prefs.getString("icon_style", null)
         var home: MainActivity? = null
         val originals = mutableMapOf<File, ByteArray?>()
         try {
-            prefs.edit().putBoolean("setup_shown", true).remove("lock_pin").putString("icon_style", "colour").commit()
+            prefs.edit().putBoolean("setup_shown", true).putString("icon_style", "colour").commit()
             val app = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             home = app
             val row = app.findViewById<ViewGroup>(R.id.appRow)
@@ -189,11 +188,6 @@ class AppPicturesCheck(private val runner: Instrumentation) {
             check(listOf(false, true).none { AppPictures.file(targetContext, pkg, it).exists() }) { "Reset left custom pictures" }
             runOnMainSync { app.onBackPressed() }
             check(app.currentFocus?.tag == pkg) { "Closing the page lost the app selection" }
-            prefs.edit().putString("lock_pin", hashPin("1234")).commit()
-            runOnMainSync { pictures.invoke(app, pkg, name); list.getChildAt(0).performClick() }
-            check(app.findViewById<TextView>(R.id.settingsTitle).text.toString() == targetContext.getString(R.string.enter_pin))
-            check(upload.get(app) == null) { "Locked layout started an upload" }
-            prefs.edit().remove("lock_pin").commit()
             runOnMainSync { pictures.invoke(app, pkg, name); list.getChildAt(0).performClick() }
             check(upload.get(app) != null)
             runOnMainSync { app.finish() }
@@ -204,7 +198,6 @@ class AppPicturesCheck(private val runner: Instrumentation) {
             for ((file, bytes) in originals) if (bytes == null) file.delete() else file.writeBytes(bytes)
             prefs.edit().apply {
                 if (setup == null) remove("setup_shown") else putBoolean("setup_shown", setup)
-                if (lock == null) remove("lock_pin") else putString("lock_pin", lock)
                 if (style == null) remove("icon_style") else putString("icon_style", style)
             }.commit()
         }

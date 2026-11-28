@@ -114,8 +114,6 @@ import java.net.Socket
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 import java.net.URLEncoder
-import java.security.MessageDigest
-import java.security.SecureRandom
 import java.util.Calendar
 import java.util.Date
 import java.util.concurrent.Executors
@@ -234,12 +232,6 @@ internal fun <T> sourceCards(items: List<Pair<Long, T>>, perApp: Int, limit: Int
  */
 internal fun channelOn(name: String, key: String, flipped: Set<String>) =
     name.equals("Continue Watching", ignoreCase = true) != (key in flipped)
-
-/** Layout lock PIN, stored as "salt:sha256". Keeps it out of plain sight in a prefs backup; not real security. */
-internal fun hashPin(pin: String, salt: String = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }) =
-    salt + ":" + MessageDigest.getInstance("SHA-256").digest((salt + pin).toByteArray()).joinToString("") { "%02x".format(it) }
-
-internal fun pinMatches(stored: String, pin: String) = hashPin(pin, stored.substringBefore(':')) == stored
 
 private val SET_TOP_WORDS = listOf("sky", "tivo", "xfinity", "comcast", "directv", "dish", "stb", "set-top", "settop", "cable", "satellite", "freesat", "freeview")
 private val AUDIO_WORDS = listOf("soundbar", "sound bar", "sonos", "avr", "receiver", "home theater", "home theatre", "bose", "denon", "marantz", "onkyo", "yamaha", "harman", "jbl")
@@ -539,6 +531,7 @@ class MainActivity : Activity() {
         }
         ready = true
         setContentView(R.layout.activity_main)
+        if (prefs.contains("lock_pin")) prefs.edit().remove("lock_pin").apply() // the PIN lock is gone: no stale hash kept
         glass = GlassLayer(this)
         // Over the wallpaper and its blurred backdrop, under the home page: the frost sits behind the tiles.
         findViewById<ViewGroup>(R.id.root).let { it.addView(glass, it.indexOfChild(it.findViewById(R.id.home)), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
@@ -765,7 +758,6 @@ class MainActivity : Activity() {
         if (ready) {
             if (upload != null) closeLauncherSettings()
             hidden = true
-            unlockedUntil = 0L // leaving the home screen locks it again (onPause would also fire for permission dialogs)
             Remap.learn = null // never keep swallowing keys for a page that's no longer on screen
             if (homeTest != 0) leftDuringTest = true
         }
@@ -1083,7 +1075,8 @@ class MainActivity : Activity() {
             getString(R.string.done) to { setupDialog?.dismiss() },
             getString(R.string.see_all_changes) to {
                 setupDialog?.dismiss()
-                unlock { openLauncherSettings(R.string.updates); showUpdates() }
+                openLauncherSettings(R.string.updates)
+                showUpdates()
             }, frosted = true)
     }
 
@@ -3599,11 +3592,6 @@ class MainActivity : Activity() {
                 notesUnseen() -> getString(R.string.whats_new_title, myVersion())
                 else -> getString(R.string.up_to_date_row, myVersion())
             }) { showUpdates() },
-            R.string.lock_layout to Triple(getString(R.string.lock_layout), toggle(lockOn())) {
-                if (!lockOn()) return@Triple setLock()
-                prefs.edit().remove("lock_pin").apply()
-                renderSettings(R.string.lock_layout)
-            },
         )
         // Cue's rows: most are switches that take effect at once.
         fun islRow(k: Int, pref: String, def: Boolean = true, after: () -> Unit = {}) = Triple(getString(k), toggle(isl.on(pref, def))) {
@@ -3658,13 +3646,7 @@ class MainActivity : Activity() {
         rows[R.string.isl_wx_rain_row] = islRow(R.string.isl_wx_rain_row, "isl_wx_rain", def = false, after = wxAgain)
         rows[R.string.isl_update_row] = islRow(R.string.isl_update_row, "isl_update")
         for (k in listOf(R.string.sort_apps, R.string.weather_units)) steps[k] = { rows[k]!!.third() }
-        // Like the layout: behind the PIN. unlock() closes the panel after the PIN, so open it again.
-        rows[R.string.section_keys] = page(getString(R.string.section_keys), "${keysSummary()}  ›") {
-            unlock(back = { renderSettings(R.string.section_keys) }) {
-                if (settingsScrim.visibility != View.VISIBLE) showPanel()
-                pickKeys()
-            }
-        }
+        rows[R.string.section_keys] = page(getString(R.string.section_keys), "${keysSummary()}  ›") { pickKeys() }
         val on = { b: Boolean -> getString(if (b) R.string.on else R.string.off) }
         // The wallpaper has its own page of pictures; the photo timer and the shows sources live there too.
         if (at in WALLPAPER_KEYS) return pickWallpaper(dark)
@@ -3763,7 +3745,6 @@ class MainActivity : Activity() {
             listOf(R.string.section_style, R.string.section_app_row, R.string.bottom_row, R.string.section_clock_weather, R.string.isl_section, R.string.section_screensaver).map(sectionRow) +
             group(R.string.group_tv) +
             sectionRow(R.string.section_remote_home) +
-            Triple(R.string.lock_layout, rows[R.string.lock_layout]!!, RowStyle(R.drawable.ms_lock, help = getString(R.string.lock_note))) +
             Triple(R.string.backup, page(getString(R.string.backup), "›") { showBackup() },
                 RowStyle(R.drawable.ms_folder, help = getString(R.string.help_backup))) +
             Triple(R.string.updates, rows[R.string.updates]!!.let { (t, _, a) -> page(t, "›", a) },
@@ -4193,141 +4174,6 @@ class MainActivity : Activity() {
         focusables.first().nextFocusUpId = focusables.last().id
         focusables.last().nextFocusDownId = focusables.first().id
         (added.drop(focus.coerceIn(0, rows.size - 1)).firstOrNull { it.isFocusable } ?: focusables.first()).requestFocus()
-    }
-
-    // ---------- layout lock ----------
-    // A PIN in front of Plume settings, the Wi-Fi and Android settings icons, and everything that changes the home
-    // screen; apps still open as usual. It keeps the layout safe from small hands, it doesn't keep apps from kids:
-    // voice search and the remote's Settings button get past it, so it's called a layout lock, not parental controls.
-
-    private fun lockOn() = prefs.contains("lock_pin")
-
-    private var unlockedUntil = 0L // one PIN covers a few minutes of changes, until the home screen is left
-    private var pinFails = 0
-    private var pinWaitUntil = 0L // ponytail: in memory, so restarting Plume resets the wait; fine for kids at a remote
-    private var pinBox: View? = null
-
-    private fun locked() = lockOn() && SystemClock.elapsedRealtime() > unlockedUntil
-
-    /** Runs [then] at once when unlocked, otherwise after the right PIN. [back] is where Back goes from the PIN page. */
-    private fun unlock(back: (() -> Unit)? = null, then: () -> Unit) {
-        if (!locked()) return then()
-        if (settingsScrim.visibility != View.VISIBLE) showPanel() // from inside the panel, keep where its focus returns to
-        pinPage(getString(R.string.enter_pin), back = back) { pin ->
-            val now = SystemClock.elapsedRealtime()
-            if (now < pinWaitUntil) return@pinPage getString(R.string.too_many_tries, (pinWaitUntil - now) / 1000 + 1)
-            if (!pinMatches(prefs.getString("lock_pin", null)!!, pin)) {
-                if (++pinFails < PIN_TRIES) return@pinPage getString(R.string.wrong_pin)
-                pinFails = 0
-                pinWaitUntil = now + 30_000L
-                return@pinPage getString(R.string.too_many_tries, 30)
-            }
-            pinFails = 0
-            unlockedUntil = now + UNLOCKED_MS
-            val under = pages.dropLast(1) // the pages below the PIN; if then() opens the panel again, Back still slides left
-            closeLauncherSettings()
-            then()
-            if (settingsScrim.visibility == View.VISIBLE) pages.addAll(0, under)
-            null
-        }
-    }
-
-    private fun setLock(): Unit = pinPage(getString(R.string.choose_pin), { renderSettings(R.string.lock_layout) }) { first ->
-        pinPage(getString(R.string.enter_again), { renderSettings(R.string.lock_layout) }) { again ->
-            if (again != first) {
-                toast(getString(R.string.pins_mismatch), long = true)
-                setLock()
-                return@pinPage null
-            }
-            prefs.edit().putString("lock_pin", hashPin(first)).apply()
-            unlockedUntil = SystemClock.elapsedRealtime() + UNLOCKED_MS // no PIN straight away for the one who set it
-            renderSettings(R.string.lock_layout)
-            toast(getString(R.string.layout_locked), long = true)
-            null
-        }
-        null
-    }
-
-    /**
-     * Four digit boxes: ▲ ▼ change a digit, ◀ ▶ move between boxes, number keys type, OK enters.
-     * [done] gets the PIN and returns null when it's accepted, or a message to show before trying again.
-     */
-    private fun pinPage(title: String, back: (() -> Unit)?, done: (String) -> String?) {
-        val digits = arrayOfNulls<Int>(4)
-        var at = 0
-        val boxes = List(4) { label("", 24f).apply { gravity = Gravity.CENTER } }
-        val status = label("", 13f).apply { gravity = Gravity.CENTER; alpha = 0.6f }
-        val row = LinearLayout(this).apply {
-            id = View.generateViewId()
-            gravity = Gravity.CENTER
-            isFocusable = true
-            boxes.forEach { addView(it, LinearLayout.LayoutParams(dp(48), dp(56)).apply { marginStart = dp(6); marginEnd = dp(6) }) }
-        }
-        fun draw() = boxes.forEachIndexed { i, b ->
-            // Only the box being changed shows its digit.
-            b.text = if (digits[i] == null) "" else if (i == at) digits[i].toString() else "•"
-            b.background = GradientDrawable().apply {
-                cornerRadius = dp(8).toFloat()
-                setColor(Color.WHITE)
-                if (i == at) setStroke(dp(2), fg)
-            }
-            if (dark) b.background = rimCard(dp(8), i == at)
-        }
-        fun submit() {
-            val error = done(digits.joinToString("")) ?: return
-            digits.fill(null)
-            at = 0
-            draw()
-            status.text = error
-            ObjectAnimator.ofFloat(row, View.TRANSLATION_X, 0f, -dp(12).toFloat(), dp(12).toFloat(), -dp(8).toFloat(), dp(8).toFloat(), 0f).setDuration(300).start()
-        }
-        row.setOnKeyListener { _, code, e ->
-            val digit = when (code) {
-                in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> code - KeyEvent.KEYCODE_0
-                in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> code - KeyEvent.KEYCODE_NUMPAD_0
-                else -> null
-            }
-            if (digit == null && code !in PIN_KEYS) return@setOnKeyListener false // Back still leaves
-            if (e.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener true
-            when (code) {
-                KeyEvent.KEYCODE_DPAD_UP -> digits[at] = ((digits[at] ?: 0) + 1) % 10
-                KeyEvent.KEYCODE_DPAD_DOWN -> digits[at] = ((digits[at] ?: 0) + 9) % 10
-                KeyEvent.KEYCODE_DPAD_LEFT -> at = maxOf(0, at - 1)
-                KeyEvent.KEYCODE_DPAD_RIGHT -> if (digits[at] != null) at = minOf(3, at + 1)
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER ->
-                    if (digits.all { it != null }) return@setOnKeyListener true.also { submit() }
-                    else if (digits[at] != null) at = minOf(3, at + 1)
-                else -> {
-                    digits[at] = digit
-                    if (at == 3) return@setOnKeyListener true.also { draw(); submit() }
-                    at++
-                }
-            }
-            draw()
-            true
-        }
-        draw()
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(16), 0, dp(8))
-            addView(row)
-            addView(status.apply { setPadding(0, dp(12), 0, 0) })
-            addView(label(getString(R.string.pin_hint), 12f).apply {
-                maxLines = 2
-                gravity = Gravity.CENTER
-                alpha = 0.6f
-                setPadding(0, dp(8), 0, 0)
-            })
-            if (lockOn()) addView(label(getString(R.string.pin_forgot), 12f).apply {
-                gravity = Gravity.CENTER
-                alpha = 0.6f
-                maxLines = 3
-                setPadding(0, dp(24), 0, 0)
-            })
-        }
-        showPage(title, emptyList(), top = box, back = back)
-        pinBox = row
-        row.requestFocus()
     }
 
     /** A settings row; with [step], Left and Right change its value in place, and ‹ › show that while focused. */
@@ -5435,7 +5281,7 @@ class MainActivity : Activity() {
         }
         // The settings panel is a vertical list: Left/Right step a row's value (its tag, see settingsRow) and
         // never leak focus to the home screen behind it. The PIN boxes and the city search box use them themselves.
-        if (settingsScrim.visibility == View.VISIBLE && currentFocus !== pinBox && currentFocus !is EditText &&
+        if (settingsScrim.visibility == View.VISIBLE && currentFocus !is EditText &&
             (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || e.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
         ) {
             @Suppress("UNCHECKED_CAST")
@@ -5534,7 +5380,7 @@ class MainActivity : Activity() {
         when {
             recentAppsOpen -> if (tag != null && v.parent?.parent === recentWindowRow) recentMenu(v, tag)
             allApps.visibility == View.VISIBLE && choosing != null -> Unit
-            allApps.visibility == View.VISIBLE && tag != null -> unlock { // grid: pin to the front of the row (unhiding it)
+            allApps.visibility == View.VISIBLE && tag != null -> { // grid: pin to the front of the row (unhiding it)
                 putInRow(tag, true)
                 saveOrder(listOf(tag) + sortedApps().map { it.pkg }.filter { it != tag })
                 closeAllApps()
@@ -5547,13 +5393,9 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Hold OK on a row app: Move (OK places it), Remove from row (stays in All apps), App info. Locked: Open only. */
+    /** Hold OK on a row app: Move (OK places it), Remove from row (stays in All apps), App info. */
     private fun appMenu(v: View) {
         val pkg = v.tag as String
-        if (locked()) return holdMenu(v, listOf(
-            getString(R.string.open) to { v.performClick(); Unit },
-            getString(R.string.unlock_to_edit) to { unlock { v.requestFocus(); appMenu(v) } },
-        ))
         holdMenu(v, listOfNotNull(
             getString(R.string.move) to { startEdit(grab = v, once = true) },
             if (pkg.startsWith(HDMI)) null else getString(R.string.change_app_picture) to {
@@ -5587,14 +5429,12 @@ class MainActivity : Activity() {
     private fun appPictures(pkg: String, name: String) {
         if (settingsScrim.visibility != View.VISIBLE) showPanel()
         showPage(getString(R.string.change_app_picture), listOf(
-            page(getString(R.string.app_picture_icon), getString(R.string.app_picture_icon_hint)) { unlock { uploadAppPicture(pkg, name, false) } },
-            page(getString(R.string.banner), getString(R.string.app_picture_banner_hint)) { unlock { uploadAppPicture(pkg, name, true) } },
+            page(getString(R.string.app_picture_icon), getString(R.string.app_picture_icon_hint)) { uploadAppPicture(pkg, name, false) },
+            page(getString(R.string.banner), getString(R.string.app_picture_banner_hint)) { uploadAppPicture(pkg, name, true) },
             page(getString(R.string.reset_app_picture)) {
-                unlock {
-                    AppPictures.reset(this, pkg)
-                    renderApps()
-                    appPictures(pkg, name)
-                }
+                AppPictures.reset(this, pkg)
+                renderApps()
+                appPictures(pkg, name)
             },
         ), crumb = name) {
             closeLauncherSettings()
@@ -5654,9 +5494,8 @@ class MainActivity : Activity() {
     private fun watchMenu(v: View, p: Prog) {
         val row = rowKeyOf(v)
         holdMenu(v, listOfNotNull(
-            if (locked()) null else getString(if (fromRow(p)) R.string.hide_show else R.string.remove_from_cw) to { hideWatch(p) },
-            if (locked() || row == null || rowKeys().size < 2) null else getString(R.string.move_row) to { startRowMove(row) },
-            if (!locked()) null else getString(R.string.unlock_to_edit) to { unlock { v.requestFocus(); watchMenu(v, p) } },
+            getString(if (fromRow(p)) R.string.hide_show else R.string.remove_from_cw) to { hideWatch(p) },
+            if (row == null || rowKeys().size < 2) null else getString(R.string.move_row) to { startRowMove(row) },
             p.pkg?.let { pkg ->
                 getString(R.string.open_app) to {
                     (packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: packageManager.getLaunchIntentForPackage(pkg))
@@ -5738,14 +5577,14 @@ class MainActivity : Activity() {
     /** The control center's tiles, in their default order. Sources only on a TV with an input; music only while some plays. */
     internal fun controlTiles(): List<ControlTile> = listOfNotNull(
         nowPlayingTile(),
-        ControlTile("wifi", { netIcon() }, { netTitle() }, { netStatus() }) { unlock { openSettings(Settings.ACTION_WIFI_SETTINGS) } },
+        ControlTile("wifi", { netIcon() }, { netTitle() }, { netStatus() }) { openSettings(Settings.ACTION_WIFI_SETTINGS) },
         if (!hasSources()) null
         else ControlTile("sources", { R.drawable.ic_sources }, { getString(R.string.sources) }, { sourcesStatus() }, leaves = false) { showSources(it) },
         ControlTile("apps", { R.drawable.ic_apps }, { getString(R.string.all_apps) }) { openAllApps() },
         ControlTile("recents", { R.drawable.ic_history }, { getString(R.string.recent_apps) }) { openAllApps(recent = true) },
         ControlTile("timer", { R.drawable.ms_timer }, { getString(R.string.isl_timers) }, { timerStatus() }, leaves = false) { isl.menu(it) },
-        ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.settings) }) { unlock { openSettings(Settings.ACTION_SETTINGS) } },
-        ControlTile("plume", { R.drawable.ms_home_app_logo }, { getString(R.string.plume_settings) }, { plumeStatus() }) { unlock { openLauncherSettings() } },
+        ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.settings) }) { openSettings(Settings.ACTION_SETTINGS) },
+        ControlTile("plume", { R.drawable.ms_home_app_logo }, { getString(R.string.plume_settings) }, { plumeStatus() }) { openLauncherSettings() },
         ControlTile("screensaver", { R.drawable.ms_bedtime }, { getString(R.string.screensaver) }) { startScreensaver() },
         ControlTile("power", { R.drawable.ic_power }, { getString(R.string.act_power) }, leaves = false) { powerDialog(it) },
     )
@@ -5846,7 +5685,7 @@ class MainActivity : Activity() {
                     if (src.pkg in pinned) getString(R.string.in_row) else null,
                 ).joinToString(" · ")
                 rowIcon(settingsRow(src.label, state) { dismiss(); launch(src) }, src.icon).also { row ->
-                    row.setOnLongClickListener { dismiss(); unlock { togglePin(src) }; true } // hold OK: in or out of the home row
+                    row.setOnLongClickListener { dismiss(); togglePin(src); true } // hold OK: in or out of the home row
                 }
             }
             val hint = if (hdmi.isEmpty()) null else label(getString(R.string.sources_hint), 12f).apply {
@@ -6756,23 +6595,17 @@ class MainActivity : Activity() {
 
     private fun showBackup() {
         showPage(getString(R.string.backup), listOf(
-            page(getString(R.string.save_settings), "") {
-                unlock(back = { showBackup() }) {
-                    if (settingsScrim.visibility != View.VISIBLE) showPanel()
-                    transferSettings(false)
-                }
-            },
+            page(getString(R.string.save_settings), "") { transferSettings(false) },
             page(getString(R.string.load_settings), "") { confirmLoadSettings() },
         ), top = label(getString(R.string.help_settings_transfer), 14f).apply { maxLines = 6; ellipsize = null }) {
             renderSettings(R.string.backup)
         }
     }
 
-    private fun confirmLoadSettings() = unlock(back = { showBackup() }) {
-        if (settingsScrim.visibility != View.VISIBLE) showPanel()
+    private fun confirmLoadSettings() {
         val path = try { SettingsTransfer.file(this).path } catch (e: Exception) {
             toast(getString(R.string.settings_transfer_failed), long = true)
-            return@unlock
+            return
         }
         showPage(getString(R.string.load_settings), listOf(
             page(getString(R.string.load_settings), "") { transferSettings(true) },
@@ -8376,7 +8209,6 @@ class MainActivity : Activity() {
             R.string.test_screensaver to R.string.help_preview, R.string.folder_photo_changes to R.string.help_photo_every,
             R.string.section_app_row to R.string.help_apps_row, R.string.bottom_row to R.string.help_shows_row,
             R.string.section_screensaver to R.string.help_screensaver, R.string.section_remote_home to R.string.help_remote_home,
-            R.string.section_lock to R.string.help_lock,
             R.string.weather_location to R.string.help_location,
             R.string.edit_apps_row to R.string.help_rearrange, R.string.apps_in_row to R.string.help_choose_apps, R.string.live_inputs to R.string.help_live_inputs,
             R.string.sort_apps to R.string.help_order, R.string.icon_style to R.string.help_icon_style, R.string.icon_pack to R.string.help_icon_pack, R.string.row_size to R.string.help_row_size,
@@ -8424,8 +8256,6 @@ class MainActivity : Activity() {
         const val FETCH_DEAD = 1
         const val FETCH_NETWORK = 2
         const val SHOW_MAX = 12_000_000 // bytes: a bigger show picture is left out
-        const val PIN_TRIES = 5 // wrong PINs before a 30 s wait
-        const val UNLOCKED_MS = 5 * 60_000L
         const val MEDIA_REQUEST = 3
         const val PER_APP = 3 // Continue Watching items per app ahead of the rest
         const val ROW_CARDS = 20 // the most cards a row holds
@@ -8487,10 +8317,6 @@ class MainActivity : Activity() {
             "Pure black" to R.string.wp_pure_black, "Soft white" to R.string.wp_soft_white,
         )
         const val PACK_URL = "https://raw.githubusercontent.com/aradhyas8/Plume_Launcher/main/wallpapers/"
-        val PIN_KEYS = setOf(
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
-        )
         val EDIT_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
         )

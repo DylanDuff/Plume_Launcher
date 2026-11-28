@@ -13,7 +13,6 @@
     <string name="n_off">%1$d kapalı</string>
     <string name="update_available_row">%1$s mevcut</string>
     <string name="up_to_date_row">Güncel (%1$s)</string>
-    <string name="too_many_tries">Çok fazla deneme yapıldı. %1$d sn sonra tekrar deneyin.</string>
     <string name="downloading_paintings">Galeri tabloları indiriliyor (%1$s)…</string>
     <string name="update_available_toast">Plume %1$s mevcut. Plume ayarlarından güncelleyebilirsiniz.</string>
     <string name="no_places">\"%1$s\" adında bir konum bulunamadı.</string>
@@ -31,7 +30,6 @@
     <string name="every_30">Her 30 dakikada bir</string>
     <string name="every_60">Her saat</string>
     <string name="every_1440">Her gün</string>
-    <string name="unlock_to_edit">Düzenlemek için kilidi açın…</string>
     <string name="add_from_phone">Telefondan ekle…</string>
     <string name="choose_from_tv">Bu TV\'den bir klasör seçin…</string>
     <string name="remove_photo_row">Fotoğraf kaldır…</string>
@@ -88,16 +86,7 @@
     <string name="updates">Güncellemeler</string>
     <string name="updating">Güncelleniyor…</string>
     <string name="checking">Denetleniyor…</string>
-    <string name="lock_layout">Düzeni kilitle</string>
     <string name="plume_settings">Plume ayarları</string>
-    <string name="enter_pin">PIN girin</string>
-    <string name="wrong_pin">Yanlış PIN</string>
-    <string name="choose_pin">Bir PIN belirleyin</string>
-    <string name="enter_again">Tekrar girin</string>
-    <string name="pins_mismatch">PIN kodları eşleşmedi. Tekrar bir PIN seçin.</string>
-    <string name="layout_locked">Düzen kilitlendi. Plume ayarları ve ana ekran değişiklikleri artık PIN gerektiriyor.</string>
-    <string name="pin_hint">▲ ▼ değiştir  ·  ◀ ▶ taşı  ·  OK onayla. Rakam tuşları da çalışır.</string>
-    <string name="pin_forgot">Unuttunuz mu? Android Ayarlar → Uygulamalar → Plume → Verileri temizle seçeneği kilidi, düzeninizi ve ayarlarınızı sıfırlar.</string>
     <string name="tip_move">İpucu: Satırı düzenlemek için bir uygulama üzerinde OK tuşuna basılı tutun</string>
     <string name="open">Aç</string>
     <string name="move">Taşı</string>

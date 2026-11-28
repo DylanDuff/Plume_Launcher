@@ -36,7 +36,6 @@
     <string name="n_on">%1$d activas</string>
     <string name="update_available_row">%1$s disponible</string>
     <string name="up_to_date_row">Al día (%1$s)</string>
-    <string name="too_many_tries">Demasiados intentos. Inténtalo de nuevo en %1$d s.</string>
     <string name="downloading_paintings">Descargando cuadros de la Galería (%1$s)…</string>
     <string name="update_available_toast">Plume %1$s está disponible. Actualízalo en los ajustes de Plume.</string>
     <string name="no_places">No hay lugares llamados \"%1$s\".</string>
@@ -54,7 +53,6 @@
     <string name="every_30">Cada 30 min</string>
     <string name="every_60">Cada hora</string>
     <string name="every_1440">Cada día</string>
-    <string name="unlock_to_edit">Desbloquear para editar…</string>
     <string name="add_from_phone">Añadir desde el teléfono…</string>
     <string name="choose_from_tv">Elegir una carpeta en esta TV…</string>
     <string name="remove_photo_row">Quitar una foto…</string>
@@ -127,7 +125,6 @@
     <string name="updates">Actualizaciones</string>
     <string name="updating">Actualizando…</string>
     <string name="checking">Comprobando…</string>
-    <string name="lock_layout">Bloquear diseño</string>
     <string name="backup">Copia de seguridad</string>
     <string name="save_settings">Guardar copia</string>
     <string name="load_settings">Restaurar copia</string>
@@ -137,14 +134,6 @@
     <string name="settings_load_warning">Cargar desde:\n%1$s\n\nEsto sustituye los ajustes compatibles. Los ajustes que falten vuelven a sus valores predeterminados. El PIN, las fotos y vídeos, y los ajustes del sistema no cambian.</string>
     <string name="settings_transfer_failed">No se pudieron transferir los ajustes. Comprueba el archivo, su formato y el espacio disponible.</string>
     <string name="plume_settings">Ajustes de Plume</string>
-    <string name="enter_pin">Introduce el PIN</string>
-    <string name="wrong_pin">PIN incorrecto</string>
-    <string name="choose_pin">Elige un PIN</string>
-    <string name="enter_again">Introdúcelo de nuevo</string>
-    <string name="pins_mismatch">Los PIN no coinciden. Elige uno de nuevo.</string>
-    <string name="layout_locked">Diseño bloqueado. Los ajustes de Plume y los cambios en la pantalla de inicio ahora requieren el PIN.</string>
-    <string name="pin_hint">▲ ▼ cambiar  ·  ◀ ▶ mover  ·  OK confirmar. Los botones numéricos también funcionan.</string>
-    <string name="pin_forgot">¿Lo olvidaste? Ajustes de Android → Aplicaciones → Plume → Borrar datos elimina el bloqueo, junto con tu diseño y ajustes.</string>
     <string name="tip_move">Consejo: mantén pulsado OK sobre una app para reordenar la fila</string>
     <string name="open">Abrir</string>
     <string name="power_needs_home">Activa el botón Inicio</string>
@@ -242,7 +231,6 @@
     <string name="help_shows_row">La fila debajo de tus apps: Seguir viendo y los canales que añaden tus apps.</string>
     <string name="help_screensaver">Lo que muestra la TV cuando nadie la usa durante un rato.</string>
     <string name="help_remote_home">Haz que Inicio abra Plume y cambia lo que hacen los botones del control remoto.</string>
-    <string name="help_lock">Un PIN que impide que otras personas cambien tu pantalla de inicio.</string>
     <string name="help_updates">Plume busca una versión nueva una vez al día. Instálala aquí.</string>
     <string name="help_finish_setup">Inicio todavía abre la pantalla de inicio propia de la TV. Configúralo para que abra Plume.</string>
     <string name="help_location">Para el clima y para el amanecer y el atardecer en Auto. Automático la obtiene de tu dirección de internet.</string>
@@ -328,8 +316,6 @@
     <string name="bing_daily">Imagen del día de Bing</string>
     <string name="section_clock_weather">Reloj y clima</string>
     <string name="section_remote_home">Control remoto y botón Inicio</string>
-    <string name="section_lock">Bloquear diseño</string>
-    <string name="lock_note">Un PIN protege los ajustes de Plume, Wi-Fi, Android e inicio. Las apps aún se abren.</string>
     <string name="finish_setup">Terminar configuración</string>
     <string name="finish_setup_value">Haz que Inicio abra Plume</string>
     <!-- Botones del control remoto: cambiar lo que hace un botón del control -->

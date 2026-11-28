@@ -29,7 +29,6 @@
     <string name="n_on">%1$d on</string>
     <string name="update_available_row">%1$s available</string>
     <string name="up_to_date_row">Up to date (%1$s)</string>
-    <string name="too_many_tries">Too many tries. Try again in %1$d s.</string>
     <string name="downloading_paintings">Downloading Gallery paintings (%1$s)…</string>
     <string name="update_available_toast">Plume %1$s is available. Update it in Plume settings.</string>
     <string name="no_places">No places called \"%1$s\".</string>
@@ -47,7 +46,6 @@
     <string name="every_30">Every 30 min</string>
     <string name="every_60">Every hour</string>
     <string name="every_1440">Every day</string>
-    <string name="unlock_to_edit">Unlock to edit…</string>
     <string name="add_from_phone">Add from phone</string>
     <string name="choose_from_tv">Choose a folder</string>
     <string name="remove_photo_row">Remove a photo</string>
@@ -139,24 +137,15 @@
     <string name="updates">Updates</string>
     <string name="updating">Updating…</string>
     <string name="checking">Checking…</string>
-    <string name="lock_layout">PIN lock</string>
     <string name="backup">Backup</string>
     <string name="save_settings">Save backup</string>
     <string name="load_settings">Restore backup</string>
     <string name="help_backup">Save or restore your display and layout settings.</string>
-    <string name="help_settings_transfer">Transfer display, layout, clock, weather, and app order settings. Media, PIN, remote buttons, and system settings stay on this TV.</string>
+    <string name="help_settings_transfer">Transfer display, layout, clock, weather, and app order settings. Media, remote buttons, and system settings stay on this TV.</string>
     <string name="settings_saved">Saved to:\n%1$s\n\nCopy this file off the TV before you uninstall Plume.</string>
-    <string name="settings_load_warning">Load from:\n%1$s\n\nThis replaces supported settings. Missing settings return to their defaults. The PIN, media, and system settings stay unchanged.</string>
+    <string name="settings_load_warning">Load from:\n%1$s\n\nThis replaces supported settings. Missing settings return to their defaults. Media and system settings stay unchanged.</string>
     <string name="settings_transfer_failed">Could not transfer settings. Check the file, its format, and available storage.</string>
     <string name="plume_settings">Plume settings</string>
-    <string name="enter_pin">Enter PIN</string>
-    <string name="wrong_pin">Wrong PIN</string>
-    <string name="choose_pin">Choose a PIN</string>
-    <string name="enter_again">Enter it again</string>
-    <string name="pins_mismatch">Those PINs didn\'t match. Choose one again.</string>
-    <string name="layout_locked">Layout locked. Plume settings and home screen changes now need the PIN.</string>
-    <string name="pin_hint">▲ ▼ change  ·  ◀ ▶ move  ·  OK enter. Number keys work too.</string>
-    <string name="pin_forgot">Forgot it? Android Settings → Apps → Plume → Clear data removes the lock, along with your layout and settings.</string>
     <string name="tip_move">Tip: hold OK on an app to rearrange the row</string>
     <string name="open">Open</string>
     <!-- The control center (top right). Network status words appear under the network tile's name. -->
@@ -274,7 +263,6 @@
     <string name="help_shows_row">The row under your apps: Continue Watching and the channels your apps add.</string>
     <string name="help_screensaver">What the TV shows when nobody uses it for a while.</string>
     <string name="help_remote_home">Make Home open Plume, and change what the buttons on your remote do.</string>
-    <string name="help_lock">A PIN that stops other people from changing your home screen.</string>
     <string name="help_updates">Plume checks for a new version once a day. Install it here.</string>
     <string name="help_finish_setup">Home still opens the TV\'s own home screen. Set it to open Plume.</string>
     <string name="help_location">For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address.</string>
@@ -373,8 +361,6 @@
     <!-- Remote keys: change what a button on the remote does -->
     <string name="section_clock_weather">Clock &amp; weather</string>
     <string name="section_remote_home">Home &amp; remote</string>
-    <string name="section_lock">PIN lock</string>
-    <string name="lock_note">A PIN protects Plume, Wi-Fi, Android, and home screen settings. Apps still open.</string>
     <string name="finish_setup">Finish setup</string>
     <string name="finish_setup_value">Make Home open Plume</string>
     <string name="section_keys">Remote keys</string>

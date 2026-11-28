@@ -49,7 +49,7 @@ Plume replaces the cluttered stock home screen with the two things you actually 
 - **Live wallpapers and Aerial Views, built in.** 250+ Apple, Amazon and NASA scenes as your wallpaper or screensaver, or your own MP4. Each scene downloads once, only when you pick it.
 - **Wallpapers your way.** New installs use Bing's photo of the day. You can also use the optional 4K pack, pictures of your shows, a photo folder or USB drive, or photos sent from your phone by QR code. The **Wallpaper** theme picks light or dark from the picture.
 - **Continue Watching** from Android TV's Watch Next list and from apps with their own channel, such as Stremio and Nuvio.
-- **Clean apps row.** Monochrome logos, colour logos or banners in three sizes. Rearrange, hide, or sort by most used. A PIN keeps the layout safe from small hands.
+- **Clean apps row.** Monochrome logos, colour logos or banners in three sizes. Rearrange, hide, or sort by most used.
 - **Home button on Google TV**, even where the stock launcher can't be replaced. Holding Home still opens the Google TV dashboard.
 - **Remote keys and Sources.** Remap the TV, Netflix or Settings button, with a separate action on hold. Switch HDMI inputs from the control center.
 - **Tiny and fast.** A small APK with no third-party libraries. It updates itself from GitHub.
@@ -187,7 +187,6 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 | Open the control center (network, Sources, apps, settings, timers, power) | Select the icon at the top right |
 | Move or hide a control center tile | Hold **OK** on the tile, then **Move** or **Hide**; hidden tiles wait at the bottom, where **OK** adds one back |
 | Remap a remote key | **Plume settings → Home & remote → Remote keys → Add a key**, then press it |
-| Lock the layout | **Plume settings → PIN lock**. Forgot the PIN? **Android Settings → Apps → Plume → Clear data**. |
 | Update Plume | **Plume settings → Updates** |
 | Open the Google TV dashboard | Hold **Home** |
 
@@ -205,7 +204,7 @@ The sources are Android TV's Watch Next and every app row that is on in **Plume 
   <em>Largest app size</em>
 </p>
 
-Remote keys can open an app or input, send a media key, or open Back, Recent apps, Notifications, Quick settings, the Power menu or Android settings. Back, OK, the arrows, Home, Power and volume can't be changed, so you can't lock yourself out. The PIN lock keeps the layout safe; it is not parental control.
+Remote keys can open an app or input, send a media key, or open Back, Recent apps, Notifications, Quick settings, the Power menu or Android settings. Back, OK, the arrows, Home, Power and volume can't be changed, so you can't lock yourself out.
 
 Select **Plume All apps** or **Plume recent apps** as the Press or Hold action under **Home &amp; remote → Remote keys**.
 
@@ -279,7 +278,7 @@ The JSON envelope uses this format. String sets use JSON arrays.
 {"format":"plume-settings","version":1,"settings":{"theme":"dark","row_hidden":["com.example.app"]}}
 ```
 
-The PIN, setup state, wallpapers, photo folders, HDMI inputs, remote mappings, usage history, and system settings stay local.
+Setup state, wallpapers, photo folders, HDMI inputs, remote mappings, usage history, and system settings stay local.
 This includes Home permissions and screensaver timing. App order applies to apps installed on the destination TV.
 The file can contain the manual weather location. Keep the exported file private.
 

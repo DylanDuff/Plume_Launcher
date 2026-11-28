@@ -14,7 +14,6 @@
     <string name="n_on">%1$d attivi</string>
     <string name="update_available_row">%1$s disponibile</string>
     <string name="up_to_date_row">Aggiornato (%1$s)</string>
-    <string name="too_many_tries">Troppi tentativi. Riprova tra %1$d s.</string>
     <string name="downloading_paintings">Scaricamento quadri della Galleria (%1$s)…</string>
     <string name="update_available_toast">Plume %1$s è disponibile. Aggiornalo nelle impostazioni di Plume.</string>
     <string name="no_places">Nessun luogo chiamato \"%1$s\".</string>
@@ -32,7 +31,6 @@
     <string name="every_30">Ogni 30 min</string>
     <string name="every_60">Ogni ora</string>
     <string name="every_1440">Ogni giorno</string>
-    <string name="unlock_to_edit">Sblocca per modificare…</string>
     <string name="add_from_phone">Aggiungi dal telefono…</string>
     <string name="choose_from_tv">Scegli una cartella su questa TV…</string>
     <string name="remove_photo_row">Rimuovi una foto…</string>
@@ -104,16 +102,7 @@
     <string name="updates">Aggiornamenti</string>
     <string name="updating">Aggiornamento…</string>
     <string name="checking">Controllo…</string>
-    <string name="lock_layout">Blocca layout</string>
     <string name="plume_settings">Impostazioni di Plume</string>
-    <string name="enter_pin">Inserisci il PIN</string>
-    <string name="wrong_pin">PIN errato</string>
-    <string name="choose_pin">Scegli un PIN</string>
-    <string name="enter_again">Inseriscilo di nuovo</string>
-    <string name="pins_mismatch">I PIN non coincidono. Scegline uno di nuovo.</string>
-    <string name="layout_locked">Layout bloccato. Impostazioni di Plume e modifiche alla Home ora richiedono il PIN.</string>
-    <string name="pin_hint">▲ ▼ cambia  ·  ◀ ▶ sposta  ·  OK conferma. Funzionano anche i tasti numerici.</string>
-    <string name="pin_forgot">Lo hai dimenticato? Impostazioni Android → App → Plume → Cancella dati toglie il blocco, insieme a layout e impostazioni.</string>
     <string name="tip_move">Suggerimento: tieni premuto OK su un\'app per riordinare la riga</string>
     <string name="open">Apri</string>
     <string name="move">Sposta</string>
@@ -193,7 +182,6 @@
     <string name="help_shows_row">La riga sotto le app: Continua a guardare e i canali che le app aggiungono.</string>
     <string name="help_screensaver">Cosa mostra la TV quando nessuno la usa per un po\'.</string>
     <string name="help_remote_home">Fai aprire Plume con Home e cambia cosa fanno i tasti del telecomando.</string>
-    <string name="help_lock">Un PIN che impedisce ad altri di modificare la Home.</string>
     <string name="help_updates">Plume cerca una nuova versione una volta al giorno. Installala qui.</string>
     <string name="help_finish_setup">Home apre ancora la schermata della TV. Impostalo perché apra Plume.</string>
     <string name="help_location">Per il meteo e per alba e tramonto in Auto. Automatico la ricava dal tuo indirizzo internet.</string>
@@ -269,8 +257,6 @@
     <!-- Tasti del telecomando: cambia cosa fa un tasto -->
     <string name="section_clock_weather">Orologio e meteo</string>
     <string name="section_remote_home">Telecomando e pulsante Home</string>
-    <string name="section_lock">Blocca layout</string>
-    <string name="lock_note">Un PIN protegge le impostazioni di Plume, Wi-Fi, Android e Home. Le app si aprono comunque.</string>
     <string name="finish_setup">Completa la configurazione</string>
     <string name="finish_setup_value">Fai aprire Plume con Home</string>
     <string name="section_keys">Tasti telecomando</string>

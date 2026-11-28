@@ -13,7 +13,6 @@
     <string name="n_off">%1$d متوقف</string>
     <string name="update_available_row">يتوفر %1$s</string>
     <string name="up_to_date_row">محدّث (%1$s)</string>
-    <string name="too_many_tries">محاولات كثيرة. حاول مجددًا بعد %1$d ث.</string>
     <string name="downloading_paintings">جارٍ تنزيل لوحات المعرض (%1$s)…</string>
     <string name="update_available_toast">يتوفر Plume %1$s. حدّثه من إعدادات Plume.</string>
     <string name="no_places">لا توجد أماكن باسم \"%1$s\".</string>
@@ -31,7 +30,6 @@
     <string name="every_30">كل 30 د</string>
     <string name="every_60">كل ساعة</string>
     <string name="every_1440">كل يوم</string>
-    <string name="unlock_to_edit">افتح القفل للتعديل…</string>
     <string name="add_from_phone">إضافة من الهاتف…</string>
     <string name="choose_from_tv">اختيار مجلد على هذا التلفاز…</string>
     <string name="remove_photo_row">إزالة صورة…</string>
@@ -88,16 +86,7 @@
     <string name="updates">التحديثات</string>
     <string name="updating">جارٍ التحديث…</string>
     <string name="checking">جارٍ التحقق…</string>
-    <string name="lock_layout">قفل التخطيط</string>
     <string name="plume_settings">إعدادات Plume</string>
-    <string name="enter_pin">أدخل الرمز</string>
-    <string name="wrong_pin">رمز خاطئ</string>
-    <string name="choose_pin">اختر رمزًا</string>
-    <string name="enter_again">أدخله مرة أخرى</string>
-    <string name="pins_mismatch">الرمزان غير متطابقين. اختر رمزًا من جديد.</string>
-    <string name="layout_locked">تم قفل التخطيط. إعدادات Plume وتغييرات الشاشة الرئيسية تحتاج الآن إلى الرمز.</string>
-    <string name="pin_hint">▲ ▼ تغيير  ·  ◀ ▶ تنقّل  ·  OK إدخال. أزرار الأرقام تعمل أيضًا.</string>
-    <string name="pin_forgot">نسيته؟ إعدادات Android ← التطبيقات ← Plume ← محو البيانات يزيل القفل مع تخطيطك وإعداداتك.</string>
     <string name="tip_move">تلميح: اضغط مطوّلًا على OK فوق تطبيق لإعادة ترتيب الصف</string>
     <string name="open">فتح</string>
     <string name="move">نقل</string>

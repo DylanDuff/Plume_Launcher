@@ -13,7 +13,6 @@
     <string name="n_off">%1$d désactivées</string>
     <string name="update_available_row">%1$s disponible</string>
     <string name="up_to_date_row">À jour (%1$s)</string>
-    <string name="too_many_tries">Trop d\'essais. Réessayez dans %1$d s.</string>
     <string name="downloading_paintings">Téléchargement des tableaux de la Galerie (%1$s)…</string>
     <string name="update_available_toast">Plume %1$s est disponible. Mettez à jour depuis les paramètres de Plume.</string>
     <string name="no_places">Aucun lieu nommé « %1$s ».</string>
@@ -31,7 +30,6 @@
     <string name="every_30">Toutes les 30 min</string>
     <string name="every_60">Toutes les heures</string>
     <string name="every_1440">Tous les jours</string>
-    <string name="unlock_to_edit">Déverrouiller pour modifier…</string>
     <string name="add_from_phone">Ajouter depuis le téléphone…</string>
     <string name="choose_from_tv">Choisir un dossier sur cette TV…</string>
     <string name="remove_photo_row">Retirer une photo…</string>
@@ -94,16 +92,7 @@
     <string name="updates">Mises à jour</string>
     <string name="updating">Mise à jour…</string>
     <string name="checking">Vérification…</string>
-    <string name="lock_layout">Verrouiller la disposition</string>
     <string name="plume_settings">Paramètres de Plume</string>
-    <string name="enter_pin">Saisissez le code PIN</string>
-    <string name="wrong_pin">Code PIN incorrect</string>
-    <string name="choose_pin">Choisissez un code PIN</string>
-    <string name="enter_again">Saisissez-le à nouveau</string>
-    <string name="pins_mismatch">Les codes PIN ne correspondent pas. Choisissez-en un à nouveau.</string>
-    <string name="layout_locked">Disposition verrouillée. Les paramètres de Plume et les modifications de l\'écran d\'accueil demandent désormais le code PIN.</string>
-    <string name="pin_hint">▲ ▼ changer  ·  ◀ ▶ déplacer  ·  OK valider. Les touches numériques fonctionnent aussi.</string>
-    <string name="pin_forgot">Oublié ? Paramètres Android → Applis → Plume → Effacer les données supprime le verrou, ainsi que votre disposition et vos paramètres.</string>
     <string name="tip_move">Astuce : maintenez OK sur une appli pour réorganiser la ligne</string>
     <string name="open">Ouvrir</string>
     <string name="power_needs_home">Activez le bouton Accueil</string>
