@@ -1,6 +1,7 @@
 package dev.plume
 
 import android.animation.ObjectAnimator
+import android.animation.LayoutTransition
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.ActivityOptions
@@ -361,6 +362,7 @@ class MainActivity : Activity() {
                 val col = watchCard(list[row.childCount], row.childCount > 0, ink, marks) as ViewGroup
                 if (!text) cardText(col, false, hidden)
                 row.addView(col)
+                if (dimmed > 0f) paint()
             }
         }
 
@@ -373,6 +375,34 @@ class MainActivity : Activity() {
             if (on == text) return
             text = on
             for (col in columns()) cardText(col, on, hidden)
+        }
+
+        private var dimmed = 0f // 0 bright .. 1 dimmed
+        private var dimming: ValueAnimator? = null
+
+        /**
+         * Darkens the posters (a colour filter) and fades the title, easing over [ROW_EASE_MS]. Not the row's alpha: a
+         * row at part alpha is drawn into an extra buffer on every frame, too much for a TV's GPU while it scrolls.
+         */
+        fun dim(on: Boolean) {
+            val to = if (on) 1f else 0f
+            if (dimming?.isRunning != true && dimmed == to) return
+            dimming?.cancel()
+            dimming = ValueAnimator.ofFloat(dimmed, to).apply {
+                duration = ROW_EASE_MS
+                interpolator = STANDARD
+                addUpdateListener { paint(it.animatedValue as Float) }
+                start()
+            }
+        }
+
+        /** Dimmed [amount] of the way: also for cards built later, so a new card matches its row. */
+        fun paint(amount: Float = dimmed) {
+            dimmed = amount
+            val shade = (255 - (255 * (1 - ROW_DIM) * amount)).toInt()
+            val filter = if (amount == 0f) null else PorterDuffColorFilter(Color.rgb(shade, shade, shade), PorterDuff.Mode.MULTIPLY)
+            for (img in posters()) img.colorFilter = filter
+            title?.alpha = TITLE_REST * (1 - (1 - ROW_DIM) * amount)
         }
 
         /** One card's text again: its focus changed, which decides whether it shows its title (see [cardText]). */
@@ -526,6 +556,7 @@ class MainActivity : Activity() {
         home = findViewById(R.id.home)
         stack = findViewById(R.id.stack)
         home.rows = stack
+        easeHeights(stack, findViewById(R.id.page))
         home.anchor = dp(STACK_ANCHOR)
         watchTitle = findViewById(R.id.watchTitle)
         titleAlpha = watchTitle.alpha
@@ -7688,7 +7719,28 @@ class MainActivity : Activity() {
      */
     private fun labelRows() {
         val per = cardsMode() == ShowRows.PER_CHANNEL
-        for (r in listOf(shows) + stackRows) r.showText(!per || r.row.hasFocus())
+        val rows = listOf(shows) + stackRows
+        val inRows = per && rows.any { it.row.hasFocus() }
+        for (r in rows) {
+            r.showText(!per || r.row.hasFocus())
+            // The rows without focus dim while one has it, as Google TV's do; with focus above them, all are bright.
+            r.dim(inRows && !r.row.hasFocus())
+        }
+    }
+
+    /**
+     * Rows that change height in [groups] (a row's text coming and going) move the rows under them along an ease
+     * instead of a jump, as Google TV's rows do. LayoutTransition moves the views that are already drawn, so no layout
+     * runs on each frame. Only the stack and the page: inside a row, a scroller animating its own height clips the text
+     * that just appeared in it.
+     */
+    private fun easeHeights(vararg groups: ViewGroup) {
+        for (g in groups) g.layoutTransition = LayoutTransition().apply {
+            for (t in intArrayOf(LayoutTransition.APPEARING, LayoutTransition.DISAPPEARING, LayoutTransition.CHANGE_APPEARING, LayoutTransition.CHANGE_DISAPPEARING)) disableTransitionType(t)
+            enableTransitionType(LayoutTransition.CHANGING)
+            setDuration(LayoutTransition.CHANGING, ROW_EASE_MS)
+            setInterpolator(LayoutTransition.CHANGING, STANDARD)
+        }
     }
 
     /** The Per channel rows when they show: empty with any other Rows choice, or while the shows row is hidden. */
@@ -7740,6 +7792,7 @@ class MainActivity : Activity() {
         title.visibility = View.VISIBLE
         scroll.visibility = View.VISIBLE
         scroll.setOnScrollChangeListener { _, _, _, _, _ -> glass.kick(150) }
+        title.alpha = TITLE_REST
         stack.addView(box, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         return CardRow(row, list, source, title)
     }

@@ -7,7 +7,6 @@ import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.PathInterpolator
 import android.widget.ScrollView
 
 /**
@@ -29,7 +28,7 @@ class HomeScroll(context: Context, attrs: AttributeSet?) : ScrollView(context, a
     private val glide = ValueAnimator().apply {
         // Material's standard curve over 350 ms, as Google TV moves its rows: quick to start, a long soft settle.
         duration = 350
-        interpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+        interpolator = MainActivity.STANDARD
         addUpdateListener {
             gliding = true
             scrollTo(scrollX, it.animatedValue as Int)
