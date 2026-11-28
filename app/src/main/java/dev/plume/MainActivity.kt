@@ -7050,18 +7050,32 @@ class MainActivity : Activity() {
         refreshWatchNext()
     }
 
-    /** Small source-app mark for the details line: its logo when we have one (brand colour with colour icons), else its icon (greyscale unless colour). */
-    internal fun sourceIcon(pkg: String?, text: Int = watchInk): Drawable? {
+    /**
+     * Small source-app mark for the details line, the same mark the apps row shows: the bundled logo (wordmarks too),
+     * else the mark traced from the icon's foreground, in the brand colour with colour icons. Only an app with neither
+     * shows its whole icon (greyscale unless colour). Second: whether the mark takes the text colour (see INK_MARK).
+     */
+    internal fun sourceMark(pkg: String?, text: Int = watchInk): Pair<Drawable, Boolean>? {
         if (pkg == null) return null
         val colour = cwColour()
-        val tint = BRAND_COLOURS[pkg]?.takeIf { colour } ?: text // a mark without its brand colour goes with the card's text
-        LOGOS[pkg]?.takeIf { !it.second }?.let { return getDrawable(it.first)!!.mutate().apply { setTint(tint) } }
+        LOGOS[pkg]?.let { logo ->
+            val brand = BRAND_COLOURS[pkg]?.takeIf { colour }
+            return getDrawable(logo.first)!!.mutate().apply { setTint(brand ?: text) } to (brand == null)
+        }
+        apps.firstOrNull { it.pkg == pkg }?.let { a ->
+            cachedGlyph(a)?.let { g ->
+                val accent = if (colour) cachedAccent(a) else null
+                return g.mutate().apply { setTint(accent ?: text) } to (accent == null)
+            }
+        }
         return try {
-            packageManager.getApplicationIcon(pkg).mutate().apply { if (!colour) colorFilter = GREYSCALE }
+            packageManager.getApplicationIcon(pkg).mutate().apply { if (!colour) colorFilter = GREYSCALE } to false
         } catch (e: PackageManager.NameNotFoundException) {
             null
         }
     }
+
+    internal fun sourceIcon(pkg: String?, text: Int = watchInk): Drawable? = sourceMark(pkg, text)?.first
 
     private fun timeLeft(ms: Long): String {
         val min = ms / 60_000
@@ -7436,7 +7450,8 @@ class MainActivity : Activity() {
         val sub = parts.sub
         frame.setTag(R.id.watchRow, p) // holding OK hides it (see onHold)
         frame.contentDescription = p.title
-        val icon = if (marks) sourceIcon(p.pkg, colour) else null
+        val mark = if (marks) sourceMark(p.pkg, colour) else null
+        val icon = mark?.first
         bar.setProgress(p.progress, fade && ValueAnimator.areAnimatorsEnabled())
         bar.visibility = if (p.progress > 0) View.VISIBLE else View.INVISIBLE
         val slide = fade && ValueAnimator.areAnimatorsEnabled()
@@ -7445,11 +7460,15 @@ class MainActivity : Activity() {
         swap(title, 1f, 0) { title.text = p.title }
         swap(sub, 0.8f, 20) {
             sub.text = p.sub
-            icon?.setBounds(0, 0, dp(12), dp(12))
+            // As tall as the text; a wordmark keeps its shape, so it runs wider (at most four times).
+            icon?.let { d ->
+                val h = dp(12)
+                val w = if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) (h * d.intrinsicWidth / d.intrinsicHeight).coerceIn(h, h * 4) else h
+                d.setBounds(0, 0, w, h)
+            }
             sub.setCompoundDrawablesRelative(icon, null, null, null)
             // A plain mark (not the app's own icon, not in brand colour) follows the text, as fitInk tints it.
-            sub.tag = if (LOGOS[p.pkg]?.second == false && (!cwColour() || BRAND_COLOURS[p.pkg] == null)) INK_MARK else null
-            if (sub.tag == INK_MARK) icon?.setTint(colour)
+            sub.tag = if (mark?.second == true) INK_MARK else null
             sub.visibility = detailsVisibility(sub)
         }
         if (!slide || img.getTag(R.id.poster_loaded) == p.image) loadPoster(img, p.image)
