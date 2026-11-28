@@ -5580,13 +5580,13 @@ class MainActivity : Activity() {
         ControlTile("wifi", { netIcon() }, { netTitle() }, { netStatus() }) { openSettings(Settings.ACTION_WIFI_SETTINGS) },
         if (!hasSources()) null
         else ControlTile("sources", { R.drawable.ic_sources }, { getString(R.string.sources) }, { sourcesStatus() }, leaves = false) { showSources(it) },
-        ControlTile("apps", { R.drawable.ic_apps }, { getString(R.string.all_apps) }) { openAllApps() },
-        ControlTile("recents", { R.drawable.ic_history }, { getString(R.string.recent_apps) }) { openAllApps(recent = true) },
+        ControlTile("apps", { R.drawable.ic_apps }, { getString(R.string.all_apps) }, button = true) { openAllApps() },
+        ControlTile("recents", { R.drawable.ic_history }, { getString(R.string.recent_apps) }, button = true) { openAllApps(recent = true) },
         ControlTile("timer", { R.drawable.ms_timer }, { getString(R.string.isl_timers) }, { timerStatus() }, leaves = false) { isl.menu(it) },
-        ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.settings) }) { openSettings(Settings.ACTION_SETTINGS) },
-        ControlTile("plume", { R.drawable.ms_home_app_logo }, { getString(R.string.plume_settings) }, { plumeStatus() }) { openLauncherSettings() },
-        ControlTile("screensaver", { R.drawable.ms_bedtime }, { getString(R.string.screensaver) }) { startScreensaver() },
-        ControlTile("power", { R.drawable.ic_power }, { getString(R.string.act_power) }, leaves = false) { powerDialog(it) },
+        ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.settings) }, button = true) { openSettings(Settings.ACTION_SETTINGS) },
+        ControlTile("plume", { R.drawable.ms_home_app_logo }, { getString(R.string.plume_settings) }, { plumeStatus() }, button = true) { openLauncherSettings() },
+        ControlTile("screensaver", { R.drawable.ms_bedtime }, { getString(R.string.screensaver) }, button = true) { startScreensaver() },
+        ControlTile("power", { R.drawable.ic_power }, { getString(R.string.act_power) }, leaves = false, button = true) { powerDialog(it) },
     )
 
     private fun ethernet() = netCaps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true

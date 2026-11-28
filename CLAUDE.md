@@ -46,7 +46,7 @@ on slow TVs). Do not add libraries.
 
 - The top bar has one icon (`controlButton`); everything else is a tile in `ControlCenter` (a view added to
   `root`, not a PopupWindow, so Back can undo a move). `MainActivity.controlTiles()` defines each tile's icon,
-  live status and action; tile order/hidden state is the `control_center` pref (`ControlTiles`, unit-tested).
+  live status and action (`button = true`: a plain action, drawn in the round icon row under the status tiles); tile order/hidden state is the `control_center` pref (`ControlTiles`, unit-tested).
 - While it is open, `routeKey` hands it every key (`controls.key`) and `homeFocusable(false)` blocks the page.
   `HomeScroll` must stay non-focusable or focus falls onto the page itself.
 
