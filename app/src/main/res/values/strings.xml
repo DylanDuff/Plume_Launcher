@@ -143,7 +143,6 @@
     <string name="open">Open</string>
     <!-- The control center (top right). Network status words appear under the network tile's name. -->
     <string name="control_center">Control center</string>
-    <string name="cc_with_signal">%1$d with signal</string>
     <string name="cc_whats_new">What\'s new</string>
     <string name="cc_playing">Playing</string>
     <string name="cc_paused">Paused</string>

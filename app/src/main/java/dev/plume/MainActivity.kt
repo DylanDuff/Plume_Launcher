@@ -5446,7 +5446,7 @@ class MainActivity : Activity() {
         ControlTile("plume", { R.drawable.ms_home_app_logo }, { getString(R.string.plume_settings) }, { plumeStatus() }) { openLauncherSettings() },
         ControlTile("screensaver", { R.drawable.ms_bedtime }, { getString(R.string.screensaver) }) { startScreensaver() },
         if (!hasSources()) null
-        else ControlTile("sources", { R.drawable.ic_sources }, { getString(R.string.sources) }, { sourcesStatus() }, leaves = false) { showSources(it) },
+        else ControlTile("sources", { R.drawable.ic_sources }, { getString(R.string.sources) }, leaves = false) { showSources(it) },
         ControlTile("display", { R.drawable.ic_display }, { getString(R.string.cc_display) }) { openSettings(Settings.ACTION_DISPLAY_SETTINGS) },
         // The TV's own sound menu, over the screen as Google TV's panel opens it; Android's sound page where there is none.
         ControlTile("sound", { R.drawable.ms_volume_up }, { getString(R.string.cc_sound) }) { openSettings(TV_SOUND, also = Settings.ACTION_SOUND_SETTINGS) },
@@ -5484,12 +5484,6 @@ class MainActivity : Activity() {
             dbm >= -70 -> R.string.net_good
             else -> R.string.net_weak
         })
-    }
-
-    private fun sourcesStatus(): String? {
-        if (sources.isEmpty()) return null // only the TV's own sources panel
-        val live = sources.count { !it.offline }
-        return if (live == 0) getString(R.string.no_signal) else getString(R.string.cc_with_signal, live)
     }
 
     private fun timerStatus() = CueTimers.items(System.currentTimeMillis()).firstOrNull()?.let { listOfNotNull(it.title, it.sub).joinToString(" · ") }
