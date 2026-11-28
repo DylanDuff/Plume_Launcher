@@ -35,7 +35,18 @@ on slow TVs). Do not add libraries.
   `READ_TV_LISTINGS`. `programColumns()` must list columns explicitly (some TVs lack `split_id`).
 - `cards_rows` pref: `mixed` (one row), `title` (one row, Left/Right on the title switches source),
   `stack` (Per channel). See `ShowRows`.
-- Cards are built lazily (`CARDS_AHEAD`): every card costs draw time each frame on slow TVs.
+- Per channel: the first source fills the shows row; every other source is a stacked row in `@id/stack`,
+  inflated from `shows_row.xml` (ids cleared). `HomeScroll` wraps the one-screen `content` plus the stack,
+  keeps `content` exactly one screen tall, and glides so the focused stacked row sits at `anchor`. Only the
+  focused row shows card titles (`labelRows`); app channel rows leave out the app mark.
+- `CardRow` is the one abstraction for a row of cards (shows row = `shows`, stacked = `stackRows`): lazy
+  building (`fill`, `CARDS_AHEAD`; every card costs draw time each frame on slow TVs), last focus, posters, ink.
+
+## App tile marks
+
+- Order: icon pack → `LOGOS` (bundled marks; `true` = wordmark, sized by width via `wordmarkInset`) → a mark
+  traced from the adaptive icon (`glyph`; wider than `WORDMARK_RATIO` is treated as a wordmark) → the icon.
+- A bundled PNG mark (`drawable-nodpi/logo_*.png`) must be white on transparency, cropped to the mark.
 
 ## Invariants that are easy to break
 
