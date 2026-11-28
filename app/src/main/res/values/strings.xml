@@ -303,6 +303,8 @@
     </plurals>
     <string name="help_home_button">Home opens Plume. Press Home twice for recent apps. Hold Home to open the TV\'s own dashboard.</string>
     <string name="help_home_button_fire">Home opens Plume. For recent apps, hold OK on All apps.</string>
+    <string name="settings_key">Settings button opens control center</string>
+    <string name="help_settings_key">The remote\'s gear button opens Plume\'s control center instead of Google TV\'s panel, from any app. Needs Home opens Plume.</string>
     <string name="stock_home">Open %1$s</string>
     <string name="help_stock_home">Shows the TV\'s own home screen. Press Home, or open an app from it, and Plume takes over again.</string>
     <string name="stock_home_failed">Could not open the TV\'s home screen.</string>

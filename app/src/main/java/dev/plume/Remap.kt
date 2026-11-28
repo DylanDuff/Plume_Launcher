@@ -63,6 +63,9 @@ object Remap {
     /** A Home intent opens this view once, after the main screen is ready. */
     const val OPEN_ALL_APPS = "open_all_apps"
     const val OPEN_RECENT_APPS = "open_recent_apps"
+    const val OPEN_CONTROL_CENTER = "open_control_center"
+    /** Pref: the remote's gear button (it sends Notification) opens Plume's control center instead of Google TV's panel. */
+    const val SETTINGS_KEY = "settings_key"
 
     /** Screens that a key can open without an app tile. */
     val OPEN = linkedMapOf(

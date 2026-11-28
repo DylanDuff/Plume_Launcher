@@ -649,6 +649,7 @@ class MainActivity : Activity() {
         ui.postDelayed({ if (resumed && settingsScrim.visibility != View.VISIBLE) isl.askAccess() }, 1500)
         val recentAppsRequested = intent.getBooleanExtra(Remap.OPEN_RECENT_APPS, false)
         val allAppsRequested = allAppsIntent(intent) || recentAppsRequested
+        val controlsRequested = intent.getBooleanExtra(Remap.OPEN_CONTROL_CENTER, false)
         if (currentWallpaper().startsWith("video:")) videoWallpaper.resume()
         returnTo = null // back by another way than Home: the next Home starts again at the first tile
         openedFrom?.get()?.let { tile -> ui.post { if (tile.isAttachedToWindow) settleRow(tile) } }
@@ -656,7 +657,7 @@ class MainActivity : Activity() {
         ensureHomeService()
         if (!recentAppsRequested) homeSetupResumed()
         // Back from a screen that settings opened: settings again, on the same row (and the Home switch as it is now).
-        val back = if (allAppsRequested) 0 else prefs.getInt("return_settings", 0)
+        val back = if (allAppsRequested || controlsRequested) 0 else prefs.getInt("return_settings", 0)
         if (back != 0 && hidden) {
             prefs.edit().remove("return_settings").remove("return_dream").apply()
             if (settingsScrim.visibility == View.VISIBLE) renderSettings(back) else openLauncherSettings(back)
@@ -694,6 +695,19 @@ class MainActivity : Activity() {
             if (settingsScrim.visibility == View.VISIBLE) closeLauncherSettings()
             if (recentAppsRequested || allApps.visibility != View.VISIBLE || recentAppsOpen) openAllApps(recentAppsRequested)
         }
+        if (controlsRequested) {
+            intent.removeExtra(Remap.OPEN_CONTROL_CENTER)
+            prefs.edit().remove("return_settings").remove("return_dream").remove("reopen_settings").apply()
+            // Pressed again while it is open, it closes, as Google TV's panel does.
+            if (controlsWereOpen) Unit // already closed on the way here (onPause)
+            else {
+                if (editing) endEdit()
+                if (settingsScrim.visibility == View.VISIBLE) closeLauncherSettings()
+                if (allApps.visibility == View.VISIBLE) closeAllApps()
+                controls.show()
+            }
+        }
+        controlsWereOpen = false // only the press that paused Plume with it open counts
     }
 
     /** Auto theme flips at sunrise and sunset (or 7:00 and 19:00) even while the home screen just sits there. */
@@ -718,6 +732,8 @@ class MainActivity : Activity() {
         }
     }
 
+    private var controlsWereOpen = false
+
     override fun onPause() {
         if (ready) {
             resumed = false
@@ -730,7 +746,8 @@ class MainActivity : Activity() {
             ui.removeCallbacks(themeTick)
             ui.removeCallbacks(wallpaperTick)
             if (editing) endEdit()
-            controls.close() // Home or an app opened: a moved tile goes back
+            controlsWereOpen = controls.open // the Settings button pressed again closes it (see onResume)
+            controls.close()
             if (movingRow != null) endRowMove(keep = true) // the row stays where it was moved to
         }
         super.onPause()
@@ -1193,7 +1210,8 @@ class MainActivity : Activity() {
         if (!ready) return
         // Home pressed in Android's settings means home, not settings; the screensaver's end comes in as Home too.
         if (intent.hasCategory(Intent.CATEGORY_HOME) && !prefs.getBoolean("return_dream", false)) prefs.edit().remove("return_settings").apply()
-        if (allAppsIntent(intent) || intent.getBooleanExtra(Remap.OPEN_RECENT_APPS, false)) return // onResume handles new and existing activities
+        if (allAppsIntent(intent) || intent.getBooleanExtra(Remap.OPEN_RECENT_APPS, false) ||
+            intent.getBooleanExtra(Remap.OPEN_CONTROL_CENTER, false)) return // onResume handles new and existing activities
         if (fakeSetup(intent)) return
         if (homeTest != 0 && intent.hasCategory(Intent.CATEGORY_HOME)) { // the Home press reached us: setup works
             homeTest = 0
@@ -3420,6 +3438,11 @@ class MainActivity : Activity() {
             R.string.screensaver_timing to Triple(getString(R.string.screensaver_timing), screensaverDelayName()) { pickScreensaverDelay() },
             R.string.setup_home to Triple(getString(R.string.setup_home), "") { closeLauncherSettings(); startHomeSetup() },
             R.string.home_button to Triple(getString(R.string.home_button), toggle(homeServiceOn())) { toggleHomeButton() },
+            R.string.settings_key to Triple(getString(R.string.settings_key), toggle(prefs.getBoolean(Remap.SETTINGS_KEY, false))) {
+                prefs.edit().putBoolean(Remap.SETTINGS_KEY, !prefs.getBoolean(Remap.SETTINGS_KEY, false)).commit()
+                HomeOverride.running?.applyKeyFilter() // the service must see the key
+                renderSettings(R.string.settings_key)
+            },
             R.string.smooth_volume to Triple(getString(R.string.smooth_volume), toggle(prefs.getBoolean("smooth_volume", false))) {
                 prefs.edit().putBoolean("smooth_volume", !prefs.getBoolean("smooth_volume", false)).commit()
                 HomeOverride.running?.applyKeyFilter()
@@ -3526,7 +3549,7 @@ class MainActivity : Activity() {
             Triple(R.string.section_screensaver, rows[R.string.screensaver]!!.second, listOf(R.string.screensaver, R.string.test_screensaver, R.string.screensaver_timing)),
             // Home app is Android TV's own way (Google TV and Fire OS keep their home); Fire OS never passes keys to us, so no smooth volume there.
             Triple(R.string.section_remote_home, if (homeSetUp()) getString(R.string.home_button) else on(false),
-                listOfNotNull(R.string.home_button, R.string.default_launcher.takeIf { !googleTv() && !fireTv() }, R.string.smooth_volume.takeIf { !fireTv() },
+                listOfNotNull(R.string.home_button, R.string.settings_key.takeIf { !fireTv() }, R.string.default_launcher.takeIf { !googleTv() && !fireTv() }, R.string.smooth_volume.takeIf { !fireTv() },
                     R.string.recent_previews.takeIf { Build.VERSION.SDK_INT >= 30 && !fireTv() },
                     R.string.section_keys, R.string.setup_home, R.string.stock_home.takeIf { stockHome() != null })),
         )
@@ -7895,7 +7918,7 @@ class MainActivity : Activity() {
             R.string.date_format to R.drawable.ms_schedule, R.string.time_format to R.drawable.ms_schedule,
             R.string.weather to R.drawable.ms_partly_cloudy_day, R.string.weather_units to R.drawable.ms_thermostat, R.string.weather_location to R.drawable.ms_location_on,
             R.string.screensaver to R.drawable.ms_bedtime, R.string.test_screensaver to R.drawable.ms_play_circle, R.string.screensaver_timing to R.drawable.ms_timer,
-            R.string.home_button to R.drawable.ms_home, R.string.default_launcher to R.drawable.ms_home_app_logo, R.string.stock_home to R.drawable.ms_open_in_new, R.string.smooth_volume to R.drawable.ms_volume_up,
+            R.string.home_button to R.drawable.ms_home, R.string.default_launcher to R.drawable.ms_home_app_logo, R.string.settings_key to R.drawable.ms_settings_remote, R.string.stock_home to R.drawable.ms_open_in_new, R.string.smooth_volume to R.drawable.ms_volume_up,
             R.string.recent_previews to R.drawable.ms_view_carousel,
             R.string.section_keys to R.drawable.ms_keyboard, R.string.setup_home to R.drawable.ms_restart_alt,
             R.string.isl_on to R.drawable.ms_widgets, R.string.isl_access to R.drawable.ms_lock, R.string.isl_overlay_access to R.drawable.ms_open_in_new, R.string.isl_overlay to R.drawable.ms_open_in_full, R.string.isl_alert_time to R.drawable.ms_timer, R.string.isl_timers to R.drawable.ms_timer,
@@ -7927,7 +7950,7 @@ class MainActivity : Activity() {
 R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
             R.string.home_button to R.string.help_home_button, R.string.smooth_volume to R.string.help_smooth_volume,
             R.string.recent_previews to R.string.help_recent_previews,
-            R.string.default_launcher to R.string.help_default_launcher, R.string.stock_home to R.string.help_stock_home,
+            R.string.default_launcher to R.string.help_default_launcher, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
             R.string.setup_home to R.string.help_run_setup, R.string.section_keys to R.string.help_remote_keys,
             R.string.isl_section to R.string.help_isl_section, R.string.isl_on to R.string.help_isl_on, R.string.isl_access to R.string.help_isl_access, R.string.isl_overlay_access to R.string.help_isl_overlay_access, R.string.isl_overlay to R.string.help_isl_overlay, R.string.isl_alert_time to R.string.help_isl_alert_time,
             R.string.isl_music to R.string.help_isl_music, R.string.isl_idle to R.string.help_isl_idle, R.string.isl_timers to R.string.help_isl_timers,

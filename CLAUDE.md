@@ -94,6 +94,9 @@ on slow TVs). Do not add libraries.
   with `adb shell dumpsys gfxinfo dev.plume reset` before and `dumpsys gfxinfo dev.plume` after.
 - **SurfaceView alpha** is not applied to the surface on this TV: fade a surface by drawing it translucent at the new
   opacity (`PhotoWallpaperSurface(translucent = true).fade`).
+- **Settings button**: the remote's gear button sends `KEYCODE_NOTIFICATION` (not `SETTINGS`), which Google TV opens
+  its panel with. `HomeOverride.settingsKey` takes it when `Remap.SETTINGS_KEY` is on (a Remote keys mapping wins) and
+  opens Plume with `OPEN_CONTROL_CENTER`; pressed with the panel open, it closes it (`controlsWereOpen`).
 - **Stock home visit**: the Home service covers the stock home whenever it shows. Opening it on purpose
   (`openStockHome`) sets `HomeWatch.visiting`, which an app window, `goHome` or Plume's `onResume` ends.
 - **App row**: its last child is the All apps tile (tag `ALL_APPS_TILE`), not an app. Code that treats row

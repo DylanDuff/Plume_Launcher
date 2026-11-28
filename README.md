@@ -184,6 +184,7 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 | Remap a remote key | **Plume settings → Home & remote → Remote keys → Add a key**, then press it |
 | See what changed | **Plume settings → Updates** |
 | Open the Google TV dashboard | Hold **Home** |
+| Open Plume's control center with the remote's gear button | **Plume settings → Home & remote → Settings button opens control center** (needs Home opens Plume) |
 | Use the TV's own home screen for a while | **Plume settings → Home & remote → Open Google TV Home** (or Android TV's). Press **Home**, or open an app from it, and Plume takes over again. |
 
 Custom pictures change only the home row. Icons use the Monochrome and Colour styles; banners use the banner styles.

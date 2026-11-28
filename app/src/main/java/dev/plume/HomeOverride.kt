@@ -50,6 +50,7 @@ class HomeOverride : AccessibilityService() {
     fun applyKeyFilter() {
         val filter = !fireTv(this) && (!getSharedPreferences("home", MODE_PRIVATE).getBoolean("smooth_volume", false) ||
             (Build.VERSION.SDK_INT >= 30 && previewsEnabled()) || Remap.all(this).isNotEmpty() || Remap.learn != null ||
+            getSharedPreferences("home", MODE_PRIVATE).getBoolean(Remap.SETTINGS_KEY, false) ||
             CueOverlay.peeking)
         val flag = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
         serviceInfo = serviceInfo.apply { flags = if (filter) flags or flag else flags and flag.inv() }
@@ -74,6 +75,7 @@ class HomeOverride : AccessibilityService() {
     override fun onKeyEvent(e: KeyEvent): Boolean {
         if (packageManager.getApplicationInfo(packageName, 0).flags and ApplicationInfo.FLAG_SUSPENDED != 0) return false
         if (CueOverlay.key(e)) return true // Up while Cue's pill shows over an app opens it
+        if (settingsKey(e)) return true
         if (e.keyCode != KeyEvent.KEYCODE_HOME) { homePress.reset(); return remap(e) }
         // Decided on release, by how long it was held: this TV's remote doesn't reliably send key repeats.
         if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) {
@@ -88,6 +90,21 @@ class HomeOverride : AccessibilityService() {
             }
         }
         if (e.isCanceled) homePress.reset()
+        return true
+    }
+
+    /**
+     * The remote's Settings (gear) button, when Plume's control center takes it (see [Remap.SETTINGS_KEY]): Plume's home with
+     * the control center open, in place of Google TV's panel. A remote key set for it, or one being learned, comes first.
+     */
+    private fun settingsKey(e: KeyEvent): Boolean {
+        // The remote's gear button sends Notification, the key Google TV opens its panel with; a real Settings key is
+        // left to Android.
+        if (e.keyCode != KeyEvent.KEYCODE_NOTIFICATION) return false
+        if (Remap.learn != null || Remap.pending != null) return false
+        if (!getSharedPreferences("home", MODE_PRIVATE).getBoolean(Remap.SETTINGS_KEY, false)) return false
+        if (Remap.lookup(Remap.all(this), e.keyCode, e.scanCode) != null) return false
+        if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) goHome(controls = true)
         return true
     }
 
@@ -237,11 +254,11 @@ class HomeOverride : AccessibilityService() {
     }
 
     // Marked as Home so the setup check can tell it from Plume being opened from the apps list.
-    private fun goHome(recents: Boolean = false) {
+    private fun goHome(recents: Boolean = false, controls: Boolean = false) {
         watch.visiting = false
         if (packageManager.getApplicationInfo(packageName, 0).flags and ApplicationInfo.FLAG_SUSPENDED != 0) return
         val home = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            .putExtra(Remap.OPEN_RECENT_APPS, recents).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(Remap.OPEN_RECENT_APPS, recents).putExtra(Remap.OPEN_CONTROL_CENTER, controls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!HomeAlarm.start(this, home)) super.startActivity(home)
     }
 
