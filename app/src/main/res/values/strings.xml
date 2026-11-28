@@ -194,6 +194,14 @@
     <string name="seerr_trending">Seerr · Trending</string>
     <string name="seerr_movie">Movie</string>
     <string name="seerr_tv">TV series</string>
+    <string name="seerr_request">Request</string>
+    <string name="seerr_available">Available</string>
+    <string name="seerr_partial">Partly available</string>
+    <string name="seerr_requested">Requested</string>
+    <string name="seerr_request_sent">Requested %1$s</string>
+    <string name="seerr_request_not_needed">%1$s is already %2$s</string>
+    <string name="seerr_request_refused">Seerr didn\'t accept the request. Check the API key\'s permissions.</string>
+    <string name="seerr_request_failed">Could not request it from Seerr. Try again.</string>
     <string name="cc_all_settings">All settings</string>
     <string name="cc_display">Display</string>
     <string name="cc_sound">Sound</string>

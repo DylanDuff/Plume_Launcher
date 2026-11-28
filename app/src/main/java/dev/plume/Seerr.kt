@@ -77,8 +77,39 @@ internal object Seerr {
 
     // ---------- trending ----------
 
-    /** A trending title: its TMDB [id], "movie" or "tv", name, release year and 16:9 [backdrop] picture. */
-    class Trend(val id: Int, val kind: String, val title: String, val year: Int?, val backdrop: String)
+    /**
+     * A trending title: its TMDB [id], "movie" or "tv", name, release year, 16:9 [backdrop] picture, and where it stands
+     * on the server ([status], one of the STATUS_ values; [STATUS_NONE] when Seerr has never seen it).
+     */
+    class Trend(val id: Int, val kind: String, val title: String, val year: Int?, val backdrop: String, val status: Int)
+
+    // Seerr's media status (MediaStatus in Overseerr; Jellyseerr adds blacklisted and deleted).
+    const val STATUS_NONE = 0
+    const val STATUS_UNKNOWN = 1
+    const val STATUS_PENDING = 2
+    const val STATUS_PROCESSING = 3
+    const val STATUS_PARTIAL = 4
+    const val STATUS_AVAILABLE = 5
+    const val STATUS_BLACKLISTED = 6
+    const val STATUS_DELETED = 7
+
+    /** Whether a title can be requested: Seerr doesn't have it, isn't getting it, and hasn't been told not to. */
+    fun requestable(status: Int) = status == STATUS_NONE || status == STATUS_UNKNOWN || status == STATUS_DELETED
+
+    /** A title's status now, asked of the server (off the main thread). */
+    fun status(config: Config, kind: String, id: Int): Int = mediaStatus(get(config, "$kind/$id"))
+
+    private fun mediaStatus(item: JSONObject) = item.optJSONObject("mediaInfo")?.optInt("status", STATUS_NONE) ?: STATUS_NONE
+
+    /**
+     * Asks Seerr for [id] as the key's user (off the main thread). A show is asked for whole (every season). Seerr
+     * approves it, or keeps it for approval, by that user's permissions.
+     */
+    fun request(config: Config, kind: String, id: Int) {
+        val body = JSONObject().put("mediaType", kind).put("mediaId", id)
+        if (kind == "tv") body.put("seasons", "all")
+        post(config, "request", body)
+    }
 
     /**
      * What Seerr's Discover page lists as trending (TMDB's trending this week, movies and shows mixed), released ones only:
@@ -98,7 +129,7 @@ internal object Seerr {
                 if (date.length < 10 || date > today) continue
                 val backdrop = r.optString("backdropPath").takeIf { it.startsWith("/") } ?: continue
                 out += Trend(r.optInt("id"), kind, r.optString(if (movie) "title" else "name"), date.take(4).toIntOrNull(),
-                    "https://image.tmdb.org/t/p/w780$backdrop")
+                    "https://image.tmdb.org/t/p/w780$backdrop", mediaStatus(r))
             }
         }
         return out.distinctBy { it.kind + it.id }.take(max)
@@ -173,6 +204,27 @@ internal object Seerr {
 
     /** A name to compare: lower case, letters and digits only, so "Spider-Man: No Way Home" meets "Spider Man No Way Home". */
     private fun normal(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+
+    private fun post(config: Config, path: String, body: JSONObject): JSONObject {
+        val conn = URL("${config.url.trimEnd('/')}/api/v1/$path").openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 5000
+            conn.readTimeout = 15000
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.setRequestProperty("X-Api-Key", config.key)
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Accept", "application/json")
+            conn.outputStream.use { it.write(body.toString().encodeToByteArray()) }
+            when (conn.responseCode) {
+                200, 201 -> return JSONObject(conn.inputStream.bufferedReader().use { it.readText() }.ifBlank { "{}" })
+                401, 403 -> throw Refused()
+                else -> throw IOException("Seerr answered ${conn.responseCode}")
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
 
     private fun get(config: Config, path: String): JSONObject {
         val conn = URL("${config.url.trimEnd('/')}/api/v1/$path").openConnection() as HttpURLConnection

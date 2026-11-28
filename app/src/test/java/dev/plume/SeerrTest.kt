@@ -35,4 +35,10 @@ class SeerrTest {
         assertNull(Seerr.match(listOf(movie(9, "Heat", 1995)), "tv", "Heat", null))
         assertNull(Seerr.match(emptyList(), "movie", "Heat", null))
     }
+
+    @Test fun onlyTitlesSeerrIsNotGettingCanBeRequested() {
+        for (s in listOf(Seerr.STATUS_NONE, Seerr.STATUS_UNKNOWN, Seerr.STATUS_DELETED)) org.junit.Assert.assertTrue(Seerr.requestable(s))
+        for (s in listOf(Seerr.STATUS_PENDING, Seerr.STATUS_PROCESSING, Seerr.STATUS_PARTIAL, Seerr.STATUS_AVAILABLE, Seerr.STATUS_BLACKLISTED))
+            org.junit.Assert.assertFalse(Seerr.requestable(s))
+    }
 }

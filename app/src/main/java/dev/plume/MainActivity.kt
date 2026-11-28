@@ -309,7 +309,8 @@ class MainActivity : Activity() {
     /** [group]: what shares the front places in Continue Watching, the app or, for an app channel, that channel. */
     /** [kind]: "movie" or "tv" when the app says which (for its Rotten Tomatoes score, see Seerr); [year]: its release year. */
     private class Prog(val title: String, val sub: String, val progress: Int, val image: String?, val intent: String?, val pkg: String?,
-                       val group: String? = pkg, val kind: String? = null, val year: Int? = null, val tmdb: Int? = null)
+                       val group: String? = pkg, val kind: String? = null, val year: Int? = null, val tmdb: Int? = null,
+                       val status: Int = Seerr.STATUS_NONE)
     /** One row of cards you can switch to: Watch Next, or one app channel that is on. */
     private class CardSource(val key: String, val title: String)
     /**
@@ -5447,6 +5448,8 @@ class MainActivity : Activity() {
         val row = rowKeyOf(v)
         holdMenu(v, listOfNotNull(
             getString(if (fromRow(p)) R.string.hide_show else R.string.remove_from_cw) to { hideWatch(p) },
+            // Seerr's cards: Request, while Seerr doesn't have it and isn't getting it (a single press opens its page later).
+            if (p.tmdb != null && Seerr.requestable(p.status)) getString(R.string.seerr_request) to { requestSeerr(p) } else null,
             if (row == null || rowKeys().size < 2) null else getString(R.string.move_row) to { startRowMove(row) },
             p.pkg?.let { pkg ->
                 getString(R.string.open_app) to {
@@ -6849,8 +6852,8 @@ class MainActivity : Activity() {
                 val got = try {
                     Seerr.trending(config).map { t ->
                         // "ch:" so it reads as a row's card (Hide this show), not Continue Watching's.
-                        Prog(t.title, listOfNotNull(t.year?.toString(), getString(if (t.kind == "movie") R.string.seerr_movie else R.string.seerr_tv))
-                            .joinToString(" · "), 0, t.backdrop, null, null, "ch:seerr", t.kind, t.year, t.id)
+                        Prog(t.title, listOfNotNull(t.year?.toString(), getString(if (t.kind == "movie") R.string.seerr_movie else R.string.seerr_tv),
+                            seerrStatusName(t.status)).joinToString(" · "), 0, t.backdrop, null, null, "ch:seerr", t.kind, t.year, t.id, t.status)
                     }
                 } catch (e: Exception) {
                     android.util.Log.w("Plume", "Seerr trending failed ($e)")
@@ -6858,13 +6861,52 @@ class MainActivity : Activity() {
                 }
                 trendAt = System.currentTimeMillis() - if (got == null) TREND_MS - 5 * 60_000L else 0L
                 trendFetching = false
-                if (got != null && got.map { it.title } != trend.map { it.title }) {
+                if (got != null && got.map { it.title to it.status } != trend.map { it.title to it.status }) {
                     trend = got
                     ui.post { if (!isDestroyed) refreshWatchNext() }
                 }
             }
         }
         return trend.filter { hideKey(it.pkg, it.title) !in hidden }
+    }
+
+    /** Where a title stands on Seerr, for its card's detail line; nothing while it can still be requested. */
+    private fun seerrStatusName(status: Int) = when (status) {
+        Seerr.STATUS_AVAILABLE -> getString(R.string.seerr_available)
+        Seerr.STATUS_PARTIAL -> getString(R.string.seerr_partial)
+        Seerr.STATUS_PENDING, Seerr.STATUS_PROCESSING -> getString(R.string.seerr_requested)
+        else -> null
+    }
+
+    /**
+     * Hold OK → Request on a Seerr card. Its status is asked again first: someone may have asked for it, or it may have
+     * arrived, since the row was fetched. The row is fetched again afterwards, so the card says it is requested.
+     */
+    private fun requestSeerr(p: Prog) {
+        val config = Seerr.config(this) ?: return
+        val kind = p.kind ?: return
+        val id = p.tmdb ?: return
+        web.execute {
+            val said = try {
+                val now = Seerr.status(config, kind, id)
+                if (Seerr.requestable(now)) {
+                    Seerr.request(config, kind, id)
+                    getString(R.string.seerr_request_sent, p.title)
+                } else seerrStatusName(now)?.let { getString(R.string.seerr_request_not_needed, p.title, it.lowercase()) }
+                    ?: getString(R.string.seerr_request_failed)
+            } catch (_: Seerr.Refused) {
+                getString(R.string.seerr_request_refused)
+            } catch (e: Exception) {
+                android.util.Log.w("Plume", "Seerr request failed ($e)")
+                getString(R.string.seerr_request_failed)
+            }
+            ui.post {
+                if (isDestroyed) return@post
+                toast(said, long = true)
+                trendAt = 0L
+                refreshWatchNext()
+            }
+        }
     }
 
     /** Apps last seen publishing, so the settings list includes them even without the permission check. */

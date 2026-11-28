@@ -108,6 +108,8 @@ on slow TVs). Do not add libraries.
   from `Seerr.trending` (released titles, TMDB backdrops). It never blocks the query: the last list is returned and a new
   one fetched in the background every `TREND_MS`, redrawing the rows. Its cards carry `tmdb`, so scores skip the search;
   they have no intent and open nothing yet. `group = "ch:seerr"` so Hide reads "Hide this show".
+  Each carries Seerr's media `status`: the detail line says Requested/Available, and Hold OK offers Request only while
+  `Seerr.requestable` (status asked again before `Seerr.request` posts; shows are requested with `seasons: "all"`).
 - **Settings button**: the remote's gear button sends `KEYCODE_NOTIFICATION` (not `SETTINGS`), which Google TV opens
   its panel with. `HomeOverride.settingsKey` takes it when `Remap.SETTINGS_KEY` is on (a Remote keys mapping wins) and
   toggles the control center: Plume's own (via `MainActivity.front`) when Plume is in front, else `ControlOverlay`.
