@@ -357,7 +357,22 @@ class MainActivity : Activity() {
         val marks get() = cardsMode() != ShowRows.PER_CHANNEL || (source ?: cardCurrent)?.key == WATCH_NEXT
 
         fun fill(last: Int) {
-            while (row.childCount <= minOf(last, list.size - 1)) row.addView(watchCard(list[row.childCount], row.childCount > 0, ink, marks))
+            while (row.childCount <= minOf(last, list.size - 1)) {
+                val col = watchCard(list[row.childCount], row.childCount > 0, ink, marks) as ViewGroup
+                if (!text) cardText(col, false, hidden)
+                row.addView(col)
+            }
+        }
+
+        private var text = true
+        // Hidden text keeps its space in the shows row, so the first screen doesn't move; a stacked row closes up.
+        private val hidden get() = if (title == null) View.INVISIBLE else View.GONE
+
+        /** The cards' titles and details shown ([on]) or hidden; see [labelRows]. */
+        fun showText(on: Boolean) {
+            if (on == text) return
+            text = on
+            for (col in columns()) cardText(col, on, hidden)
         }
 
         fun card(at: Int): View? = (row.getChildAt(at) as? ViewGroup)?.getChildAt(0)
@@ -540,6 +555,7 @@ class MainActivity : Activity() {
         window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, now ->
             val out = ShowRows.slidesIn(rowShow(), onCard = now?.getTag(R.id.watchRow) is Prog, onTitle = now === watchTitle)
             if (out != rowOut) { rowOut = out; placeRow(animate = true) }
+            labelRows()
         }
         watchScroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             if (top != oldTop || bottom != oldBottom) placeRow(animate = false) // the drop is measured from the layout
@@ -7678,6 +7694,27 @@ class MainActivity : Activity() {
         showWatchNext(Cards(cardSources, cardCurrent, shows.list, below = stackRows.map { it.source!! to it.list }))
     }
 
+    /** Split by source, a card without details keeps their space, or the row would change height with the source. */
+    private fun detailsVisibility(sub: TextView) =
+        if (sub.text.isNotEmpty() || sub.compoundDrawablesRelative[0] != null) View.VISIBLE
+        else if (cardsMode() == ShowRows.MIXED) View.GONE else View.INVISIBLE
+
+    /** A card's title and details line: shown, or [hidden] (INVISIBLE or GONE). The progress bar stays on the poster. */
+    private fun cardText(col: ViewGroup, on: Boolean, hidden: Int) {
+        val sub = col.getChildAt(3) as TextView
+        col.getChildAt(2).visibility = if (on) View.VISIBLE else hidden
+        sub.visibility = if (on) detailsVisibility(sub) else hidden
+    }
+
+    /**
+     * Per channel, only the row with focus shows its cards' titles and details, as on Google TV: the others are
+     * posters only, so the rows sit closer together. Every other Rows choice keeps the text.
+     */
+    private fun labelRows() {
+        val per = cardsMode() == ShowRows.PER_CHANNEL
+        for (r in listOf(shows) + stackRows) r.showText(!per || r.row.hasFocus())
+    }
+
     /** The Per channel rows when they show: empty with any other Rows choice, or while the shows row is hidden. */
     private fun stacked() = if (stack.visibility == View.VISIBLE) stackRows else emptyList()
 
@@ -7704,6 +7741,7 @@ class MainActivity : Activity() {
             r?.fill(at)
             (r?.card(at) ?: shows.landing() ?: appRow.getChildAt(0))?.requestFocus()
         }
+        labelRows()
         stack.post { fitInk() }
     }
 
@@ -7864,8 +7902,7 @@ class MainActivity : Activity() {
             // A plain mark (not the app's own icon, not in brand colour) follows the text, as fitInk tints it.
             sub.tag = if (LOGOS[p.pkg]?.second == false && (!cwColour() || BRAND_COLOURS[p.pkg] == null)) INK_MARK else null
             if (sub.tag == INK_MARK) icon?.setTint(colour)
-            // Split by source, a card without details keeps their space, or the row would change height with the source.
-            sub.visibility = if (p.sub.isNotEmpty() || icon != null) View.VISIBLE else if (cardsMode() == ShowRows.MIXED) View.GONE else View.INVISIBLE
+            sub.visibility = detailsVisibility(sub)
         }
         if (!slide || img.getTag(R.id.poster_loaded) == p.image) loadPoster(img, p.image)
         else swap(img, 1f, 0) {

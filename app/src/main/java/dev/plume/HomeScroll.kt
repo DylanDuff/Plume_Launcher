@@ -70,6 +70,13 @@ class HomeScroll(context: Context, attrs: AttributeSet?) : ScrollView(context, a
 
     override fun executeKeyEvent(event: KeyEvent) = false
 
+    // Rows change height as focus moves (only the focused one shows its cards' text), which moves the focused row in
+    // the page after its glide was aimed: aim it again at the new place.
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        if (hasFocus()) glideTo(placeFor(findFocus()))
+    }
+
     /** Where the page rests while [focus] has focus: the top, or its row's top at [anchor]. */
     private fun placeFor(focus: View?): Int {
         val list = rows ?: return 0
