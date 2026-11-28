@@ -189,6 +189,11 @@
     <string name="seerr_refused">Seerr didn\'t accept this API key.</string>
     <string name="seerr_unreachable">Could not reach Seerr at this address.</string>
     <string name="seerr_remove">Turn off and remove</string>
+    <string name="seerr_row">Trending from Seerr</string>
+    <string name="help_seerr_row">A row of what\'s trending this week on your Seerr server, released titles only. Shows in By title and Per channel.</string>
+    <string name="seerr_trending">Seerr · Trending</string>
+    <string name="seerr_movie">Movie</string>
+    <string name="seerr_tv">TV series</string>
     <string name="cc_all_settings">All settings</string>
     <string name="cc_display">Display</string>
     <string name="cc_sound">Sound</string>

@@ -309,7 +309,7 @@ class MainActivity : Activity() {
     /** [group]: what shares the front places in Continue Watching, the app or, for an app channel, that channel. */
     /** [kind]: "movie" or "tv" when the app says which (for its Rotten Tomatoes score, see Seerr); [year]: its release year. */
     private class Prog(val title: String, val sub: String, val progress: Int, val image: String?, val intent: String?, val pkg: String?,
-                       val group: String? = pkg, val kind: String? = null, val year: Int? = null)
+                       val group: String? = pkg, val kind: String? = null, val year: Int? = null, val tmdb: Int? = null)
     /** One row of cards you can switch to: Watch Next, or one app channel that is on. */
     private class CardSource(val key: String, val title: String)
     /**
@@ -2773,6 +2773,7 @@ class MainActivity : Activity() {
                 val config = values?.let { Seerr.Config(it.getValue("url"), it.getValue("key")) }
                 config?.let(Seerr::check)
                 Seerr.save(this, config)
+                ui.post { trend = emptyList(); trendAt = 0L; refreshWatchNext() } // another server: its own trending
                 null
             } catch (_: Seerr.Refused) {
                 getString(R.string.seerr_refused)
@@ -3449,6 +3450,13 @@ class MainActivity : Activity() {
                 refreshWatchNext()
                 renderSettings(R.string.restore_hidden)
             },
+            R.string.seerr_row to Triple(getString(R.string.seerr_row), toggle(prefs.getBoolean("seerr_trending", true))) {
+                prefs.edit().putBoolean("seerr_trending", !prefs.getBoolean("seerr_trending", true)).apply()
+                trendAt = 0L
+                trend = emptyList()
+                refreshWatchNext()
+                renderSettings(R.string.seerr_row)
+            },
             R.string.seerr to Triple(getString(R.string.seerr), getString(if (Seerr.config(this) != null) R.string.on else R.string.off)) { configureSeerr() },
             R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { steps[R.string.yt_opener]!!(1) },
             R.string.shows_from to Triple(getString(R.string.shows_from), resources.getQuantityString(R.plurals.rows_on, channelsOn, channelsOn)) { pickShowSources() },
@@ -3592,7 +3600,7 @@ class MainActivity : Activity() {
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
                 R.string.row_name, R.string.show_icons, R.string.shows_from, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows,
-                R.string.seerr, R.string.restore_hidden)),
+                R.string.seerr, R.string.seerr_row.takeIf { Seerr.config(this) != null && cardsMode() != ShowRows.MIXED }, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, if (weather == "off") on(false) else "${rows[R.string.weather_units]!!.second} · ${prefs.getString("geo_city", null) ?: rows[R.string.weather_location]!!.second}",
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
@@ -6793,6 +6801,9 @@ class MainActivity : Activity() {
             if (shown.isNotEmpty()) found += ShowRows.Source(key, title, kind) to shown
         }
         add(WATCH_NEXT, getString(R.string.watch_next_tab), ShowRows.Kind.WATCH_NEXT, watchNext)
+        seerrTrending(hidden).takeIf { it.isNotEmpty() }?.let {
+            found += ShowRows.Source(SEERR_TRENDING, getString(R.string.seerr_trending), ShowRows.Kind.OTHER) to it
+        }
         for ((id, p, n) in on.distinctBy { (_, p, n) -> channelKey(p, n) }) {
             val kind = if (n.equals("Continue Watching", ignoreCase = true)) ShowRows.Kind.CONTINUE else ShowRows.Kind.OTHER
             // The app list can still be empty on the first read after a start: ask the package manager, or the name loses its app.
@@ -6813,6 +6824,47 @@ class MainActivity : Activity() {
         val ahead = rows.filter { it !== current }.flatMap { r -> r.second.take(4).mapNotNull { it.image } }
             .take(8) // ponytail: the 6 MB poster cache holds ~18; more ahead would push out the row on show
         return Cards(rows.map { CardSource(it.first.key, it.first.title) }, current?.let { CardSource(it.first.key, it.first.title) }, current?.second ?: emptyList(), ahead)
+    }
+
+    // ---------- Seerr's trending row ----------
+
+    /** The trending list last fetched, as cards, and when; refreshed in the background (see seerrTrending). */
+    @Volatile private var trend: List<Prog> = emptyList()
+    @Volatile private var trendAt = 0L
+    @Volatile private var trendFetching = false
+
+    private fun seerrRowOn() = Seerr.config(this) != null && prefs.getBoolean("seerr_trending", true)
+
+    /**
+     * Seerr's trending titles as cards, for a row of their own (By title and Per channel). Off the main thread, it gives
+     * the last list at once and fetches a new one when that is over half an hour old, or five minutes after a failure;
+     * a new list redraws the rows. Its cards open nothing yet. Hidden titles stay out, as on any row.
+     */
+    private fun seerrTrending(hidden: Set<String>): List<Prog> {
+        if (!seerrRowOn()) return emptyList()
+        val config = Seerr.config(this) ?: return emptyList()
+        if (System.currentTimeMillis() - trendAt > TREND_MS && !trendFetching) {
+            trendFetching = true
+            web.execute {
+                val got = try {
+                    Seerr.trending(config).map { t ->
+                        // "ch:" so it reads as a row's card (Hide this show), not Continue Watching's.
+                        Prog(t.title, listOfNotNull(t.year?.toString(), getString(if (t.kind == "movie") R.string.seerr_movie else R.string.seerr_tv))
+                            .joinToString(" · "), 0, t.backdrop, null, null, "ch:seerr", t.kind, t.year, t.id)
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("Plume", "Seerr trending failed ($e)")
+                    null
+                }
+                trendAt = System.currentTimeMillis() - if (got == null) TREND_MS - 5 * 60_000L else 0L
+                trendFetching = false
+                if (got != null && got.map { it.title } != trend.map { it.title }) {
+                    trend = got
+                    ui.post { if (!isDestroyed) refreshWatchNext() }
+                }
+            }
+        }
+        return trend.filter { hideKey(it.pkg, it.title) !in hidden }
     }
 
     /** Apps last seen publishing, so the settings list includes them even without the permission check. */
@@ -7291,14 +7343,14 @@ class MainActivity : Activity() {
         val kind = p.kind
         val config = if (focused && kind != null) Seerr.config(this) else null
         if (config == null || kind == null) return scoreLine(parts.sub, p, null)
-        val (known, score) = Seerr.cached(this, kind, p.title, p.year)
+        val (known, score) = Seerr.cached(this, kind, p.title, p.year, p.tmdb)
         if (known) return scoreLine(parts.sub, p, score)
         scoreLine(parts.sub, p, null)
-        val key = Seerr.cacheKey(kind, p.title, p.year)
+        val key = Seerr.cacheKey(kind, p.title, p.year, p.tmdb)
         if (!rating.add(key)) return
         web.execute {
             val found = try {
-                Seerr.score(this, config, kind, p.title, p.year)
+                Seerr.score(this, config, kind, p.title, p.year, p.tmdb)
             } catch (e: Exception) {
                 android.util.Log.w("Plume", "Seerr score failed ($e)") // not kept: the next focus asks again
                 null
@@ -7657,6 +7709,7 @@ class MainActivity : Activity() {
     }
 
     private fun open(p: Prog) {
+        if (p.intent == null && p.pkg == null) return // Seerr's cards: their own page comes later
         prefs.edit().putLong("t_${p.pkg}", System.currentTimeMillis()).apply()
         val from = currentFocus?.takeIf { it.getTag(R.id.watchRow) is Prog }
         try {
@@ -7975,7 +8028,7 @@ class MainActivity : Activity() {
             R.string.row_position to R.drawable.ms_format_align_left,
             R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, R.string.row_name to R.drawable.ms_edit,
             R.string.show_icons to R.drawable.ms_badge, R.string.shows_from to R.drawable.ms_widgets, R.string.yt_opener to R.drawable.ms_play_circle,
-            R.string.restore_hidden to R.drawable.ms_visibility_off, R.string.seerr to R.drawable.ic_tomato,
+            R.string.restore_hidden to R.drawable.ms_visibility_off, R.string.seerr to R.drawable.ic_tomato, R.string.seerr_row to R.drawable.ms_view_carousel,
             R.string.clock_style to R.drawable.ms_schedule, R.string.clock_size to R.drawable.ms_format_size,
             R.string.date_format to R.drawable.ms_schedule, R.string.time_format to R.drawable.ms_schedule,
             R.string.weather to R.drawable.ms_partly_cloudy_day, R.string.weather_units to R.drawable.ms_thermostat, R.string.weather_location to R.drawable.ms_location_on,
@@ -8012,7 +8065,7 @@ class MainActivity : Activity() {
 R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
             R.string.home_button to R.string.help_home_button, R.string.smooth_volume to R.string.help_smooth_volume,
             R.string.recent_previews to R.string.help_recent_previews,
-            R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
+            R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.seerr_row to R.string.help_seerr_row, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
             R.string.setup_home to R.string.help_run_setup, R.string.section_keys to R.string.help_remote_keys,
             R.string.isl_section to R.string.help_isl_section, R.string.isl_on to R.string.help_isl_on, R.string.isl_access to R.string.help_isl_access, R.string.isl_overlay_access to R.string.help_isl_overlay_access, R.string.isl_overlay to R.string.help_isl_overlay, R.string.isl_alert_time to R.string.help_isl_alert_time,
             R.string.isl_music to R.string.help_isl_music, R.string.isl_idle to R.string.help_isl_idle, R.string.isl_timers to R.string.help_isl_timers,
@@ -8034,6 +8087,8 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         // Translucent (70% at rest, 80% selected), so the wallpaper shows through the tiles like frosted glass.
         /** Android's own Watch Next list, listed with the channels so it can be turned off too. */
         const val WATCH_NEXT = "watchnext"
+        const val SEERR_TRENDING = "seerr:trending" // its row's key, for the rows' order
+        const val TREND_MS = 30 * 60_000L // Seerr's trending list is fetched again after half an hour
         val DARK_CARD = intArrayOf(0xE60B0B0B.toInt(), 0xE6040404.toInt())
         val DARK_CARD_LIT = intArrayOf(0xF2141414.toInt(), 0xF2070707.toInt())
         const val RIM_TOP = 0x17FFFFFF // white 9%

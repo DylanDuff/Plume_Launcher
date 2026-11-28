@@ -75,6 +75,35 @@ internal object Seerr {
         get(config, "auth/me")
     }
 
+    // ---------- trending ----------
+
+    /** A trending title: its TMDB [id], "movie" or "tv", name, release year and 16:9 [backdrop] picture. */
+    class Trend(val id: Int, val kind: String, val title: String, val year: Int?, val backdrop: String)
+
+    /**
+     * What Seerr's Discover page lists as trending (TMDB's trending this week, movies and shows mixed), released ones only:
+     * a title out later is no use on a row of things to watch. Two pages, at most [max]; those without a backdrop are left
+     * out, as cards are 16:9. Off the main thread.
+     */
+    fun trending(config: Config, max: Int = 30): List<Trend> {
+        val today = java.time.LocalDate.now().toString() // ISO dates compare as text
+        val out = ArrayList<Trend>()
+        for (page in 1..2) {
+            val results = get(config, "discover/trending?page=$page").optJSONArray("results") ?: break
+            for (i in 0 until results.length()) {
+                val r = results.getJSONObject(i)
+                val kind = r.optString("mediaType").takeIf { it == "movie" || it == "tv" } ?: continue
+                val movie = kind == "movie"
+                val date = r.optString(if (movie) "releaseDate" else "firstAirDate")
+                if (date.length < 10 || date > today) continue
+                val backdrop = r.optString("backdropPath").takeIf { it.startsWith("/") } ?: continue
+                out += Trend(r.optInt("id"), kind, r.optString(if (movie) "title" else "name"), date.take(4).toIntOrNull(),
+                    "https://image.tmdb.org/t/p/w780$backdrop")
+            }
+        }
+        return out.distinctBy { it.kind + it.id }.take(max)
+    }
+
     // ---------- scores ----------
 
     private const val FOUND_MS = 14 * 24 * 3_600_000L // a score is asked again after two weeks
@@ -83,11 +112,12 @@ internal object Seerr {
 
     private fun cache(c: Context) = c.getSharedPreferences("seerr", Context.MODE_PRIVATE)
 
-    fun cacheKey(kind: String, title: String, year: Int?) = "$kind|${year ?: ""}|${normal(title)}"
+    /** A title with a known TMDB id is kept by that id; any other by kind, year and name. */
+    fun cacheKey(kind: String, title: String, year: Int?, tmdb: Int? = null) = tmdb?.let { "$kind#$it" } ?: "$kind|${year ?: ""}|${normal(title)}"
 
     /** A score already known, without asking: (known, score). Main thread. */
-    fun cached(c: Context, kind: String, title: String, year: Int?): Pair<Boolean, Score?> {
-        val key = cacheKey(kind, title, year)
+    fun cached(c: Context, kind: String, title: String, year: Int?, tmdb: Int? = null): Pair<Boolean, Score?> {
+        val key = cacheKey(kind, title, year, tmdb)
         if (key in memory) return true to memory[key]
         val saved = cache(c).getString(key, null) ?: return false to null
         val parts = saved.split(',')
@@ -98,18 +128,12 @@ internal object Seerr {
         return true to score
     }
 
-    /** Asks the server (off the main thread): the title's score, or null when it has none or isn't clearly one title. */
-    fun score(c: Context, config: Config, kind: String, title: String, year: Int?): Score? {
-        val q = URLEncoder.encode(title, "UTF-8").replace("+", "%20") // Seerr wants spaces as %20
-        val results = get(config, "search?query=$q&page=1").optJSONArray("results")
-        val hits = (0 until (results?.length() ?: 0)).mapNotNull { i ->
-            val r = results!!.getJSONObject(i)
-            val type = r.optString("mediaType").takeIf { it == "movie" || it == "tv" } ?: return@mapNotNull null
-            val movie = type == "movie"
-            Hit(r.optInt("id"), type, r.optString(if (movie) "title" else "name"), r.optString(if (movie) "originalTitle" else "originalName"),
-                r.optString(if (movie) "releaseDate" else "firstAirDate").take(4).toIntOrNull())
-        }
-        val id = match(hits, kind, title, year)
+    /**
+     * Asks the server (off the main thread): the title's score, or null when it has none or isn't clearly one title.
+     * [tmdb]: its TMDB id when known (Seerr's own cards), so no search is needed.
+     */
+    fun score(c: Context, config: Config, kind: String, title: String, year: Int?, tmdb: Int? = null): Score? {
+        val id = tmdb ?: match(search(config, title), kind, title, year)
         val score = id?.let {
             try {
                 get(config, "$kind/$it/ratings").let { r -> if (r.has("criticsScore") && !r.isNull("criticsScore")) r.getInt("criticsScore") else null }
@@ -117,10 +141,22 @@ internal object Seerr {
                 null // Rotten Tomatoes has no page for it
             }
         }?.takeIf { it in 0..100 }?.let { Score(it, it >= 60) }
-        val key = cacheKey(kind, title, year)
+        val key = cacheKey(kind, title, year, tmdb)
         memory[key] = score
         cache(c).edit().putString(key, "${score?.percent ?: "-"},${System.currentTimeMillis()}").apply()
         return score
+    }
+
+    private fun search(config: Config, title: String): List<Hit> {
+        val q = URLEncoder.encode(title, "UTF-8").replace("+", "%20") // Seerr wants spaces as %20
+        val results = get(config, "search?query=$q&page=1").optJSONArray("results")
+        return (0 until (results?.length() ?: 0)).mapNotNull { i ->
+            val r = results!!.getJSONObject(i)
+            val type = r.optString("mediaType").takeIf { it == "movie" || it == "tv" } ?: return@mapNotNull null
+            val movie = type == "movie"
+            Hit(r.optInt("id"), type, r.optString(if (movie) "title" else "name"), r.optString(if (movie) "originalTitle" else "originalName"),
+                r.optString(if (movie) "releaseDate" else "firstAirDate").take(4).toIntOrNull())
+        }
     }
 
     /**
