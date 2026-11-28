@@ -3286,7 +3286,6 @@ class MainActivity : Activity() {
         val hidden = prefs.getStringSet("hidden_watch", emptySet())!!.size
         val weather = prefs.getString("weather", "off")!!
         val unit = if (weather == "off") prefs.getString("wx_unit", "c")!! else weather
-        val cwOff = prefs.getStringSet("cw_off", emptySet())!!.count { pkg -> apps.any { it.pkg == pkg } } // uninstalled ones don't count
         val rowHidden = rowHiddenSet().let { set -> apps.count { !inRow(it.pkg, set, it.extra) } }
         val chFlip = prefs.getStringSet("ch_flip", emptySet())!!
         val channelsOn = (if (WATCH_NEXT in chFlip) 0 else 1) + appChannels().distinctBy { (_, p, n) -> channelKey(p, n) }.count { (_, p, n) -> channelOn(n, channelKey(p, n), chFlip) }
@@ -3415,8 +3414,7 @@ class MainActivity : Activity() {
                 refreshWatchNext()
                 renderSettings(R.string.restore_hidden)
             },
-            R.string.cw_apps to Triple(getString(R.string.cw_apps), if (cwOff == 0) getString(R.string.all_on) else getString(R.string.n_off, cwOff)) { pickWatchSources() },
-            R.string.cw_channels to Triple(getString(R.string.cw_channels), getString(R.string.n_on, channelsOn)) { pickChannels() },
+            R.string.shows_from to Triple(getString(R.string.shows_from), resources.getQuantityString(R.plurals.rows_on, channelsOn, channelsOn)) { pickShowSources() },
             R.string.row_name to Triple(getString(R.string.row_name), rowName()) { pickRowName() },
             R.string.show_icons to Triple(getString(R.string.show_icons), getString(if (cwColour()) R.string.colour else R.string.monochrome)) {
                 steps[R.string.show_icons]!!(1)
@@ -3567,7 +3565,7 @@ class MainActivity : Activity() {
                 listOfNotNull(R.string.edit_apps_row, R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
-                R.string.row_name, R.string.show_icons, R.string.cw_apps, R.string.cw_channels, R.string.cards_rows, R.string.restore_hidden)),
+                R.string.row_name, R.string.show_icons, R.string.shows_from, R.string.cards_rows, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, if (weather == "off") on(false) else "${rows[R.string.weather_units]!!.second} · ${prefs.getString("geo_city", null) ?: rows[R.string.weather_location]!!.second}",
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
@@ -5565,7 +5563,7 @@ class MainActivity : Activity() {
         elevation = if (dark) 0f else dp(8).toFloat()
     }
 
-    private fun popupMenu(anchor: View, below: Boolean = false, rows: (dismiss: () -> Unit) -> List<View>) {
+    private fun popupMenu(anchor: View, below: Boolean = false, focus: Int = 0, rows: (dismiss: () -> Unit) -> List<View>) {
         val list = menuSurface()
         list.orientation = LinearLayout.VERTICAL
         list.setPadding(dp(6), dp(6), dp(6), dp(6))
@@ -5589,7 +5587,7 @@ class MainActivity : Activity() {
         val x = minOf(at[0], resources.displayMetrics.widthPixels - dp(48) - menu.width)
         val y = if (below) at[1] + anchor.height + dp(8) else maxOf(dp(8), at[1] - list.measuredHeight - dp(8))
         menu.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
-        list.getChildAt(0).requestFocus()
+        list.getChildAt(focus.coerceIn(0, list.childCount - 1)).requestFocus()
     }
 
     /** A menu of [items]. [holds] (by position, null for none) is what holding OK on an item does. */
@@ -5822,10 +5820,10 @@ class MainActivity : Activity() {
 
     /**
      * A choice of apps made in the All apps grid: [title] and [hint] over it, [apps] in it, each ticked while [on];
-     * OK [flip]s one. [apps] is read on each build, so an app installed meanwhile shows. Back runs [done] and returns to the settings row [setting] it was opened from.
+     * OK [pick]s one: flips it, or opens a menu from its tile, then calls mark to show the tile's new state. [apps] is read on each build, so an app installed meanwhile shows. Back runs [done] and returns to the settings row [setting] it was opened from.
      */
-    private class AppChoice(val title: Int, val hint: Int, val apps: () -> List<App>, val on: (App) -> Boolean, val flip: (App) -> Unit,
-                            val setting: Int, val done: () -> Unit = {})
+    private class AppChoice(val title: Int, val hint: Int, val apps: () -> List<App>, val on: (App) -> Boolean,
+                            val pick: (app: App, tile: View, mark: () -> Unit) -> Unit, val setting: Int, val done: () -> Unit = {})
 
     /** The choice the All apps grid is open for; null while it opens apps. */
     private var choosing: AppChoice? = null
@@ -5838,7 +5836,7 @@ class MainActivity : Activity() {
 
     /** Choose apps: the apps in the home row (inputs are pinned from the Sources list). */
     private fun pickRowApps() = choose(AppChoice(R.string.apps_in_row, R.string.choose_apps_hint, { sortedApps().filter { !it.pkg.startsWith(HDMI) } },
-        on = { inRow(it.pkg, rowHiddenSet(), it.extra) }, flip = { putInRow(it.pkg, !inRow(it.pkg, rowHiddenSet(), it.extra)) },
+        on = { inRow(it.pkg, rowHiddenSet(), it.extra) }, pick = { a, _, mark -> putInRow(a.pkg, !inRow(a.pkg, rowHiddenSet(), a.extra)); mark() },
         setting = R.string.apps_in_row))
 
     /** The chosen apps have a tick and full colour, the others are dimmed; OK flips one. */
@@ -5850,10 +5848,7 @@ class MainActivity : Activity() {
             if (on && tile.width > 0) tile.overlay.add(tickBadge(tile.width))
         }
         tile.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> mark() }
-        tile.setOnClickListener {
-            choice.flip(a)
-            mark()
-        }
+        tile.setOnClickListener { choice.pick(a, tile) { mark() } }
     }
 
     /** A white disc with a dark tick, in the top corner of a tile [width] wide: the app is in the row. */
@@ -7101,10 +7096,11 @@ class MainActivity : Activity() {
         val channels = on.flatMap { (id) ->
             readPrograms(TvContract.buildPreviewProgramsUriForChannel(id), hidden, "ch$id")
         }
-        val all = watchNext + channels
+        // An app's "Continue watching" off hides its Watch Next items only: its own rows are chosen apart (see appShowsMenu).
+        val all = watchNext.filter { it.second.pkg !in off } + channels
         android.util.Log.i("Plume", "continue watching: ${watchNext.size} from Watch Next, ${channels.size} from ${on.size} channels")
         publishingPkgs = all.mapNotNull { it.second.pkg }.toSet()
-        return Cards(emptyList(), null, newestPerApp(all.filter { it.second.pkg !in off }.distinctBy { it.second.intent ?: it.second.title }, PER_APP) { it.group }
+        return Cards(emptyList(), null, newestPerApp(all.distinctBy { it.second.intent ?: it.second.title }, PER_APP) { it.group }
             .take(ROW_CARDS))
     }
 
@@ -7119,7 +7115,8 @@ class MainActivity : Activity() {
         val seen = HashSet<String>()
         fun add(key: String, title: String, kind: ShowRows.Kind, items: List<Pair<Long, Prog>>) {
             seen += items.mapNotNull { it.second.pkg }
-            val shown = sourceCards(items, PER_APP, ROW_CARDS, { it.group }, { it.pkg in off }) { it.intent ?: it.title }
+            // An app's "Continue watching" off hides its Watch Next items only: its own rows are chosen apart.
+            val shown = sourceCards(items, PER_APP, ROW_CARDS, { it.group }, { kind == ShowRows.Kind.WATCH_NEXT && it.pkg in off }) { it.intent ?: it.title }
             if (shown.isNotEmpty()) found += ShowRows.Source(key, title, kind) to shown
         }
         add(WATCH_NEXT, getString(R.string.watch_next_tab), ShowRows.Kind.WATCH_NEXT, watchNext)
@@ -7161,19 +7158,51 @@ class MainActivity : Activity() {
         }
     }.sortedBy { it.label.lowercase() }
 
-    private fun pickWatchSources() {
-        val sources = watchSources()
-        if (sources.isEmpty()) {
-            toast(getString(R.string.no_cw_apps))
-            return
-        }
-        fun off() = prefs.getStringSet("cw_off", emptySet())!!
-        choose(AppChoice(R.string.cw_apps, R.string.choose_cw_hint, { watchSources() }, on = { it.pkg !in off() },
-            flip = { a -> prefs.edit().putStringSet("cw_off", if (a.pkg in off()) off() - a.pkg else off() + a.pkg).apply() },
-            setting = R.string.cw_apps) {
+    /**
+     * Apps and rows: every app that offers shows, in the All apps grid, ticked while it adds any. OK opens its menu:
+     * Continue watching (its Watch Next items, see cw_off) and each of its own rows (see channelOn), each on or off.
+     */
+    private fun pickShowSources() {
+        val writers = watchSources().map { it.pkg }.toSet() // read once: it asks the package manager about every app
+        val channels = appChannels().distinctBy { (_, p, n) -> channelKey(p, n) }
+        val owners = channels.map { it.second }.toSet()
+        val list = apps.filter { it.pkg in writers || it.pkg in owners }.sortedBy { it.label.lowercase() }
+        if (list.isEmpty()) return toast(getString(R.string.no_cw_apps))
+        fun cwOff() = prefs.getStringSet("cw_off", emptySet())!!
+        fun flipped() = prefs.getStringSet("ch_flip", emptySet())!!
+        fun on(a: App) = (a.pkg in writers && a.pkg !in cwOff()) ||
+            channels.any { (_, p, n) -> p == a.pkg && channelOn(n, channelKey(p, n), flipped()) }
+        choose(AppChoice(R.string.shows_from, R.string.choose_shows_hint, { list }, ::on,
+            pick = { a, tile, mark -> appShowsMenu(a, tile, a.pkg in writers, channels.filter { it.second == a.pkg }, mark) },
+            setting = R.string.shows_from) {
             watchKey = null
             refreshWatchNext()
         })
+    }
+
+    /** One app's shows: Continue watching (it [writes] Watch Next) and each of its [channels]. OK flips one; the menu stays. */
+    private fun appShowsMenu(a: App, tile: View, writes: Boolean, channels: List<Triple<Long, String, String>>, mark: () -> Unit, focus: Int = 0) {
+        fun set(pref: String) = prefs.getStringSet(pref, emptySet())!!
+        fun flip(pref: String, key: String) = prefs.edit().putStringSet(pref, if (key in set(pref)) set(pref) - key else set(pref) + key).apply()
+        popupMenu(tile, below = true, focus = focus) { dismiss ->
+            val rows = ArrayList<View>()
+            fun row(name: String, on: Boolean, change: () -> Unit) {
+                val at = rows.size
+                rows += settingsRow(name, getString(if (on) R.string.on else R.string.off)) {
+                    dismiss()
+                    change()
+                    mark()
+                    appShowsMenu(a, tile, writes, channels, mark, at)
+                }
+            }
+            if (writes) row(getString(R.string.continue_watching), a.pkg !in set("cw_off")) {
+                flip("cw_off", a.pkg)
+                // Watch Next as a whole was off (the old Channels list could do that): turning an app's on brings it back.
+                if (a.pkg !in set("cw_off") && WATCH_NEXT in set("ch_flip")) flip("ch_flip", WATCH_NEXT)
+            }
+            for ((_, p, n) in channels) row(n, channelOn(n, channelKey(p, n), set("ch_flip"))) { flip("ch_flip", channelKey(p, n)) }
+            rows
+        }
     }
 
     /**
@@ -7228,21 +7257,6 @@ class MainActivity : Activity() {
         // Opens on Automatic, so the keyboard only comes up when you go Up to the box to type.
         showPage(getString(R.string.row_name), listOf(auto), top = field.parent as View) { renderSettings(R.string.row_name) }
         settingsList.getChildAt(1).nextFocusUpId = field.id
-    }
-
-    /** Pick what fills the bottom row: Android TV Watch Next and any app channel on this TV now ("Plex · On Deck"). */
-    private fun pickChannels() {
-        val channels = appChannels().distinctBy { (_, p, n) -> channelKey(p, n) }
-        val label = apps.associate { it.pkg to it.label }
-        fun app(p: String) = appName(label, p) ?: p
-        val items = listOf(getString(R.string.watch_next) to WATCH_NEXT) +
-            channels.map { (_, p, n) -> (if (n == app(p)) n else "${app(p)} · $n") to channelKey(p, n) }.sortedBy { it.first.lowercase() }
-        val startsOff = channels.filter { (_, p, n) -> !channelOn(n, channelKey(p, n), emptySet()) }.map { (_, p, n) -> channelKey(p, n) }.toSet()
-        toggles(getString(R.string.cw_channels), items, "ch_flip", getString(R.string.on), getString(R.string.off), startsOff = startsOff) {
-            watchKey = null
-            refreshWatchNext()
-            renderSettings(R.string.cw_channels)
-        }
     }
 
     /**
@@ -8052,7 +8066,7 @@ class MainActivity : Activity() {
             R.string.icon_style to R.drawable.ms_apps, R.string.icon_pack to R.drawable.ms_apps, R.string.row_size to R.drawable.ms_format_size, R.string.app_names to R.drawable.ms_label,
             R.string.row_position to R.drawable.ms_format_align_left,
             R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, R.string.row_name to R.drawable.ms_edit,
-            R.string.show_icons to R.drawable.ms_badge, R.string.cw_apps to R.drawable.ms_widgets, R.string.cw_channels to R.drawable.ms_podcasts,
+            R.string.show_icons to R.drawable.ms_badge, R.string.shows_from to R.drawable.ms_widgets,
             R.string.restore_hidden to R.drawable.ms_visibility_off,
             R.string.clock_style to R.drawable.ms_schedule, R.string.clock_size to R.drawable.ms_format_size,
             R.string.date_format to R.drawable.ms_schedule, R.string.time_format to R.drawable.ms_schedule,
@@ -8088,7 +8102,7 @@ class MainActivity : Activity() {
             R.string.sort_apps to R.string.help_order, R.string.icon_style to R.string.help_icon_style, R.string.icon_pack to R.string.help_icon_pack, R.string.row_size to R.string.help_row_size,
             R.string.apps_when_hidden to R.string.help_apps_when_hidden, R.string.row_name to R.string.help_row_name,
             R.string.show_icons to R.string.help_show_icons,
-            R.string.cw_apps to R.string.help_from_apps, R.string.cw_channels to R.string.help_channels, R.string.cards_rows to R.string.help_cards_rows,
+            R.string.shows_from to R.string.help_shows_from, R.string.cards_rows to R.string.help_cards_rows,
             R.string.wp_sources to R.string.help_wp_sources, R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
             R.string.home_button to R.string.help_home_button, R.string.smooth_volume to R.string.help_smooth_volume,
             R.string.recent_previews to R.string.help_recent_previews,

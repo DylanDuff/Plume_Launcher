@@ -102,13 +102,18 @@
     <string name="banner">Banner</string>
     <string name="banner_mono">Monochrome banner</string>
     <string name="restore_hidden">Hidden shows</string>
+    <string name="shows_from">Apps and rows</string>
+    <string name="choose_shows_hint">OK on an app chooses what it adds: the shows you are watching, and its own rows.</string>
+    <string name="help_shows_from">Choose each app\'s shows: what you are watching in it, and the rows it offers, like Recommended.</string>
+    <plurals name="rows_on">
+        <item quantity="one">%1$d row on</item>
+        <item quantity="other">%1$d rows on</item>
+    </plurals>
     <plurals name="show_again">
         <item quantity="one">Show %d again</item>
         <item quantity="other">Show %d again</item>
     </plurals>
     <string name="none_hidden">None hidden</string>
-    <string name="cw_apps">From apps</string>
-    <string name="cw_channels">Channels</string>
     <string name="row_name">Row name</string>
     <string name="watch_next">Android TV Watch Next</string>
     <string name="watch_next_tab">Watch Next</string>
@@ -269,7 +274,6 @@
     <string name="help_location">For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address.</string>
     <string name="help_rearrange">Move the apps in the row. You can also hold OK on an app.</string>
     <string name="choose_apps_hint">OK adds an app to the row or takes it out. The others stay in All apps.</string>
-    <string name="choose_cw_hint">OK turns an app\'s shows on or off in the shows row.</string>
     <string name="help_choose_apps">Choose the apps in the row. The others stay in All apps.</string>
     <string name="help_order">Manual keeps your order. Most used puts the apps you open most at the start.</string>
     <string name="help_icon_style">Press Left or Right to try each style. The row changes while you press.</string>
@@ -286,8 +290,6 @@
     <string name="help_cards_each">One row for each source, stacked under the apps. Press Down on a card to scroll to the next row, Up for the one before, as on the Google TV home screen.</string>
     <string name="cards_rows_note">A source is Watch Next, or a channel that an app adds. By title and Per channel need two or more sources with shows.</string>
     <string name="cards_rows_one">Now only one source has shows, so the row looks the same.</string>
-    <string name="help_from_apps">Choose the apps that can add shows to this row.</string>
-    <string name="help_channels">Turn on or off the channels that apps add, like Recommended.</string>
     <string name="help_hidden_shows">Shows you hid from the row. Press OK to show all of them again.</string>
     <string name="help_screensaver_delay">Choose how long the TV waits before it starts the screensaver. This also changes the TV inactivity timeout.</string>
     <string name="screensaver_delay_permission">To set the timeout here, grant Plume this permission once with ADB. You can also use Android settings.</string>

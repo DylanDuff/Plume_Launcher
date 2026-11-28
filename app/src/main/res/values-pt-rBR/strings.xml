@@ -100,8 +100,6 @@
         <item quantity="other">Mostrar %d de novo</item>
     </plurals>
     <string name="none_hidden">Nenhum oculto</string>
-    <string name="cw_apps">Dos apps</string>
-    <string name="cw_channels">Canais</string>
     <string name="row_name">Nome da fileira</string>
     <string name="watch_next">Watch Next do Android TV</string>
     <string name="bottom_row">Fileira de programas</string>
@@ -223,8 +221,6 @@
     <string name="help_apps_when_hidden">Quando a fileira de programas se oculta, os apps ficam no lugar ou descem.</string>
     <string name="help_show_icons">O pequeno ícone do app em cada cartão. Colorido o mostra na cor do próprio app.</string>
     <string name="help_row_name">O nome acima da fileira. Automático usa o nome que seus apps dão.</string>
-    <string name="help_from_apps">Escolha os apps que podem adicionar programas a esta fileira.</string>
-    <string name="help_channels">Ative ou desative os canais que os apps adicionam, como Recomendados.</string>
     <string name="help_hidden_shows">Programas que você ocultou da fileira. Pressione OK para mostrar todos de novo.</string>
     <string name="help_home_button">O Início abre o Plume. Segure o Início para abrir o painel da própria TV.</string>
     <string name="help_default_launcher">No Android TV, o Plume pode ser o app de início. O Google TV mantém o próprio: use \"Início abre o Plume\" nele.</string>
