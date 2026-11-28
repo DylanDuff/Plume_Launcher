@@ -7,19 +7,19 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:alpha="0.7"
-        android:fontFamily="sans-serif-medium"
+        android:alpha="0.9"
+        android:fontFamily="sans-serif"
         android:text="@string/continue_watching"
-        android:textSize="14sp"
+        android:textSize="20sp"
         android:visibility="gone" />
 
-    <!-- 16dp between the title and the cards: room for the focused card's rise (~13dp). -->
+    <!-- 20dp between the title and the cards, as on the Google TV home screen. -->
     <dev.plume.SnapScrollView
         android:id="@+id/watchScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="-16dp"
-        android:layout_marginTop="-8dp"
+        android:layout_marginTop="-4dp"
         android:layout_marginEnd="-16dp"
         android:layout_marginBottom="-24dp"
         android:clipToPadding="false"

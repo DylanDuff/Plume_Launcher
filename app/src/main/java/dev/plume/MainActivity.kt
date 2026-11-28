@@ -518,7 +518,7 @@ class MainActivity : Activity() {
         home = findViewById(R.id.home)
         stack = findViewById(R.id.stack)
         home.rows = stack
-        home.anchor = findViewById<View>(R.id.content).paddingTop // a stacked row with focus sits where the top bar does
+        home.anchor = dp(STACK_ANCHOR)
         watchTitle = findViewById(R.id.watchTitle)
         titleAlpha = watchTitle.alpha
         watchScroll = findViewById(R.id.watchScroll)
@@ -7718,7 +7718,7 @@ class MainActivity : Activity() {
         // Long titles scroll while their poster is focused instead of staying cut off.
         val title = TextView(this).apply {
             text = p.title
-            textSize = 14f
+            textSize = 13f
             setPadding(0, dp(6), 0, 0)
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END // MARQUEE while focused
@@ -7729,7 +7729,7 @@ class MainActivity : Activity() {
         }
         val frame = FrameLayout(this)
         // The poster fills the card, so frost under it would never show and would only cost work on every frame.
-        style(frame, dp(8), card = true, frost = false, ring = true) { focused ->
+        style(frame, dp(12), card = true, frost = false, ring = true) { focused ->
             title.isSelected = focused
             title.ellipsize = if (focused) TextUtils.TruncateAt.MARQUEE else TextUtils.TruncateAt.END
             if (focused) (listOf(shows) + stackRows).firstOrNull { it.row === col.parent }?.let { r ->
@@ -7739,8 +7739,8 @@ class MainActivity : Activity() {
         }
         frame.addView(img, MATCH_PARENT, MATCH_PARENT)
         frame.setOnClickListener { (frame.getTag(R.id.watchRow) as? Prog)?.let { open(it) } }
-        // 2:1 keeps logos and badges that providers bake into 16:9 art.
-        col.addView(frame, LinearLayout.LayoutParams(w, w / 2))
+        // 16:9, the shape providers make their art in, as Google TV shows it: logos and badges stay whole.
+        col.addView(frame, LinearLayout.LayoutParams(w, w * 9 / 16))
         // Thin bar under the poster, card width. Kept (invisible) when there's no progress so titles line up.
         col.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -8228,7 +8228,9 @@ class MainActivity : Activity() {
         const val SLIDE = 24 // dp the content moves
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
         const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
-        const val STACK_GAP = 22 // dp from one Per channel row's cards to the next row's title
+        const val STACK_GAP = 14
+        // dp from the top of the screen to a focused stacked row's title: the row above peeks in over it, as on Google TV.
+        const val STACK_ANCHOR = 44 // dp from one Per channel row's cards to the next row's title
         const val FADING = "fading" // the tag of a card that is fading out
         const val CARDS_AHEAD = 8 // Continue Watching cards built past the focused one (see addCardsTo)
         val READ_PHOTOS = if (Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_IMAGES" else "android.permission.READ_EXTERNAL_STORAGE"
