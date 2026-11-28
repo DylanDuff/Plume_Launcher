@@ -7622,8 +7622,20 @@ class MainActivity : Activity() {
     private fun cardText(col: ViewGroup, on: Boolean, hidden: Int) {
         val sub = col.getChildAt(3) as TextView
         val title = on && (cardsMode() != ShowRows.PER_CHANNEL || col.getChildAt(0).isFocused)
-        col.getChildAt(2).visibility = if (title) View.VISIBLE else if (on) View.GONE else hidden
-        sub.visibility = if (on) detailsVisibility(sub) else hidden
+        show(col.getChildAt(2), if (title) View.VISIBLE else if (on) View.GONE else hidden, 1f)
+        show(sub, if (on) detailsVisibility(sub) else hidden, 0.8f)
+    }
+
+    /**
+     * Text that comes into sight fades up to its [rest] alpha, as Google TV's does; text that goes, goes at once, so its
+     * row closes up in the same frame instead of after a fade.
+     */
+    private fun show(v: View, visibility: Int, rest: Float) {
+        val appears = visibility == View.VISIBLE && v.visibility != View.VISIBLE
+        v.visibility = visibility
+        if (!appears || !ValueAnimator.areAnimatorsEnabled()) return
+        v.alpha = 0f
+        v.animate().alpha(rest).setStartDelay(0).setDuration(TEXT_FADE_MS).setInterpolator(DECELERATE).start()
     }
 
     /**
@@ -8012,7 +8024,14 @@ class MainActivity : Activity() {
         v.setOnLongClickListener { if (!holdFired) fireHold(v); true }
         v.setOnFocusChangeListener { _, focused ->
             sheenLayer.alpha = if (focused) 255 else 0
-            ringLayer?.alpha = if (focused) 255 else 0
+            // The ring fades with the growth, over the same time.
+            ringLayer?.let { ring ->
+                ValueAnimator.ofInt(ring.alpha, if (focused) 255 else 0).apply {
+                    duration = 160
+                    interpolator = DECELERATE
+                    addUpdateListener { ring.alpha = it.animatedValue as Int }
+                }.start()
+            }
             if (card && dark) v.background = rimCard(radius, focused, frosted = frosted)
             else if (card) v.background = if (focused) lit else rest
             if (frosted) glass.kick(260) // the lift moves the tile: its blur follows
@@ -8265,6 +8284,7 @@ class MainActivity : Activity() {
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
         const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
         const val STACK_GAP = 14
+        const val TEXT_FADE_MS = 150L // card text coming into sight
         const val BACKDROP_BLUR = 8 // px of the 320x180 picture, 3 passes: only the colours are left
         const val BACKDROP_DIM = 0x40000000 // a quarter black over it: rows stand apart without the picture going dark
         // dp from the top of the screen to a focused stacked row's title: the row above peeks in over it, as on Google TV.
