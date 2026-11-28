@@ -187,21 +187,21 @@
             android:textSize="15sp"
             android:visibility="gone" />
 
-        <!-- Both rows: the scroller reaches 16dp (one grid gap) past the content edges on each side and
-             clips there. That is room for the focus lift, while the next item, a gap away, stays hidden.
-             Same on left and right, and SnapScrollView scrolls by whole items. -->
+        <!-- Both rows reach the screen's edges; padding keeps the snapping edges at the content's. Items passed
+             slide off the screen instead of being cut 16dp in, as on Google TV. Same on left and right, so a
+             centred row stays centred, and SnapScrollView scrolls by whole items. -->
         <dev.plume.SnapScrollView
             android:id="@+id/appScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-16dp"
+            android:layout_marginStart="-48dp"
             android:layout_marginTop="-24dp"
-            android:layout_marginEnd="-16dp"
+            android:layout_marginEnd="-48dp"
             android:layout_marginBottom="-24dp"
             android:clipToPadding="false"
-            android:paddingStart="16dp"
+            android:paddingStart="48dp"
             android:paddingTop="24dp"
-            android:paddingEnd="16dp"
+            android:paddingEnd="48dp"
             android:paddingBottom="24dp"
             android:scrollbars="none">
 

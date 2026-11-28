@@ -13,18 +13,19 @@
         android:textSize="20sp"
         android:visibility="gone" />
 
-    <!-- 20dp between the title and the cards, as on the Google TV home screen. It reaches to the screen's right edge
-         (padding keeps the snapping edge at the content's), so the next card peeks in there. -->
+    <!-- 20dp between the title and the cards, as on the Google TV home screen. It reaches both screen edges
+         (padding keeps the snapping edges at the content's), so the next card peeks in on the right and passed
+         cards slide off on the left. -->
     <dev.plume.SnapScrollView
         android:id="@+id/watchScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="-16dp"
+        android:layout_marginStart="-48dp"
         android:layout_marginTop="-4dp"
         android:layout_marginEnd="-48dp"
         android:layout_marginBottom="-24dp"
         android:clipToPadding="false"
-        android:paddingStart="16dp"
+        android:paddingStart="48dp"
         android:paddingTop="24dp"
         android:paddingEnd="48dp"
         android:paddingBottom="24dp"
