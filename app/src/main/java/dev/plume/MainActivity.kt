@@ -649,7 +649,10 @@ class MainActivity : Activity() {
         ui.postDelayed({ if (resumed && settingsScrim.visibility != View.VISIBLE) isl.askAccess() }, 1500)
         val recentAppsRequested = intent.getBooleanExtra(Remap.OPEN_RECENT_APPS, false)
         val allAppsRequested = allAppsIntent(intent) || recentAppsRequested
-        val controlsRequested = intent.getBooleanExtra(Remap.OPEN_CONTROL_CENTER, false)
+        val controlItem = intent.getStringExtra(Remap.OPEN_CONTROL_ITEM)
+        val controlsRequested = controlItem != null
+        front = java.lang.ref.WeakReference(this)
+        overlay()?.close() // Plume in front: its own control center, not the one over apps
         if (currentWallpaper().startsWith("video:")) videoWallpaper.resume()
         returnTo = null // back by another way than Home: the next Home starts again at the first tile
         openedFrom?.get()?.let { tile -> ui.post { if (tile.isAttachedToWindow) settleRow(tile) } }
@@ -695,20 +698,20 @@ class MainActivity : Activity() {
             if (settingsScrim.visibility == View.VISIBLE) closeLauncherSettings()
             if (recentAppsRequested || allApps.visibility != View.VISIBLE || recentAppsOpen) openAllApps(recentAppsRequested)
         }
-        if (controlsRequested) {
-            intent.removeExtra(Remap.OPEN_CONTROL_CENTER)
+        // An item of the control center over an app that needs Plume (its settings, Sources, timers, the screensaver):
+        // the control center here, and that item pressed in it.
+        if (controlItem != null) {
+            intent.removeExtra(Remap.OPEN_CONTROL_ITEM)
             prefs.edit().remove("return_settings").remove("return_dream").remove("reopen_settings").apply()
-            // Pressed again while it is open, it closes, as Google TV's panel does.
-            if (controlsWereOpen) Unit // already closed on the way here (onPause)
-            else {
-                if (editing) endEdit()
-                if (settingsScrim.visibility == View.VISIBLE) closeLauncherSettings()
-                if (allApps.visibility == View.VISIBLE) closeAllApps()
-                controls.show()
-            }
+            if (editing) endEdit()
+            if (settingsScrim.visibility == View.VISIBLE) closeLauncherSettings()
+            if (allApps.visibility == View.VISIBLE) closeAllApps()
+            controls.show(controlItem)
+            controls.press(controlItem)
         }
-        controlsWereOpen = false // only the press that paused Plume with it open counts
     }
+
+    private fun overlay() = HomeOverride.running?.controlOverlay
 
     /** Auto theme flips at sunrise and sunset (or 7:00 and 19:00) even while the home screen just sits there. */
     private val themeTick = object : Runnable {
@@ -732,8 +735,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private var controlsWereOpen = false
-
     override fun onPause() {
         if (ready) {
             resumed = false
@@ -746,7 +747,7 @@ class MainActivity : Activity() {
             ui.removeCallbacks(themeTick)
             ui.removeCallbacks(wallpaperTick)
             if (editing) endEdit()
-            controlsWereOpen = controls.open // the Settings button pressed again closes it (see onResume)
+            front = null
             controls.close()
             if (movingRow != null) endRowMove(keep = true) // the row stays where it was moved to
         }
@@ -1211,7 +1212,7 @@ class MainActivity : Activity() {
         // Home pressed in Android's settings means home, not settings; the screensaver's end comes in as Home too.
         if (intent.hasCategory(Intent.CATEGORY_HOME) && !prefs.getBoolean("return_dream", false)) prefs.edit().remove("return_settings").apply()
         if (allAppsIntent(intent) || intent.getBooleanExtra(Remap.OPEN_RECENT_APPS, false) ||
-            intent.getBooleanExtra(Remap.OPEN_CONTROL_CENTER, false)) return // onResume handles new and existing activities
+            intent.hasExtra(Remap.OPEN_CONTROL_ITEM)) return // onResume handles new and existing activities
         if (fakeSetup(intent)) return
         if (homeTest != 0 && intent.hasCategory(Intent.CATEGORY_HOME)) { // the Home press reached us: setup works
             homeTest = 0
@@ -4145,18 +4146,20 @@ class MainActivity : Activity() {
 
     // Settings colours, one set for each surface (dark or light, solid or glass). Over glass the text is a little
     // stronger and has a soft shadow, as the wallpaper's colour shows through the panel. Focus is always the brightest.
-    internal fun ink(a: Float) = (fg and 0xFFFFFF) or ((a * 255).toInt() shl 24)
-    internal fun restInk() = ink(if (dark) (if (glassActive()) .9f else .82f) else (if (glassActive()) .86f else .8f))
-    internal fun valueInk(focused: Boolean = false) =
-        if (focused) ink(if (dark) .85f else .8f) else ink(if (glassActive()) (if (dark) .68f else .64f) else .56f)
-    internal fun focusInk() = if (dark) Color.WHITE else fg
-    internal fun iconInk(focused: Boolean) = if (focused) focusInk() else ink(if (dark) (if (glassActive()) .8f else .7f) else .65f)
+    /** The settings panels' colours in this theme (shared with the control center over apps). */
+    private fun panelInk() = PanelInk(fg, dark, glassActive())
+    internal fun ink(a: Float) = panelInk().ink(a)
+    internal fun restInk() = panelInk().rest()
+    internal fun valueInk(focused: Boolean = false) = panelInk().value(focused)
+    internal fun focusInk() = panelInk().focus()
+    internal fun iconInk(focused: Boolean) = panelInk().icon(focused)
 
     /** The plate under the focused row: a white veil in dark, a white card in light (its shadow is the view's elevation). */
     internal fun plate(radius: Int) = GradientDrawable().apply {
         cornerRadius = dp(radius).toFloat()
-        setColor(if (dark) (if (glassActive()) 0x2EFFFFFF else 0x1FFFFFFF) else if (glassActive()) 0xC7FFFFFF.toInt() else Color.WHITE)
-        if (dark) setStroke(1, 0x14FFFFFF) // 1px, a hairline that catches the light
+        val ink = panelInk()
+        setColor(ink.plate())
+        ink.plateRim()?.let { setStroke(1, it) }
     }
 
     internal fun panelShadow(t: TextView) = t.panelShadow()
@@ -4491,10 +4494,8 @@ class MainActivity : Activity() {
         return track to paint
     }
 
-    private fun showNet(caps: NetworkCapabilities?) {
-        netCaps = caps
-        controls.refresh()
-    }
+    @Suppress("UNUSED_PARAMETER") // the control center asks the network itself; this only redraws it
+    private fun showNet(caps: NetworkCapabilities?) = controls.refresh()
 
     /** Android's settings page for [action]; else the page for [also] when given; else Settings' first page. */
     internal fun openSettings(action: String, data: Uri? = null, also: String? = null) {
@@ -5455,78 +5456,47 @@ class MainActivity : Activity() {
 
     // ---------- the control center (see ControlCenter) ----------
 
-    internal val controls by lazy { ControlCenter(this) }
-    private var netCaps: NetworkCapabilities? = null // the default network as last seen, for the network tile
+    internal val controls by lazy { ControlCenter(homeHost) }
 
     private fun hasSources() = sources.isNotEmpty() || cvteSourcePanel != null
 
-    /**
-     * The control center's items; ControlCenter puts each in Google TV's place for it. Sources only on a TV with an
-     * input; music only while some plays.
-     */
-    internal fun controlTiles(): List<ControlTile> = listOfNotNull(
-        ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.cc_all_settings) }) { openSettings(Settings.ACTION_SETTINGS) },
-        ControlTile("plume", { R.drawable.ic_plume }, { getString(R.string.plume_settings) }, { plumeStatus() }) { openLauncherSettings() },
-        ControlTile("screensaver", { R.drawable.ms_bedtime }, { getString(R.string.screensaver) }) { startScreensaver() },
-        if (!hasSources()) null
-        else ControlTile("sources", { R.drawable.ic_sources }, { getString(R.string.sources) }, leaves = false) { showSources(it) },
-        ControlTile("display", { R.drawable.ic_display }, { getString(R.string.cc_display) }) { openSettings(Settings.ACTION_DISPLAY_SETTINGS) },
-        // The TV's own sound menu, over the screen as Google TV's panel opens it; Android's sound page where there is none.
-        ControlTile("sound", { R.drawable.ms_volume_up }, { getString(R.string.cc_sound) }) { openSettings(TV_SOUND, also = Settings.ACTION_SOUND_SETTINGS) },
-        ControlTile("wifi", { netIcon() }, { netTitle() }, { netStatus().takeIf { netCaps == null || it != getString(R.string.net_connected) } }) {
-            openSettings(Settings.ACTION_WIFI_SETTINGS)
-        },
-        ControlTile("recents", { R.drawable.ic_history }, { getString(R.string.recent_apps) }) { openAllApps(recent = true) },
-        // Android TV has no Bluetooth page of its own: its paired devices live under Remotes & accessories.
-        ControlTile("bluetooth", { R.drawable.ic_bluetooth }, { getString(R.string.cc_bluetooth) }) {
-            openSettings(Settings.ACTION_BLUETOOTH_SETTINGS, also = TV_ACCESSORIES)
-        },
-        ControlTile("accessibility", { R.drawable.ic_accessibility }, { getString(R.string.cc_accessibility) }) { openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
-        nowPlayingTile(),
-        ControlTile("timer", { R.drawable.ms_timer }, { getString(R.string.isl_timers) }, { timerStatus() }, leaves = false) { isl.menu(it) },
-        ControlTile("power", { R.drawable.ic_power }, { getString(R.string.act_power) }, leaves = false) { powerDialog(it) },
-    )
-
-    private fun ethernet() = netCaps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
-
-    private fun netIcon() = if (ethernet()) R.drawable.ic_ethernet else R.drawable.ic_wifi
-
-    private fun netTitle() = getString(if (netCaps == null) R.string.net_offline else if (ethernet()) R.string.net_ethernet else R.string.net_wifi)
-
-    /**
-     * "No internet" first: a network that can't reach out is what matters. Then Wi-Fi's strength, which Android gives
-     * without the location permission that the network's name would need.
-     */
-    private fun netStatus(): String {
-        val caps = netCaps ?: return getString(R.string.net_not_connected)
-        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return getString(R.string.net_no_internet)
-        val dbm = if (Build.VERSION.SDK_INT >= 29) caps.signalStrength else Int.MIN_VALUE
-        return getString(when {
-            ethernet() || dbm == Int.MIN_VALUE -> R.string.net_connected
-            dbm >= -60 -> R.string.net_strong
-            dbm >= -70 -> R.string.net_good
-            else -> R.string.net_weak
-        })
-    }
-
-    private fun timerStatus() = CueTimers.items(System.currentTimeMillis()).firstOrNull()?.let { listOfNotNull(it.title, it.sub).joinToString(" · ") }
-
     private fun plumeStatus() = getString(R.string.cc_whats_new).takeIf { notesUnseen() }
 
-    /** What plays now, across the top of the control center: OK plays or pauses it. Read live, as it changes under the tile. */
-    private fun nowPlayingTile(): ControlTile? {
-        isl.media?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() } ?: return null
-        fun playing() = isl.media?.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-        return ControlTile("media", { if (playing()) R.drawable.ic_pause else R.drawable.ic_play },
-            { isl.media?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty() },
-            {
-                val pkg = isl.media?.packageName
-                listOfNotNull(pkg?.let { appName(apps.associate { a -> a.pkg to a.label }, it) }, getString(if (playing()) R.string.cc_playing else R.string.cc_paused))
-                    .joinToString(" · ")
-            }, leaves = false) {
-            val controls = isl.media?.transportControls
-            if (playing()) controls?.pause() else controls?.play()
+    /** The control center on the home screen: glass over the wallpaper, a view over the page, keys from routeKey. */
+    private val homeHost = object : ControlHost {
+        override val context: Context get() = this@MainActivity
+        override val ink get() = panelInk()
+        override val routesKeys = false
+        override fun dp(v: Int) = this@MainActivity.dp(v)
+        override fun surface() = menuSurface()
+        override fun label(text: String, size: Float) = this@MainActivity.label(text, size)
+        override fun shadow(t: TextView) = panelShadow(t)
+        override fun items() = controlItems(this@MainActivity, homeActions)
+        override fun attach(panel: View, width: Int, edgeX: Int, edgeY: Int) =
+            findViewById<FrameLayout>(R.id.root).addView(panel, FrameLayout.LayoutParams(width, MATCH_PARENT, Gravity.END).apply {
+                setMargins(0, edgeY, edgeX, edgeY)
+            })
+        override fun detach(panel: View) = findViewById<FrameLayout>(R.id.root).removeView(panel)
+        override fun opened() = homeFocusable(false)
+        override fun closed() {
+            homeFocusable(true)
+            controlButton.requestFocus()
         }
+        override fun focused(panel: View): View? = currentFocus
+    }
+
+    private val homeActions = object : ControlActions {
+        override val menusHere = true
+        override fun settings(action: String, also: String?) = openSettings(action, also = also)
+        override fun plumeSettings() = openLauncherSettings()
+        override fun screensaver() = startScreensaver()
+        override fun hasSources() = this@MainActivity.hasSources()
+        override fun sources(anchor: View) = showSources(anchor)
+        override fun recents() = openAllApps(recent = true)
+        override fun timers(anchor: View) = isl.menu(anchor)
+        override fun power(anchor: View) = powerDialog(anchor)
+        override fun media() = isl.media
+        override fun plumeStatus() = this@MainActivity.plumeStatus()
     }
 
     /**
@@ -8054,6 +8024,10 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         val EASE = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f) // Material's emphasized decelerate
         @Volatile private var APPS: List<App>? = null
         @Volatile private var SOURCES: List<App>? = null
+        /** Plume's home screen while it is in front, for the Home service (the gear button toggles its control center). */
+        @Volatile var front: java.lang.ref.WeakReference<MainActivity>? = null
+        /** Whether the TV has inputs, as the home screen last found: the control center over apps shows Sources by it. */
+        fun hasSourcesKnown() = !SOURCES.isNullOrEmpty() || CVTE_SOURCE_PANEL != null
         private var CVTE_SOURCE_PANEL: Intent? = null
         /** Mono marks made by glyph(), by package; null = icon has no usable symbol. Main thread only. */
         val GLYPHS = HashMap<String, Bitmap?>()

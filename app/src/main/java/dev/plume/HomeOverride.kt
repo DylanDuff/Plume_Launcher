@@ -59,6 +59,7 @@ class HomeOverride : AccessibilityService() {
     /** Turned off, from Plume's switch or Android's Accessibility settings: the app mustn't turn it back on. */
     override fun onUnbind(intent: Intent?): Boolean {
         running = null
+        controlOverlay.close() // its keys came from this service
         handler.removeCallbacks(jump)
         pendingHome = null
         handler.removeCallbacks(finishCapture)
@@ -76,6 +77,7 @@ class HomeOverride : AccessibilityService() {
         if (packageManager.getApplicationInfo(packageName, 0).flags and ApplicationInfo.FLAG_SUSPENDED != 0) return false
         if (CueOverlay.key(e)) return true // Up while Cue's pill shows over an app opens it
         if (settingsKey(e)) return true
+        if (controlOverlay.key(e)) return true // the control center over an app takes its keys
         if (e.keyCode != KeyEvent.KEYCODE_HOME) { homePress.reset(); return remap(e) }
         // Decided on release, by how long it was held: this TV's remote doesn't reliably send key repeats.
         if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) {
@@ -104,7 +106,9 @@ class HomeOverride : AccessibilityService() {
         if (Remap.learn != null || Remap.pending != null) return false
         if (!getSharedPreferences("home", MODE_PRIVATE).getBoolean(Remap.SETTINGS_KEY, false)) return false
         if (Remap.lookup(Remap.all(this), e.keyCode, e.scanCode) != null) return false
-        if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) goHome(controls = true)
+        // Plume in front: its own control center, with glass; over an app: the overlay. Pressed again, it closes.
+        if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) MainActivity.front?.get()?.takeIf { !it.isDestroyed }?.controls?.toggle()
+            ?: controlOverlay.toggle()
         return true
     }
 
@@ -254,11 +258,17 @@ class HomeOverride : AccessibilityService() {
     }
 
     // Marked as Home so the setup check can tell it from Plume being opened from the apps list.
-    private fun goHome(recents: Boolean = false, controls: Boolean = false) {
+    /** The control center over apps (see ControlOverlay). */
+    internal val controlOverlay by lazy { ControlOverlay(this) }
+
+    /** Plume, with its control center pressing [item] there: an item over an app that needs Plume's own screen. */
+    fun openPlume(item: String) = goHome(item = item)
+
+    private fun goHome(recents: Boolean = false, item: String? = null) {
         watch.visiting = false
         if (packageManager.getApplicationInfo(packageName, 0).flags and ApplicationInfo.FLAG_SUSPENDED != 0) return
         val home = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            .putExtra(Remap.OPEN_RECENT_APPS, recents).putExtra(Remap.OPEN_CONTROL_CENTER, controls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(Remap.OPEN_RECENT_APPS, recents).apply { item?.let { putExtra(Remap.OPEN_CONTROL_ITEM, it) } }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!HomeAlarm.start(this, home)) super.startActivity(home)
     }
 
