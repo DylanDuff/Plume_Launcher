@@ -20,7 +20,7 @@ import android.widget.TextView
  * The control center over an app, opened by the remote's gear button (see HomeOverride.settingsKey). The Home service
  * draws it as an accessibility overlay, so it needs no "draw over apps" access, and it never takes focus: the app
  * behind keeps playing and the service hands the panel the remote's arrows, OK and Back (see [key]). Without glass
- * there is nothing to frost over an app, so the card is a tint in the theme's colours, as Cue's is.
+ * there is nothing to frost over an app, so the card is solid, in Google TV's panel colour.
  */
 internal class ControlOverlay(private val service: HomeOverride) : ControlHost, ControlActions {
     private val center = ControlCenter(this)
@@ -53,13 +53,13 @@ internal class ControlOverlay(private val service: HomeOverride) : ControlHost, 
     override fun dp(v: Int) = (v * service.resources.displayMetrics.density).toInt()
 
     /**
-     * The theme's tint, a little see-through so the app's colours show behind it. The TV has no window blur
-     * (mBlurEnabled=false), so the card can't frost what's behind it; a stronger see-through would let text clash.
+     * Solid, as Google TV's own panel is: its dark blue-grey (#131D23) in the dark theme, the light ground in the
+     * light one. The TV has no window blur (mBlurEnabled=false), so there is nothing to frost over an app.
      */
     override fun surface() = LinearLayout(service).apply {
         background = GradientDrawable().apply {
             cornerRadius = dp(14).toFloat()
-            setColor(if (dark) 0xD91B1C20.toInt() else 0xE0F5F5F7.toInt())
+            setColor(if (dark) 0xFF131D23.toInt() else 0xFFF5F5F7.toInt())
         }
     }
 

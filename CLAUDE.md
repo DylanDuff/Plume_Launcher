@@ -101,7 +101,7 @@ on slow TVs). Do not add libraries.
   as a non-focusable `TYPE_ACCESSIBILITY_OVERLAY` (no draw-over-apps grant); the service routes keys to it, so OK is
   clicked by `ControlCenter.key` (`routesKeys`). Items are shared (`controlItems` + `ControlActions`); ones that need
   Plume's screen open Plume with `OPEN_CONTROL_ITEM`, which shows its control center and `press`es that item. The TV
-  has no window blur (`mBlurEnabled=false`), so the overlay is a see-through tint, not frost.
+  has no window blur (`mBlurEnabled=false`, fixed in firmware), so the overlay is solid `#131D23`, Google TV's own.
 - **Stock home visit**: the Home service covers the stock home whenever it shows. Opening it on purpose
   (`openStockHome`) sets `HomeWatch.visiting`, which an app window, `goHome` or Plume's `onResume` ends.
 - **App row**: its last child is the All apps tile (tag `ALL_APPS_TILE`), not an app. Code that treats row
