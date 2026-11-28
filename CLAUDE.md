@@ -74,6 +74,12 @@ on slow TVs). Do not add libraries.
   screen must be included there, or it stays the default colour on photos.
 - **Focus**: `homeNav()` decides Up/Down/Left/Right on the home screen explicitly; Android's own focus search
   is not relied on. New focusable home views need a case there.
+- **GPU budget**: the wallpaper is a SurfaceView the display composes, so the window paints little more than the
+  tiles. Never paint a whole-screen picture in the window (the backdrop did: frame time 17 ms → 48 ms), and never
+  dim/fade a row with view alpha (an extra buffer per frame); use colour filters or image alpha. Measure row changes
+  with `adb shell dumpsys gfxinfo dev.plume reset` before and `dumpsys gfxinfo dev.plume` after.
+- **SurfaceView alpha** is not applied to the surface on this TV: fade a surface by drawing it translucent at the new
+  opacity (`PhotoWallpaperSurface(translucent = true).fade`).
 - **Overlays**: `homeFocusable(false)` blocks focus behind All apps / settings; new home containers must be
   covered by it.
 
