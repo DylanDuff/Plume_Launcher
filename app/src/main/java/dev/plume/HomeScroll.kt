@@ -40,6 +40,9 @@ class HomeScroll(context: Context, attrs: AttributeSet?) : ScrollView(context, a
     init {
         isVerticalScrollBarEnabled = false
         overScrollMode = OVER_SCROLL_NEVER
+        // ScrollView takes focus itself when none of its children can: with the home screen blocked behind an overlay
+        // (homeFocusable), focus would land on the whole page and every key after it would go nowhere.
+        isFocusable = false
     }
 
     private var rowsPad = -1 // the bottom padding [rows] has in the layout, the least it keeps
