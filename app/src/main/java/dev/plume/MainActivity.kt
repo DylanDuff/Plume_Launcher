@@ -5747,7 +5747,7 @@ class MainActivity : Activity() {
 
     private var recentAppsOpen = false
     private val systemHomePress = HomePress()
-    private var recentsBack: Pair<WeakReference<View>, String?>? = null
+    private var gridFrom: Pair<WeakReference<View>, String?>? = null
     private val recentWindows by lazy { findViewById<RecentWindowStrip>(R.id.recentWindows) }
     private val recentWindowRow by lazy { findViewById<LinearLayout>(R.id.recentWindowRow) }
 
@@ -5759,8 +5759,11 @@ class MainActivity : Activity() {
             activeMenu?.dismiss()
             setupDialog?.dismiss()
         }
-        // Back from Recent apps returns focus to where it was (a menu is its own window: then its icon).
-        if (recent && !recentAppsOpen) recentsBack = currentFocus?.let { WeakReference(it) to (it.tag as? String) }
+        // Back returns focus to where All apps or Recent apps was opened (a menu is its own window: then its icon).
+        // Switching between the two keeps the first place.
+        // A chooser (opened from settings) leaves focus to the settings page it returns to.
+        if (choose) gridFrom = null
+        else if (allApps.visibility != View.VISIBLE) gridFrom = currentFocus?.let { WeakReference(it) to (it.tag as? String) }
         val opening = recent && !recentAppsOpen
         recentAppsOpen = recent
         allAppsGrid.removeAllViews()
@@ -6115,8 +6118,8 @@ class MainActivity : Activity() {
     private fun closeAllApps() {
         choosing = null
         allApps.visibility = View.GONE
-        val back = recentsBack.takeIf { recentAppsOpen }
-        recentsBack = null
+        val back = gridFrom
+        gridFrom = null
         recentAppsOpen = false
         recentWindowRow.removeAllViews()
         home.visibility = View.VISIBLE
