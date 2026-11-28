@@ -49,14 +49,14 @@
     <tr><td>Open-Meteo (api.open-meteo.com, geocoding-api.open-meteo.com)</td><td>Get the weather, and find a city you type</td><td>Only if weather is on</td></tr>
     <tr><td>Bing (www.bing.com)</td><td>Provide the default daily wallpaper image. Requests include a market code from the TV's language and country (or en-US if no country is set).</td><td>By default, while the Bing wallpaper is in use; Plume checks while it is open and connected to the internet</td></tr>
     <tr><td>ESPN (site.api.espn.com and image hosts named by ESPN)</td><td>Get scores, team lists and team logos for games and teams you select in Cue. Score requests include league details and can omit dates; Plume sends no account or device ID.</td><td>When you open Cue's Games settings, and while Plume Home is open with selected games or teams and Cue and Sports are enabled</td></tr>
-    <tr><td>TMDB (api.themoviedb.org, image.tmdb.org)</td><td>Verify your API key and use it to find artwork by show title</td><td>When you add a key, and when Your shows needs artwork</td></tr>
+    <tr><td>Unsplash (api.unsplash.com, images.unsplash.com)</td><td>Verify your access key, list topics and photos, download the photo you set and report that download as Unsplash requires</td><td>Only if you add your own key, when you browse Unsplash and when a shuffled topic changes photo</td></tr>
     <tr><td>GitHub (github.com, api.github.com)</td><td>Check for updates, download updates and gallery images</td><td>Once a day for updates; gallery only if you choose it</td></tr>
   </table></div>
   <p>Each service has its own privacy policy. Plume does not control how they handle requests.</p>
 
   <h2>Sending from your phone</h2>
   <p>When you add a wallpaper by QR code, Plume runs a small web page on your TV for a short time. Your phone sends the photo straight to the TV over your home network. The photo does not go through the internet or any server.</p>
-  <p>The TMDB key form also runs on your TV. Use trusted Wi-Fi because the form sends the key over unencrypted HTTP. Plume saves the key on the TV when you select <strong>Done</strong> and excludes it from backups. Select <strong>Turn off TMDB and remove key</strong> to stop lookups.</p>
+  <p>The Unsplash key form also runs on your TV. Use trusted Wi-Fi because the form sends the key over unencrypted HTTP. Plume saves the key on the TV when you select <strong>Done</strong> and excludes it from backups. Select <strong>Remove key</strong> to stop requests.</p>
 
   <h2>Accessibility service</h2>
   <p>Plume includes an accessibility service. It opens Plume when you press Home and runs the remote key changes you set up in Plume. The service listens to remote key presses and to which app's window is in front. Plume uses the app name to build Recent apps; this list stays on the TV. It does not read screen content by default. If you turn on <strong>App window previews</strong>, Plume captures the current screen when you press Home or open Recent apps from another app. Those images stay on the TV; see the section above. Plume does not send key presses or app-window information. You can turn the service off at any time in Plume's settings or in Android's Accessibility settings.</p>

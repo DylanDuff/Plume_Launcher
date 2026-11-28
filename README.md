@@ -47,7 +47,7 @@ Plume replaces the cluttered stock home screen with the two things you actually 
     <img src="docs/readme/focus.webp" alt="The selected tile rises and its edge catches the light" width="80%">
   </p>
 - **Live wallpapers and Aerial Views, built in.** 250+ Apple, Amazon and NASA scenes as your wallpaper or screensaver, or your own MP4. Each scene downloads once, only when you pick it.
-- **Wallpapers your way.** New installs use Bing's photo of the day. You can also use the optional 4K pack, pictures of your shows, a photo folder or USB drive, or photos sent from your phone by QR code. The **Wallpaper** theme picks light or dark from the picture.
+- **Wallpapers your way.** New installs use Bing's photo of the day. Bring your own Unsplash access key to browse Unsplash topics, or use a photo folder or USB drive, or photos sent from your phone by QR code. The **Wallpaper** theme picks light or dark from the picture.
 - **Continue Watching** from Android TV's Watch Next list and from apps with their own channel, such as Stremio and Nuvio.
 - **Clean apps row.** Monochrome logos, colour logos or banners in three sizes. Rearrange, hide, or sort by most used.
 - **Home button on Google TV**, even where the stock launcher can't be replaced. Holding Home still opens the Google TV dashboard.
@@ -231,7 +231,8 @@ Fire TV does not send Home presses to the service. Smooth volume can also turn H
   ```
 
 - **Aerial Views screensaver:** **Plume settings → Screensaver → Screensaver → Aerial Views**. It uses the scenes you downloaded for the wallpaper, so nothing downloads twice. Press ◀ or ▶ to skip.
-- **Your shows:** Choose **Wallpaper → Your shows**. Plume skips images below 1920 × 1080 after cropping and uses native 4K when the image and TV support it. For TMDB backdrops, open **Wallpaper → TMDB artwork** and add a [TMDB API key (v3)](https://www.themoviedb.org/settings/api). Plume tries TMDB first, then uses the app's picture if no usable backdrop is available. Select **Send key from phone** to paste the key on your phone. Use trusted Wi-Fi, then select **Done** on the TV.
+- **Unsplash:** **Wallpaper → Unsplash**. Plume ships no Unsplash key: create a free app at [Unsplash Developers](https://unsplash.com/oauth/applications) and enter its **Access Key** on the TV, or select **Send key from phone** (use trusted Wi-Fi, then select **Done** on the TV). Open a topic and pick **Shuffle this topic** to get a new photo on the photo interval, or pick one photo to keep it. The photographer is credited under the weather. A demo-mode key allows 50 requests an hour, so pages are fetched once per session.
+- **Photo of the day:** Bing's daily picture, the default, needs no key.
 - **Gallery screensaver:** public-domain landscape paintings (4.7 MB), downloaded only while you use it.
 
 Plume shows every wallpaper as it is, with no dark fades on top.
@@ -292,11 +293,10 @@ Plume has no analytics, no ads and no account. It only connects to the internet 
 - load poster images for your Continue Watching items
 - check this repository's GitHub releases for a new version, once a day, and download it when you choose to update
 - download the Gallery paintings from this repository, **only if you choose that screensaver**
-- check this repository for wallpapers **when you open Built-in**. Plume updates photos you already downloaded. New photos download only when you select them.
 - get the Bing picture of the day (about 300 KB) while it is your wallpaper. New installs use this option by default. Plume sends a request to [bing.com](https://www.bing.com) while Home is open. It retries once a minute until it has the first picture, then once an hour until it has the new picture for that day. Bing sees the TV's IP address and its language and country. Plume keeps one picture and deletes it when you choose another wallpaper.
 - fetch game scores and team logos from ESPN when you browse Cue games, pin a game, or follow a team. Plume polls your picks only while Cue is on and Home is open.
 - fetch precipitation from Open-Meteo when you enable Cue rain alerts. Plume uses your saved weather coordinates and stops requesting forecasts when Cue is off.
-- find artwork through [TMDB](https://www.themoviedb.org) **only if you add an API key and use Your shows**. TMDB receives the key to authenticate requests and the show title when Plume needs a backdrop. Plume stores the key on the TV and excludes it from backups. The QR form sends it over unencrypted HTTP on your local network. Select **Turn off TMDB and remove key** to stop lookups.
+- browse and download photos from [Unsplash](https://unsplash.com) **only if you add your own access key**. Unsplash receives the key with each request, the topics and photos you open, and a download report for each photo you set. Plume stores the key on the TV and excludes it from backups. The QR form sends it over unencrypted HTTP on your local network. Select **Remove key** to stop requests.
 - download one NASA Earth video from [svs.gsfc.nasa.gov](https://svs.gsfc.nasa.gov/4019), **only when you select that scene**. NASA sees the TV's IP address.
 - download an Apple Aerial video from [sylvan.apple.com](https://sylvan.apple.com) or an Amazon Fire TV video from [Amazon's Fire TV CDN](https://aebcs-cdn-prod-na.services.firetv.amazon.dev), **only when you select that scene**. The source sees the TV's IP address.
 - fetch the weather, **only if you turn it on**. It looks up your approximate location from your IP address via [ipwho.is](https://ipwho.is), then gets the forecast from [Open-Meteo](https://open-meteo.com). The Auto theme uses the same location for sunrise and sunset, with no extra request. Clearing Plume's data removes it.
@@ -346,7 +346,7 @@ Bug reports, design ideas, translations and pull requests are welcome. Plume sta
   - Ivan Shishkin: *Rye*
   - Jasper Francis Cropsey: *Autumn on the Hudson River*
   - Martin Johnson Heade: *Thunder Storm on Narragansett Bay*
-- **Wallpaper pack:** ten 3840 × 2160 WebP images in [`wallpapers/`](wallpapers), available as an optional 14.9 MB download: Alpine Dawn, Forest Mist, Coastal Dusk, Autumn Canopy, Arctic Aurora, Sand Dunes, Aerial River, Ocean Reef, Cherry Blossom, and Moonlit Ridge.
+- **Unsplash photos:** by their photographers, under the [Unsplash License](https://unsplash.com/license), credited on screen while in use.
 - **Aerial Views:** the Apple Aerial scene list comes from the [Aerial Views](https://github.com/theothernt/AerialViews) project (GPL-3.0). Plume's Aerial Views screensaver is not part of that app. NASA scenes: NASA Goddard Space Flight Center Scientific Visualization Studio and Earth Observatory.
 - **App logos:** [Simple Icons](https://simpleicons.org) (CC0). All trademarks belong to their respective owners.
 - **HDMI input and settings icons:** [Material Symbols](https://fonts.google.com/icons) by Google (Apache 2.0)

@@ -65,6 +65,17 @@ on slow TVs). Do not add libraries.
   traced from the adaptive icon (`glyph`; wider than `WORDMARK_RATIO` is treated as a wordmark) → the icon.
 - A bundled PNG mark (`drawable-nodpi/logo_*.png`) must be white on transparency, cropped to the mark.
 
+## Wallpaper sources
+
+- Choices are prefixed strings in `wp_light`/`wp_dark` (always equal): `bing`, `plain:`, `file:`, `folder:`,
+  `photo:`, `video:`, `unsplash:<topic id>:<title>` (shuffles on `wp_every`), `unsplash-photo:<id>` (pinned).
+- Bing and Unsplash keep one JPEG each in `filesDir`, deleted when another wallpaper is chosen (`setWallpaper`).
+- Unsplash: the user's own key (`noBackupFilesDir/unsplash-key`), entered on the TV or via `KeyTransfer`. Keep to the
+  API guidelines: use the returned image URLs, hit `download_location` for each photo set, credit the photographer
+  (`updateCredit`, the `featured` line). Demo keys get 50 requests/hour, so topic pages are cached for the session
+  and a failed shuffle waits for the next interval.
+- The 4K pack, Your shows and TMDB were removed; `retiredWallpaper` maps their saved choices back to Bing.
+
 ## Invariants that are easy to break
 
 - **Glass**: `GlassLayer` paints blurred wallpaper under registered tiles, positioned from window coordinates
