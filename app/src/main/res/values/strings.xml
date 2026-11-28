@@ -143,10 +143,6 @@
     <string name="open">Open</string>
     <!-- The control center (top right). Network status words appear under the network tile's name. -->
     <string name="control_center">Control center</string>
-    <string name="cc_move">Move</string>
-    <string name="cc_hide">Hide</string>
-    <string name="cc_hidden">Hidden · OK adds one back</string>
-    <string name="cc_hint_move">◀ ▶ ▲ ▼  move   ·   OK  place   ·   Back  undo</string>
     <string name="cc_with_signal">%1$d with signal</string>
     <string name="cc_whats_new">What\'s new</string>
     <string name="cc_playing">Playing</string>
@@ -182,6 +178,11 @@
     <string name="gallery_paintings">Gallery paintings</string>
     <string name="downloading">Downloading…</string>
     <string name="unsplash">Unsplash</string>
+    <string name="cc_all_settings">All settings</string>
+    <string name="cc_display">Display</string>
+    <string name="cc_sound">Sound</string>
+    <string name="cc_bluetooth">Bluetooth</string>
+    <string name="cc_accessibility">Accessibility</string>
     <string name="unsplash_help">Plume doesn\'t include an Unsplash key. Create a free app at unsplash.com/developers and enter its Access Key.</string>
     <string name="unsplash_key">Unsplash access key</string>
     <string name="unsplash_access_key">Access key</string>

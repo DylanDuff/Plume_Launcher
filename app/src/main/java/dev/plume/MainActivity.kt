@@ -4473,12 +4473,15 @@ class MainActivity : Activity() {
         controls.refresh()
     }
 
-    internal fun openSettings(action: String, data: Uri? = null) {
-        try {
-            startActivity(Intent(action, data))
-        } catch (e: Exception) {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
+    /** Android's settings page for [action]; else the page for [also] when given; else Settings' first page. */
+    internal fun openSettings(action: String, data: Uri? = null, also: String? = null) {
+        for (a in listOfNotNull(action, also)) {
+            try {
+                return startActivity(Intent(a, data.takeIf { a == action }))
+            } catch (_: Exception) {
+            }
         }
+        startActivity(Intent(Settings.ACTION_SETTINGS))
     }
 
     // ---------- apps row ----------
@@ -5126,7 +5129,7 @@ class MainActivity : Activity() {
         }
         val confirm = e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER ||
             e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
-        if (controls.open && controls.key(e, confirm)) return true
+        if (controls.open && controls.key(e)) return true
         if (movingRow != null && rowMoveKey(e, confirm)) return true
         if (confirm) {
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) holdFired = false
@@ -5246,7 +5249,7 @@ class MainActivity : Activity() {
                 closeAllApps()
                 appRow.getChildAt(0)?.requestFocus() // show the app just pinned
             }
-            controls.owns(v) -> controls.hold(v)
+            controls.owns(v) -> Unit // its places are fixed
             v.parent === appRow && tag != ALL_APPS_TILE -> appMenu(v)
             v.getTag(R.id.watchRow) is Prog -> watchMenu(v, v.getTag(R.id.watchRow) as Prog)
             v === isl.cue -> isl.hold()
@@ -5434,18 +5437,31 @@ class MainActivity : Activity() {
 
     private fun hasSources() = sources.isNotEmpty() || cvteSourcePanel != null
 
-    /** The control center's tiles, in their default order. Sources only on a TV with an input; music only while some plays. */
+    /**
+     * The control center's items; ControlCenter puts each in Google TV's place for it. Sources only on a TV with an
+     * input; music only while some plays.
+     */
     internal fun controlTiles(): List<ControlTile> = listOfNotNull(
-        nowPlayingTile(),
-        ControlTile("wifi", { netIcon() }, { netTitle() }, { netStatus() }) { openSettings(Settings.ACTION_WIFI_SETTINGS) },
+        ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.cc_all_settings) }) { openSettings(Settings.ACTION_SETTINGS) },
+        ControlTile("plume", { R.drawable.ms_home_app_logo }, { getString(R.string.plume_settings) }, { plumeStatus() }) { openLauncherSettings() },
+        ControlTile("screensaver", { R.drawable.ms_bedtime }, { getString(R.string.screensaver) }) { startScreensaver() },
         if (!hasSources()) null
         else ControlTile("sources", { R.drawable.ic_sources }, { getString(R.string.sources) }, { sourcesStatus() }, leaves = false) { showSources(it) },
-        ControlTile("recents", { R.drawable.ic_history }, { getString(R.string.recent_apps) }, button = true) { openAllApps(recent = true) },
+        ControlTile("display", { R.drawable.ic_display }, { getString(R.string.cc_display) }) { openSettings(Settings.ACTION_DISPLAY_SETTINGS) },
+        // The TV's own sound menu, over the screen as Google TV's panel opens it; Android's sound page where there is none.
+        ControlTile("sound", { R.drawable.ms_volume_up }, { getString(R.string.cc_sound) }) { openSettings(TV_SOUND, also = Settings.ACTION_SOUND_SETTINGS) },
+        ControlTile("wifi", { netIcon() }, { netTitle() }, { netStatus().takeIf { netCaps == null || it != getString(R.string.net_connected) } }) {
+            openSettings(Settings.ACTION_WIFI_SETTINGS)
+        },
+        ControlTile("recents", { R.drawable.ic_history }, { getString(R.string.recent_apps) }) { openAllApps(recent = true) },
+        // Android TV has no Bluetooth page of its own: its paired devices live under Remotes & accessories.
+        ControlTile("bluetooth", { R.drawable.ic_bluetooth }, { getString(R.string.cc_bluetooth) }) {
+            openSettings(Settings.ACTION_BLUETOOTH_SETTINGS, also = TV_ACCESSORIES)
+        },
+        ControlTile("accessibility", { R.drawable.ic_accessibility }, { getString(R.string.cc_accessibility) }) { openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
+        nowPlayingTile(),
         ControlTile("timer", { R.drawable.ms_timer }, { getString(R.string.isl_timers) }, { timerStatus() }, leaves = false) { isl.menu(it) },
-        ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.settings) }, button = true) { openSettings(Settings.ACTION_SETTINGS) },
-        ControlTile("plume", { R.drawable.ms_home_app_logo }, { getString(R.string.plume_settings) }, { plumeStatus() }, button = true) { openLauncherSettings() },
-        ControlTile("screensaver", { R.drawable.ms_bedtime }, { getString(R.string.screensaver) }, button = true) { startScreensaver() },
-        ControlTile("power", { R.drawable.ic_power }, { getString(R.string.act_power) }, leaves = false, button = true) { powerDialog(it) },
+        ControlTile("power", { R.drawable.ic_power }, { getString(R.string.act_power) }, leaves = false) { powerDialog(it) },
     )
 
     private fun ethernet() = netCaps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
@@ -5490,15 +5506,10 @@ class MainActivity : Activity() {
                 val pkg = isl.media?.packageName
                 listOfNotNull(pkg?.let { appName(apps.associate { a -> a.pkg to a.label }, it) }, getString(if (playing()) R.string.cc_playing else R.string.cc_paused))
                     .joinToString(" · ")
-            }, leaves = false, wide = true) {
+            }, leaves = false) {
             val controls = isl.media?.transportControls
             if (playing()) controls?.pause() else controls?.play()
         }
-    }
-
-    /** Hold OK on a view that handles its own long click (a control center tile): the same hold as the home screen's. */
-    internal fun holdFromView(v: View) {
-        if (!holdFired) fireHold(v)
     }
 
     /**
@@ -7967,6 +7978,8 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         const val STAGGER_MS = 30L // each card starts this long after the one before it
         const val SLIDE = 24 // dp the content moves
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
+        const val TV_SOUND = "com.android.tv.action.VIEW_SOUND_SETTINGS"
+        const val TV_ACCESSORIES = "com.android.tv.settings.ACCESSORIES_CONNECTED_DEVICES" // Remotes & accessories
         const val ALL_APPS_TILE = "plume:all-apps" // the app row's last tile; its tag, never a package
         const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
         const val STACK_GAP = 14

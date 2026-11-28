@@ -29,7 +29,7 @@ internal object SettingsTransfer {
     // Backups record the source TV's apps and defaults so row_hidden keeps its meaning on another TV.
     private val switches = setOf("glass", "colour_icons", "app_anim", "row_drop", "cw_colour", "geo_manual", "extras_moved", "all_apps_mobile", "inputs_live")
     private val clockFormats = ClockFormat.entries.associateBy { it.key }
-    private val keys = choices.keys + switches + clockFormats.keys + setOf("order", "row_hidden", "row_extras", "row_apps", "cw_off", "row_name", ControlCenter.PREF, "rows_order", "yt_opener",
+    private val keys = choices.keys + switches + clockFormats.keys + setOf("order", "row_hidden", "row_extras", "row_apps", "cw_off", "row_name", "rows_order", "yt_opener",
         "wp_every", "geo_city", "geo_lat", "geo_lon", "icon_pack")
     private val pkg = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")
 
@@ -79,7 +79,6 @@ internal object SettingsTransfer {
                 else -> {
                     require(value is String && value.length <= 16_384 && '\u0000' !in value) { "Invalid $key" }
                     if (key == "order") require(value.isEmpty() || value.split(',').let { it.size <= 512 && it.all(pkg::matches) }) { "Invalid order" }
-                    if (key == ControlCenter.PREF) require(value.split(',').all { it in ControlCenter.KEYS }) { "Invalid control center" }
                     value
                 }
             }

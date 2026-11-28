@@ -94,7 +94,7 @@ class ActivityTest : Instrumentation() {
                     targetContext.getSharedPreferences("home", Context.MODE_PRIVATE).edit()
                         .putString("theme", "light").putBoolean("setup_shown", true)
                         .putString("seen_notes", targetContext.packageManager.getPackageInfo(targetContext.packageName, 0).versionName)
-                        .remove(ControlCenter.PREF).remove("return_dream").commit()
+                        .remove("return_dream").commit()
                     val monitor = addMonitor(MainActivity::class.java.name, null, false)
                     try {
                         android.util.Log.i("HomeSequenceCheck", "STARTUP REQUEST")

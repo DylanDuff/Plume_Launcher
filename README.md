@@ -180,8 +180,7 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 | Move a shows row (Per channel) | Hold **OK** on one of its cards, then **Move row**; ▲ ▼ move it, **OK** places it |
 | Show each source of the shows row on its own | **Plume settings → Shows row → Rows** (see [Rows of the shows row](#rows-of-the-shows-row)) |
 | Change the clock | **Plume settings → Clock & weather → Clock style** or **Clock size** |
-| Open the control center (network, Sources, apps, settings, timers, power) | Select the icon at the top right |
-| Move or hide a control center tile | Hold **OK** on the tile, then **Move** or **Hide**; hidden tiles wait at the bottom, where **OK** adds one back |
+| Open the control center (settings, screensaver, Sources, display, sound, network, Recent apps, Bluetooth, accessibility, now playing, timers, power) | Select the icon at the top right. It is laid out like Google TV's own panel. |
 | Remap a remote key | **Plume settings → Home & remote → Remote keys → Add a key**, then press it |
 | See what changed | **Plume settings → Updates** |
 | Open the Google TV dashboard | Hold **Home** |
