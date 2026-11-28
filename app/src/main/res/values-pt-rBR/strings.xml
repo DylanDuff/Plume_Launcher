@@ -99,7 +99,6 @@
     </plurals>
     <string name="none_hidden">Nenhum oculto</string>
     <string name="row_name">Nome da fileira</string>
-    <string name="watch_next">Watch Next do Android TV</string>
     <string name="bottom_row">Fileira de programas</string>
     <string name="automatic">Automático</string>
     <string name="all_on">Todos ligados</string>
@@ -304,11 +303,6 @@
         <item quantity="other">%d teclas</item>
     </plurals>
     <string name="fire_os_no_input">O Fire TV não deixou o Plume mudar para esta entrada. Segure o Início e escolha Entradas.</string>
-    <string name="shows_wallpaper">Seus programas</string>
-    <string name="wp_sources">Programas de</string>
-    <string name="wp_usable">%1$d/%2$d</string>
-    <string name="featured_now">Em destaque: %1$s</string>
-    <string name="help_wp_sources">Os apps cujos programas podem virar papel de parede. O Plume usa apenas imagens largas.</string>
     <string name="section_style">Estilo</string>
     <string name="group_home_screen">Tela inicial</string>
     <string name="group_tv">TV</string>
@@ -318,7 +312,6 @@
     <string name="help_wallpaper">Pressione OK para escolher um papel de parede.</string>
     <string name="help_wp_tile">Pressione OK para experimentar. Pressione qualquer botão para voltar.</string>
     <string name="my_uploads">Meus envios</string>
-    <string name="built_in">Integrados</string>
     <string name="manage_videos">Gerenciar vídeos</string>
     <string name="wp_preview_hint">Pressione qualquer botão para voltar às configurações</string>
     <string name="smooth_volume_cost">O Início abre mais devagar</string>
@@ -334,13 +327,8 @@
     <string name="help_folder">Uma apresentação das fotos de uma pasta nesta TV ou em um pen drive.</string>
     <string name="help_my_uploads">As fotos e vídeos que você enviou do celular.</string>
     <string name="help_surprise">Reproduz uma cena escolhida ao acaso.</string>
-    <string name="help_built_in">As imagens que vêm com o Plume, e uma cor lisa.</string>
     <string name="theme_wallpaper">Papel de parede</string>
     <string name="help_theme_wallpaper">Papel de parede escolhe claro ou escuro a partir da sua imagem, e o vidro assume as cores dela.</string>
-    <string name="get_wallpaper_pack">Mais fotos (%1$s)</string>
-    <string name="downloading_wallpapers">Baixando papéis de parede (%1$s)…</string>
-    <string name="wallpapers_failed">Não foi possível baixar os papéis de parede. Verifique a conexão e tente de novo.</string>
-    <string name="help_wallpaper_pack">Abra Integrados para verificar novos papéis de parede e atualizar as fotos baixadas. Pressione OK em uma nova foto para baixá-la.</string>
     <string name="clock_style">Estilo do relógio</string>
     <string name="clock_light">Leve</string>
     <string name="clock_bold">Negrito</string>

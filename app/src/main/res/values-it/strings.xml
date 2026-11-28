@@ -83,7 +83,6 @@
     </plurals>
     <string name="none_hidden">Nessuno nascosto</string>
     <string name="row_name">Nome riga</string>
-    <string name="watch_next">Watch Next di Android TV</string>
     <string name="bottom_row">Riga contenuti</string>
     <string name="automatic">Automatico</string>
     <string name="all_on">Tutte attive</string>
@@ -287,11 +286,6 @@
         <item quantity="other">%d tasti</item>
     </plurals>
     <string name="fire_os_no_input">Fire TV non ha permesso a Plume di passare a questo ingresso. Tieni premuto Home e scegli Ingressi.</string>
-    <string name="shows_wallpaper">Contenuti dalle tue app</string>
-    <string name="wp_sources">Sfondo da</string>
-    <string name="wp_usable">%1$d/%2$d</string>
-    <string name="featured_now">In evidenza: %1$s</string>
-    <string name="help_wp_sources">Le sorgenti le cui immagini diventano lo sfondo: Watch Next di Android TV, o un canale di un\'app. Plume usa solo immagini larghe. Salta locandine, quadrati e immagini che non riesce a ottenere. Lo sfondo cambia con la stessa frequenza di una cartella di foto.</string>
     <string name="theme_wallpaper">Sfondo</string>
     <string name="help_theme_wallpaper">Sfondo sceglie chiaro o scuro in base alla tua immagine, e il vetro ne prende i colori.</string>
     <string name="clock_style">Stile orologio</string>

@@ -117,7 +117,6 @@
     </plurals>
     <string name="none_hidden">None hidden</string>
     <string name="row_name">Row name</string>
-    <string name="watch_next">Android TV Watch Next</string>
     <string name="watch_next_tab">Watch Next</string>
     <string name="bottom_row">Shows row</string>
     <string name="automatic">Automatic</string>
@@ -394,22 +393,6 @@
         <item quantity="other">%d keys</item>
     </plurals>
     <string name="fire_os_no_input">Fire TV didn\'t let Plume switch to this input. Hold Home and pick Inputs.</string>
-    <string name="shows_wallpaper">Your shows</string>
-    <string name="tmdb_artwork">TMDB artwork</string>
-    <string name="tmdb_name">TMDB</string>
-    <string name="tmdb_help">Enter a TMDB API key to find sharp wallpapers. When needed, Plume sends show titles to TMDB.</string>
-    <string name="tmdb_key">TMDB API key (v3)</string>
-    <string name="tmdb_from_phone">Send key from phone</string>
-    <string name="tmdb_scan">Use trusted Wi-Fi. Scan the code, paste your key on your phone, then select Done on the TV.</string>
-    <string name="tmdb_phone_unavailable">Phone setup is unavailable. Enter the key on your TV.</string>
-    <string name="tmdb_key_invalid">Enter a valid TMDB API key (v3).</string>
-    <string name="tmdb_key_error">Could not verify or save the key. Try again.</string>
-    <string name="tmdb_turn_off">Turn off TMDB and remove key</string>
-    <string name="tmdb_credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
-    <string name="wp_sources">Shows from</string>
-    <string name="wp_usable">%1$d/%2$d</string>
-    <string name="featured_now">Featured: %1$s</string>
-    <string name="help_wp_sources">The apps whose shows can become the wallpaper. Plume uses wide pictures only.</string>
     <string name="section_style">Style</string>
     <string name="group_home_screen">Home screen</string>
     <string name="group_tv">TV</string>
@@ -420,7 +403,6 @@
     <string name="help_wallpaper">Press OK to choose a wallpaper.</string>
     <string name="help_wp_tile">Press OK to try it. Press any button to come back.</string>
     <string name="my_uploads">My uploads</string>
-    <string name="built_in">Built-in</string>
     <string name="manage_videos">Manage videos</string>
     <string name="wp_preview_hint">Press any button to go back to settings</string>
     <string name="smooth_volume_cost">Home opens slower</string>
@@ -436,11 +418,6 @@
     <string name="help_folder">A slideshow of the photos in a folder on this TV or a USB drive.</string>
     <string name="help_my_uploads">The photos and videos you sent from your phone.</string>
     <string name="help_surprise">Plays a scene picked at random.</string>
-    <string name="help_built_in">The pictures that come with Plume, and a plain colour.</string>
-    <string name="get_wallpaper_pack">More photos (%1$s)</string>
-    <string name="downloading_wallpapers">Downloading wallpapers (%1$s)…</string>
-    <string name="wallpapers_failed">Couldn\'t download the wallpapers. Check the connection and try again.</string>
-    <string name="help_wallpaper_pack">Open Built-in to check for new wallpapers and update downloaded photos. Press OK on a new photo to download it.</string>
     <string name="theme_wallpaper">Wallpaper</string>
     <string name="help_theme_wallpaper">Wallpaper picks light or dark from your picture, and the glass takes its colours.</string>
     <string name="clock_style">Clock style</string>
@@ -468,8 +445,6 @@
     <string name="media_next">Next</string>
     <string name="wall_in_use">In use</string>
     <string name="wall_my_photos">My Photos</string>
-    <string name="wall_collection">Plume Collection</string>
-    <string name="wall_automatic">Automatic</string>
     <string name="wall_edit_photos">Edit photos</string>
     <string name="wall_shuffle_now">Shuffle now</string>
     <string name="wall_preview">Preview</string>
