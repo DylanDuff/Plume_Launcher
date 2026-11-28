@@ -5443,7 +5443,7 @@ class MainActivity : Activity() {
      */
     internal fun controlTiles(): List<ControlTile> = listOfNotNull(
         ControlTile("system", { R.drawable.ic_settings }, { getString(R.string.cc_all_settings) }) { openSettings(Settings.ACTION_SETTINGS) },
-        ControlTile("plume", { R.drawable.ms_home_app_logo }, { getString(R.string.plume_settings) }, { plumeStatus() }) { openLauncherSettings() },
+        ControlTile("plume", { R.drawable.ic_plume }, { getString(R.string.plume_settings) }, { plumeStatus() }) { openLauncherSettings() },
         ControlTile("screensaver", { R.drawable.ms_bedtime }, { getString(R.string.screensaver) }) { startScreensaver() },
         if (!hasSources()) null
         else ControlTile("sources", { R.drawable.ic_sources }, { getString(R.string.sources) }, leaves = false) { showSources(it) },
