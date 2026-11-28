@@ -7757,10 +7757,12 @@ class MainActivity : Activity() {
         }
         val frame = FrameLayout(this)
         // The poster fills the card, so frost under it would never show and would only cost work on every frame.
-        style(frame, dp(12), card = true, frost = false, ring = true) { focused ->
+        style(frame, dp(12), card = true, lift = 1.06f, frost = false, ring = true) { focused ->
             title.isSelected = focused
             title.ellipsize = if (focused) TextUtils.TruncateAt.MARQUEE else TextUtils.TruncateAt.END
-            if (focused) (listOf(shows) + stackRows).firstOrNull { it.row === col.parent }?.let { r ->
+            (listOf(shows) + stackRows).firstOrNull { it.row === col.parent }?.let { r ->
+                r.label(col)
+                if (!focused) return@let
                 r.last = frame
                 r.fill(r.row.indexOfChild(col) + CARDS_AHEAD)
             }
@@ -7977,7 +7979,7 @@ class MainActivity : Activity() {
      * tvOS-style focus, no outline: the focused card lifts (scale + shadow). Light mode adds a soft
      * top sheen; dark mode brightens the glass gradient instead (a white sheen would haze it grey).
      * Only transform/alpha/colour change, so it stays on the GPU and costs no re-layout.
-     * [ring]: focus shows Google TV's outline instead of the lift (show cards).
+     * [ring]: Google TV's focus for show cards: a soft outline and a slight growth, no rise or shadow.
      */
     internal fun style(v: View, radius: Int, card: Boolean, lift: Float = 1.08f, frost: Boolean = true, rise: Boolean = true, sheen: Boolean = true,
                        ring: Boolean = false, onFocus: ((Boolean) -> Unit)? = null) {
@@ -8007,29 +8009,27 @@ class MainActivity : Activity() {
             else if (card) v.background = if (focused) lit else rest
             if (frosted) glass.kick(260) // the lift moves the tile: its blur follows
             // The selected tile rises out of the row's line. Its growth stops short of the gap, so at the
-            // largest size it still doesn't cover its neighbours.
-            // With a ring the outline marks focus instead, and the tile stays in its place.
-            if (ringLayer == null) {
-                val grow = if (focused && v.width > 0) minOf(lift, 1 + dp(GRID_GAP) * 1.2f / v.width) else 1f
-                v.animate()
-                    .scaleX(grow).scaleY(grow)
-                    .translationY(if (focused && rise) -maxOf(v.height * 0.06f, dp(4).toFloat()) else 0f)
-                    .translationZ(if (focused) dp(14).toFloat() else 0f)
-                    .setDuration(160).setInterpolator(DECELERATE).start()
-            }
+            // largest size it still doesn't cover its neighbours. With a ring (Google TV's look) it only grows: the
+            // ring marks it, with no rise and no shadow.
+            val grow = if (focused && v.width > 0) minOf(lift, 1 + dp(GRID_GAP) * 1.2f / v.width) else 1f
+            v.animate()
+                .scaleX(grow).scaleY(grow)
+                .translationY(if (focused && rise && ringLayer == null) -maxOf(v.height * 0.06f, dp(4).toFloat()) else 0f)
+                .translationZ(if (focused && ringLayer == null) dp(14).toFloat() else 0f)
+                .setDuration(160).setInterpolator(DECELERATE).start()
             onFocus?.invoke(focused)
         }
     }
 
     /**
-     * Google TV's focus outline, drawn just inside the tile's edge (the tile clips to its outline): a white ring, with a
-     * faint dark line inside it so it still reads where the picture's own edge is white.
+     * Google TV's focus outline, drawn just inside the tile's edge (the tile clips to its outline): thin and soft, in a
+     * pale tint of the wallpaper's own colour (glass_hue) rather than plain white, so it belongs to the picture.
      */
-    private fun focusRing(radius: Int): Drawable {
-        val width = dp(3)
-        val white = GradientDrawable().apply { cornerRadius = radius.toFloat(); setStroke(width, Color.WHITE) }
-        val edge = GradientDrawable().apply { cornerRadius = (radius - width).coerceAtLeast(0).toFloat(); setStroke(1, 0x66000000) }
-        return LayerDrawable(arrayOf(white, edge)).apply { setLayerInset(1, width, width, width, width) }
+    private fun focusRing(radius: Int): Drawable = GradientDrawable().apply {
+        cornerRadius = radius.toFloat()
+        val hue = prefs.getInt("glass_hue", GLASS_GREY)
+        fun pale(c: Int) = c + (255 - c) * 7 / 10 // most of the way to white: the hue only tints it
+        setStroke(dp(2), Color.argb(235, pale(Color.red(hue)), pale(Color.green(hue)), pale(Color.blue(hue))))
     }
 
     /**
