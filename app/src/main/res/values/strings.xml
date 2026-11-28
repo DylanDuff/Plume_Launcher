@@ -270,6 +270,7 @@
     <string name="help_finish_setup">Home still opens the TV\'s own home screen. Set it to open Plume.</string>
     <string name="help_location">For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address.</string>
     <string name="help_rearrange">Move the apps in the row. You can also hold OK on an app.</string>
+    <string name="choose_apps_hint">OK adds an app to the row or takes it out. The others stay in All apps.</string>
     <string name="help_choose_apps">Choose the apps in the row. The others stay in All apps.</string>
     <string name="help_order">Manual keeps your order. Most used puts the apps you open most at the start.</string>
     <string name="help_icon_style">Press Left or Right to try each style. The row changes while you press.</string>
