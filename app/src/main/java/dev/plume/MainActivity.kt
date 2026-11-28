@@ -800,17 +800,58 @@ class MainActivity : Activity() {
      * unless the user turned it off.
      */
     private fun ensureHomeService() {
-        if (homeServiceOn()) return prefs.edit().remove("home_off").apply() // what Android says wins
+        if (homeServiceOn()) {
+            prefs.edit().remove("home_off").apply() // what Android says wins
+            // On in Settings, yet not started: a moment for it to connect, then see that it did (kickHome).
+            if (HomeOverride.running == null) { ui.removeCallbacks(kickHome); ui.postDelayed(kickHome, 1500) }
+            return
+        }
         HomeAlarm.release(this) // the service died without telling us: its alarm setting must not stay
         if (prefs.getBoolean("home_off", false) || checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED) return
-        val me = ComponentName(this, HomeOverride::class.java).flattenToString()
-        val on = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-        Settings.Secure.putString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, if (on.isEmpty()) me else "$on:$me")
+        // Listed but off happens too (accessibility's own switch off after force-stops and updates): then only the
+        // switch goes back on, and we aren't listed twice.
+        if (!homeServiceListed()) {
+            val me = ComponentName(this, HomeOverride::class.java).flattenToString()
+            val on = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            Settings.Secure.putString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, if (on.isEmpty()) me else "$on:$me")
+        }
         Settings.Secure.putInt(contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+        ui.removeCallbacks(kickHome)
+        ui.postDelayed(kickHome, 1500)
     }
 
+    /**
+     * The Home service is on in Settings but Android never started it (seen on the test TV after force-stops and
+     * updates: listed, switch on, nothing bound). Listing it afresh, out and back in, makes Android look again; writing
+     * the same list again it ignores, and so it does two writes made together. Needs the adb permission, and leaves a
+     * running service alone.
+     */
+    private val kickHome = Runnable {
+        if (isDestroyed || HomeOverride.running != null || prefs.getBoolean("home_off", false) || !homeServiceListed() ||
+            checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED) return@Runnable
+        val me = ComponentName(this, HomeOverride::class.java)
+        val on = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        val others = on.split(':').filter { it.isNotEmpty() && ComponentName.unflattenFromString(it) != me }.joinToString(":")
+        Settings.Secure.putString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, others)
+        // Back in after a pause: two writes in the same instant reach Android as one, the list it already had.
+        ui.postDelayed({
+            if (isDestroyed) return@postDelayed
+            val now = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            if (now.split(':').any { ComponentName.unflattenFromString(it) == me }) return@postDelayed
+            Settings.Secure.putString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                if (now.isEmpty()) me.flattenToString() else "$now:${me.flattenToString()}")
+        }, 600)
+    }
+
+    /**
+     * On: listed among the enabled services and accessibility itself switched on. Listed alone isn't enough: with
+     * accessibility's switch off (seen after force-stops and updates) Android lists us but never starts the service.
+     */
+    private fun homeServiceOn() = homeServiceListed() &&
+        Settings.Secure.getInt(contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1
+
     /** Compared as components: Settings may store us in short form (dev.plume/.HomeOverride). */
-    private fun homeServiceOn(): Boolean {
+    private fun homeServiceListed(): Boolean {
         val me = ComponentName(this, HomeOverride::class.java)
         return Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
             .split(':').any { ComponentName.unflattenFromString(it) == me }
@@ -822,7 +863,7 @@ class MainActivity : Activity() {
     private fun turnOffHomeButton() {
         prefs.edit().putBoolean("home_off", true).apply()
         HomeOverride.running?.disableSelf()
-        if (homeServiceOn() && checkSelfPermission(WRITE_SECURE) == PackageManager.PERMISSION_GRANTED) {
+        if (homeServiceListed() && checkSelfPermission(WRITE_SECURE) == PackageManager.PERMISSION_GRANTED) {
             val me = ComponentName(this, HomeOverride::class.java)
             val on = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
             Settings.Secure.putString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
