@@ -7844,12 +7844,13 @@ class MainActivity : Activity() {
 
     /**
      * A show card, as Google TV draws one: a 16:9 poster with its progress over the artwork's bottom edge, then the title
-     * and details underneath. Four fit across, a little narrower than the row, so the next one peeks in at the edge.
+     * and details underneath. Four fit across, [CARD_GAP] apart and a little narrower than the row, so the next one peeks
+     * in at the edge.
      * The poster sits in a focusable frame [RING_PAD] larger on every side (negative margins keep its place in the row):
      * the focus ring is drawn on that frame, outside the poster with a gap, and grows with it. See [CardParts].
      */
     private fun watchCard(p: Prog, gapBefore: Boolean, colour: Int = watchInk, marks: Boolean = true): View {
-        val gap = dp(GRID_GAP)
+        val gap = dp(CARD_GAP)
         val w = ((resources.displayMetrics.widthPixels - dp(96) - gap * 3) / 4 * CARD_WIDTH).toInt()
         val pad = dp(RING_PAD)
         val col = LinearLayout(this).apply {
@@ -7888,7 +7889,7 @@ class MainActivity : Activity() {
         }
         val frame = FrameLayout(this).apply { setPadding(pad, pad, pad, pad); clipChildren = false }
         // The poster fills the card, so frost under it would never show and would only cost work on every frame.
-        style(frame, radius + pad, card = false, lift = 1.1f, frost = false, ring = true) { focused ->
+        style(frame, radius + pad, card = false, lift = 1.09f, frost = false, ring = true) { focused ->
             title.isSelected = focused
             title.ellipsize = if (focused) TextUtils.TruncateAt.MARQUEE else TextUtils.TruncateAt.END
             (listOf(shows) + stackRows).firstOrNull { it.row === col.parent }?.let { r ->
@@ -8155,7 +8156,8 @@ class MainActivity : Activity() {
             // The selected tile rises out of the row's line. Its growth stops short of the gap, so at the
             // largest size it still doesn't cover its neighbours. With a ring (Google TV's look) it only grows: the
             // ring marks it, with no rise and no shadow.
-            val grow = if (focused && v.width > 0) minOf(lift, 1 + dp(GRID_GAP) * 1.2f / v.width) else 1f
+            // A show card's ring has its own room: CARD_GAP is wide enough for the ring at [lift] (see watchCard).
+            val grow = if (!focused || v.width == 0) 1f else if (ringLayer != null) lift else minOf(lift, 1 + dp(GRID_GAP) * 1.2f / v.width)
             v.animate()
                 .scaleX(grow).scaleY(grow)
                 .translationY(if (focused && rise && ringLayer == null) -maxOf(v.height * 0.06f, dp(4).toFloat()) else 0f)
@@ -8437,7 +8439,10 @@ class MainActivity : Activity() {
         /** Glass setting -> its styles in cycling order; null is off. */
         val GLASS_STYLES: List<GlassStyle?> = listOf(null, GlassStyle.FROSTED, GlassStyle.CLEAR)
         val THEMES = listOf("light", "dark", "wallpaper", "auto")
-        const val GRID_GAP = 16 // dp; shared by the apps row and the cards so their columns line up
+        const val GRID_GAP = 16 // dp between the apps row's tiles
+        // dp between show cards, as on Google TV: a focused card grows 9% and its ring sits RING_PAD outside it, which
+        // reaches ~15dp past the poster; 20 leaves ~5dp clear of the next card.
+        const val CARD_GAP = 20
         const val INK_MARK = "ink mark" // tag on a card's detail line whose source mark takes the text colour
         /** Shown names for the wallpaper keys saved in prefs (the keys stay English). */
         val WALLPAPER_NAMES = mapOf(
