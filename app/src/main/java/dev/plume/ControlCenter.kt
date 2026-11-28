@@ -35,7 +35,7 @@ internal class ControlTile(
 /**
  * The control center: a glass card that drops from the one icon at the top right, as tvOS's does. What has live
  * status (now playing, the network, Sources, timers) is a tile, two across; the plain actions are a row of round icon
- * buttons under them, as tvOS lays out its own. Hold OK on a tile to move or hide it; hidden tiles
+ * buttons over them. Hold OK on a tile to move or hide it; hidden tiles
  * wait at the bottom of the card, where OK puts one back. The order is saved under [PREF] (see [ControlTiles]).
  *
  * It is a view over the home screen, not a popup window, so Back can undo a move without closing it: MainActivity
@@ -43,6 +43,7 @@ internal class ControlTile(
  */
 internal class ControlCenter(private val a: MainActivity) {
     private var card: LinearLayout? = null
+    private var frame: View? = null // the card and its name line, as they sit on the home screen
     val open get() = card != null
 
     private var tiles: List<ControlTile> = emptyList()
@@ -67,22 +68,38 @@ internal class ControlCenter(private val a: MainActivity) {
             elevation = a.dp(16).toFloat()
         }
         card = panel
+        // The focused button's name sits over the card's top-left corner, on the wallpaper beside the icon, in the
+        // top bar's colour (it is read against the same part of the picture).
+        val name = a.label("", 13f).apply {
+            setPadding(a.dp(4), 0, 0, a.dp(LABEL_GAP))
+            a.ink(this, a.iconInk)
+        }
+        buttonName = name
+        val box = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.dp(LABEL_H)))
+            addView(panel)
+        }
+        frame = box
         val root = a.findViewById<FrameLayout>(R.id.root)
         val button = a.controlButton
         val at = Rect(0, 0, button.width, button.height)
         root.offsetDescendantRectToMyCoords(button, at)
-        root.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        root.addView(box, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.END).apply {
-            topMargin = at.bottom + a.dp(10)
+            // The card where it always was, under the icon; its name line above it, beside the icon.
+            topMargin = at.bottom + a.dp(10) - a.dp(LABEL_H)
             // Its right edge on the icon's ring, so it drops from the icon.
             marginEnd = (root.width - at.right).coerceAtLeast(a.dp(24))
         })
         build(focus) // attached first: a view out of the window can't take focus
         a.homeFocusable(false)
         // It drops in from the icon: a short fall and a fade, both on the GPU.
-        panel.alpha = 0f
-        panel.translationY = -a.dp(8).toFloat()
-        panel.animate().alpha(1f).translationY(0f).setDuration(180).setInterpolator(MainActivity.DECELERATE).start()
+        box.alpha = 0f
+        box.translationY = -a.dp(8).toFloat()
+        box.animate().alpha(1f).translationY(0f).setDuration(180).setInterpolator(MainActivity.DECELERATE).start()
         a.ui.postDelayed(tick, 1000)
     }
 
@@ -91,7 +108,9 @@ internal class ControlCenter(private val a: MainActivity) {
         if (moving != null) cancelMove()
         a.ui.removeCallbacks(tick)
         card = null
-        a.findViewById<FrameLayout>(R.id.root).removeView(panel)
+        buttonName = null
+        a.findViewById<FrameLayout>(R.id.root).removeView(frame ?: panel)
+        frame = null
         a.homeFocusable(true)
         a.controlButton.requestFocus()
     }
@@ -198,12 +217,12 @@ internal class ControlCenter(private val a: MainActivity) {
         a.prefs.edit().putString(PREF, list.joinToString(",")).apply()
     }
 
-    /** The name (and status) of the focused button, under the buttons' row. */
+    /** The name (and status) of the focused button, over the card's top-left corner; empty while a tile has focus. */
     private var buttonName: TextView? = null
 
     /**
-     * The card's content again: the wide tile, the status tiles two across (an odd last one across both), the buttons'
-     * row with its name line, the hidden ones, and the hint while one is moved.
+     * The card's content again: the buttons' row, the wide tile, the status tiles two across (an odd
+     * last one across both), the hidden ones, and the hint while one is moved.
      */
     private fun build(focus: String?) {
         val panel = card ?: return
@@ -213,10 +232,22 @@ internal class ControlCenter(private val a: MainActivity) {
         panel.removeAllViews()
         val gap = a.dp(GAP)
         val full = a.dp(TILE_W) * ControlTiles.COLUMNS + gap * (ControlTiles.COLUMNS - 1)
+        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+        // The buttons' row first (its name line is over the card, see show), then the tiles under it.
+        val buttons = shown().filter { it.button }
+        buttonName?.text = ""
+        if (buttons.isNotEmpty()) {
+            // Spread across the card's width, so the row lines up with the tiles under it.
+            val size = a.dp(BUTTON)
+            val space = if (buttons.size > 1) (full - size * buttons.size) / (buttons.size - 1) else 0
+            panel.addView(LinearLayout(a).apply {
+                clipChildren = false
+                buttons.forEachIndexed { j, t -> addView(button(t), LinearLayout.LayoutParams(size, size).apply { if (j > 0) marginStart = space }) }
+            }, LinearLayout.LayoutParams(wrap, wrap).apply { bottomMargin = a.dp(12) })
+        }
         tiles.filter { it.wide }.forEach { t ->
             panel.addView(tile(t), LinearLayout.LayoutParams(full, a.dp(TILE_H)).apply { bottomMargin = gap })
         }
-        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
         shown().filter { !it.button }.chunked(ControlTiles.COLUMNS).forEachIndexed { i, row ->
             panel.addView(LinearLayout(a).apply {
                 clipChildren = false
@@ -225,23 +256,6 @@ internal class ControlCenter(private val a: MainActivity) {
                     addView(tile(t), LinearLayout.LayoutParams(w, a.dp(TILE_H)).apply { if (j > 0) marginStart = gap })
                 }
             }, LinearLayout.LayoutParams(wrap, wrap).apply { if (i > 0) topMargin = gap })
-        }
-        val buttons = shown().filter { it.button }
-        buttonName = null
-        if (buttons.isNotEmpty()) {
-            // Spread across the card's width, so the row lines up with the tiles above it.
-            val size = a.dp(BUTTON)
-            val space = if (buttons.size > 1) (full - size * buttons.size) / (buttons.size - 1) else 0
-            panel.addView(LinearLayout(a).apply {
-                clipChildren = false
-                buttons.forEachIndexed { j, t -> addView(button(t), LinearLayout.LayoutParams(size, size).apply { if (j > 0) marginStart = space }) }
-            }, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = a.dp(14) })
-            buttonName = a.label("", 13f).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                setTextColor(a.valueInk(true))
-                a.panelShadow(this)
-                setPadding(0, a.dp(8), 0, 0)
-            }.also { panel.addView(it, LinearLayout.LayoutParams(full, wrap)) }
         }
         hiddenRow()?.let { panel.addView(it) }
         if (moving != null) panel.addView(a.label(a.getString(R.string.cc_hint_move), 12f).apply {
@@ -352,6 +366,7 @@ internal class ControlCenter(private val a: MainActivity) {
             setOnFocusChangeListener { v, focused ->
                 v.background = if (focused) a.plate(12).also { if (lifted) it.setStroke(a.dp(2), a.focusInk()) } else rest(lifted)
                 ink(v, focused)
+                if (focused) buttonName?.text = "" // a tile shows its own name
             }
             fill(this, t)
         }
@@ -415,5 +430,7 @@ internal class ControlCenter(private val a: MainActivity) {
         const val TILE_H = 58
         const val GAP = 8
         const val BUTTON = 44 // dp, a round button
+        const val LABEL_H = 26 // dp, the name line over the card
+        const val LABEL_GAP = 6 // dp from its text to the card
     }
 }

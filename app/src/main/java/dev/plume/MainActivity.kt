@@ -1316,7 +1316,7 @@ class MainActivity : Activity() {
     private var wpFrames: List<Bitmap> = emptyList() // what the text is measured on: the still's thumb, or a video's frames
     private var watchInk = Color.BLACK
     private var stackInk = Color.WHITE // Per channel rows under the shows row (see fitInk)
-    private var iconInk = Color.BLACK
+    internal var iconInk = Color.BLACK // the top bar's colour on the wallpaper (see fitInk)
     private var appsInk = Color.BLACK
 
     private fun topIcons() = listOf(controlButton)
