@@ -3372,6 +3372,11 @@ class MainActivity : Activity() {
             R.string.glass to Triple(getString(R.string.glass), getString(glassName())) {
                 steps[R.string.glass]!!(1)
             },
+            R.string.live_inputs to Triple(getString(R.string.live_inputs), toggle(liveInputs())) {
+                prefs.edit().putBoolean("inputs_live", !liveInputs()).apply()
+                renderApps()
+                renderSettings(R.string.live_inputs)
+            },
             R.string.app_animations to Triple(getString(R.string.app_animations), toggle(animationsOn())) {
                 prefs.edit().putBoolean("app_anim", !animationsOn()).apply()
                 renderSettings(R.string.app_animations)
@@ -3555,7 +3560,7 @@ class MainActivity : Activity() {
             Triple(R.string.section_style, "${rows[R.string.theme]!!.second} · ${getString(glassName())}",
                 listOf(R.string.theme, R.string.glass, R.string.app_animations)),
             Triple(R.string.section_app_row, "${rows[R.string.apps_in_row]!!.second} · ${rows[R.string.row_position]!!.second}",
-                listOf(R.string.edit_apps_row, R.string.apps_in_row, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
+                listOfNotNull(R.string.edit_apps_row, R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
                 R.string.row_name, R.string.show_icons, R.string.cw_apps, R.string.cw_channels, R.string.cards_rows, R.string.restore_hidden)),
@@ -4821,8 +4826,14 @@ class MainActivity : Activity() {
     /** HDMI inputs pinned to the home row by hand (hold OK in the Sources list): shown with or without a signal. */
     private fun pinnedInputs() = prefs.getStringSet("inputs_pinned", emptySet())!!
 
-    /** The apps, and the inputs pinned to the row: the entries the row and All apps are made of. */
-    private fun listed(): List<App> = apps + sources.filter { it.pkg in pinnedInputs() }
+    /** "Show inputs with a signal": an input with a device on and sending comes into the row by itself, and leaves when it stops. */
+    private fun liveInputs() = prefs.getBoolean("inputs_live", false)
+
+    /**
+     * The apps, and the inputs in the row: pinned ones, and with [liveInputs] the ones with a signal. The entries the
+     * row and All apps are made of (All apps leaves inputs out). A change in an input's signal rebuilds the row (inputCallback).
+     */
+    private fun listed(): List<App> = apps + sources.filter { it.pkg in pinnedInputs() || liveInputs() && !it.offline }
 
     /** Once: after an update, the inputs in the row stay pinned, and the inputs drop out of row_hidden, where only apps go now. */
     private fun moveInputsToSources(inputs: List<App>) {
@@ -7976,7 +7987,7 @@ class MainActivity : Activity() {
         val ROW_ART = mapOf(R.string.row_size to "size", R.string.row_position to "position")
         val ROW_ICONS = mapOf(
             R.string.theme to R.drawable.ms_contrast, R.string.glass to R.drawable.ms_blur_on, R.string.app_animations to R.drawable.ms_open_in_full,
-            R.string.edit_apps_row to R.drawable.ms_swap_horiz, R.string.apps_in_row to R.drawable.ms_checklist, R.string.sort_apps to R.drawable.ms_sort,
+            R.string.edit_apps_row to R.drawable.ms_swap_horiz, R.string.apps_in_row to R.drawable.ms_checklist, R.string.live_inputs to R.drawable.ic_hdmi, R.string.sort_apps to R.drawable.ms_sort,
             R.string.icon_style to R.drawable.ms_apps, R.string.icon_pack to R.drawable.ms_apps, R.string.row_size to R.drawable.ms_format_size, R.string.app_names to R.drawable.ms_label,
             R.string.row_position to R.drawable.ms_format_align_left,
             R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, R.string.row_name to R.drawable.ms_edit,
@@ -8012,7 +8023,7 @@ class MainActivity : Activity() {
             R.string.section_screensaver to R.string.help_screensaver, R.string.section_remote_home to R.string.help_remote_home,
             R.string.section_lock to R.string.help_lock,
             R.string.weather_location to R.string.help_location,
-            R.string.edit_apps_row to R.string.help_rearrange, R.string.apps_in_row to R.string.help_choose_apps,
+            R.string.edit_apps_row to R.string.help_rearrange, R.string.apps_in_row to R.string.help_choose_apps, R.string.live_inputs to R.string.help_live_inputs,
             R.string.sort_apps to R.string.help_order, R.string.icon_style to R.string.help_icon_style, R.string.icon_pack to R.string.help_icon_pack, R.string.row_size to R.string.help_row_size,
             R.string.apps_when_hidden to R.string.help_apps_when_hidden, R.string.row_name to R.string.help_row_name,
             R.string.show_icons to R.string.help_show_icons,
