@@ -3742,7 +3742,8 @@ class MainActivity : Activity() {
             Triple(WALLPAPER_CARD, page(getString(R.string.wallpaper), wallpaperName(wall)) { pickWallpaper(dark) },
                 RowStyle(thumb = wall to dark, help = getString(R.string.help_wallpaper), area = AREA_ALL, hero = true)) +
             group(R.string.group_home_screen) +
-            listOf(R.string.section_style, R.string.section_app_row, R.string.bottom_row, R.string.section_clock_weather, R.string.isl_section, R.string.section_screensaver).map(sectionRow) +
+            // The screen's parts top to bottom (clock, apps, shows), then Cue, the look and the screensaver.
+            listOf(R.string.section_clock_weather, R.string.section_app_row, R.string.bottom_row, R.string.isl_section, R.string.section_style, R.string.section_screensaver).map(sectionRow) +
             group(R.string.group_tv) +
             sectionRow(R.string.section_remote_home) +
             Triple(R.string.backup, page(getString(R.string.backup), "›") { showBackup() },
