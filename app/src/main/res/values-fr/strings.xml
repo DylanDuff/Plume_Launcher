@@ -119,8 +119,6 @@
     <string name="open_app">Ouvrir l\'appli</string>
     <string name="moving_hint">Déplacement :  ◀ ▶ déplacer  ·  OK placer</string>
     <string name="editing_hint">Modification de la ligne d\'applis :  OK prendre / déposer  ·  ◀ ▶ déplacer  ·  Retour terminer</string>
-    <string name="shown">Affiché</string>
-    <string name="hidden">Masqué</string>
     <string name="off">Désactivé</string>
     <string name="on">Activé</string>
     <string name="system_default">Par défaut (système)</string>

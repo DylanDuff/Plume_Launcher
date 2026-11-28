@@ -183,8 +183,6 @@
     <string name="open_app">Open app</string>
     <string name="moving_hint">Moving:  ◀ ▶ move  ·  OK place</string>
     <string name="editing_hint">Editing apps row:  OK pick up / drop  ·  ◀ ▶ move  ·  Back done</string>
-    <string name="shown">Shown</string>
-    <string name="hidden">Hidden</string>
     <string name="off">Off</string>
     <string name="on">On</string>
     <string name="system_default">System default</string>

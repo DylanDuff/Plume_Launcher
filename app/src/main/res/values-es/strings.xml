@@ -162,8 +162,6 @@
     <string name="open_app">Abrir app</string>
     <string name="moving_hint">Moviendo:  ◀ ▶ mover  ·  OK colocar</string>
     <string name="editing_hint">Editando fila de apps:  OK tomar / soltar  ·  ◀ ▶ mover  ·  Atrás listo</string>
-    <string name="shown">Mostrado</string>
-    <string name="hidden">Oculto</string>
     <string name="off">Desactivado</string>
     <string name="on">Activado</string>
     <string name="system_default">Predeterminado del sistema</string>

@@ -128,8 +128,6 @@
     <string name="open_app">Apri app</string>
     <string name="moving_hint">Spostamento:  ◀ ▶ sposta  ·  OK posiziona</string>
     <string name="editing_hint">Modifica riga app:  OK prendi / lascia  ·  ◀ ▶ sposta  ·  Indietro fatto</string>
-    <string name="shown">Visibile</string>
-    <string name="hidden">Nascosto</string>
     <string name="off">Spento</string>
     <string name="on">Acceso</string>
     <string name="system_default">Predefinito di sistema</string>
