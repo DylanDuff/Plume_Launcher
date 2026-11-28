@@ -153,17 +153,6 @@
     <string name="power_menu_failed">Esta TV no abre el menú de apagado.</string>
     <string name="move">Mover</string>
     <!-- Editar la barra superior: el panel bajo la barra. ▲ ▼ ◀ ▶ son las flechas del control remoto. -->
-    <string name="top_count">Barra superior · %1$d de %2$d iconos</string>
-    <string name="top_more">Más iconos</string>
-    <string name="top_all_on">Todos los iconos están en la barra superior.</string>
-    <string name="top_always">%s · siempre en la barra superior</string>
-    <string name="top_replaces">%1$s · sustituye a %2$s</string>
-    <string name="top_hint_bar">OK  tomar   ·   ▼  más iconos   ·   Atrás  listo</string>
-    <string name="top_hint_lifted">◀ ▶  mover   ·   OK  colocar   ·   ▼  quitar   ·   Atrás  deshacer</string>
-    <string name="top_hint_lifted_plume">◀ ▶  mover   ·   OK  colocar   ·   Atrás  deshacer</string>
-    <string name="top_hint_swap">◀ ▶  elegir qué icono sustituir   ·   OK  colocar   ·   Atrás  deshacer</string>
-    <string name="top_hint_tray">OK  añadir a la barra   ·   ▲  barra superior   ·   Atrás  listo</string>
-    <string name="top_hint_tray_full">OK  cambiar por uno de la barra   ·   ▲  barra superior   ·   Atrás  listo</string>
     <string name="remove_from_row">Quitar de la fila</string>
     <string name="removed_from_row">Quitada de la fila. Sigue disponible en Todas las apps.</string>
     <string name="app_info">Información de la app</string>

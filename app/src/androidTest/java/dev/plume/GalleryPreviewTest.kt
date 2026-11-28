@@ -32,7 +32,7 @@ class GalleryPreviewTest(private val runner: Instrumentation) {
             home = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             val launcher = home
             await { launcher.hasWindowFocus() }
-            runOnMainSync { launcher.findViewById<View>(R.id.launcherSettings).performClick() }
+            runOnMainSync { (launcher as MainActivity).openLauncherSettings() }
             repeat(2) {
                 removeMonitor(monitor)
                 monitor = addMonitor(GalleryPreview::class.java.name, null, false)

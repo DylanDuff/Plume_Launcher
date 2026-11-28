@@ -94,7 +94,7 @@ class ActivityTest : Instrumentation() {
                     targetContext.getSharedPreferences("home", Context.MODE_PRIVATE).edit()
                         .putString("theme", "light").putBoolean("setup_shown", true)
                         .putString("seen_notes", targetContext.packageManager.getPackageInfo(targetContext.packageName, 0).versionName)
-                        .putString("top_bar", "wifi,sources,apps,system,plume").remove("return_dream").commit()
+                        .remove(ControlCenter.PREF).remove("return_dream").commit()
                     val monitor = addMonitor(MainActivity::class.java.name, null, false)
                     try {
                         android.util.Log.i("HomeSequenceCheck", "STARTUP REQUEST")
@@ -167,7 +167,7 @@ class ActivityTest : Instrumentation() {
             withAllApps { activity ->
                 sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 await("Back did not close All apps") { !activity.findViewById<View>(R.id.allApps).isShown }
-                runOnMainSync { activity.findViewById<View>(R.id.launcherSettings).performClick() }
+                runOnMainSync { (activity as MainActivity).openLauncherSettings() }
                 await("Settings did not open") { activity.findViewById<View>(R.id.settingsScrim).isShown }
                 requestAllApps(activity)
                 check(!activity.findViewById<View>(R.id.settingsScrim).isShown) { "Settings covers All apps" }
@@ -336,7 +336,7 @@ class ActivityTest : Instrumentation() {
                 first = checkNotNull(armedAt()) { "First Home did not arm the Activity pair" }
                 check(!activity.findViewById<View>(R.id.allApps).isShown) { "First Home opened Recent apps" }
                 if (!popup && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
-                    check(activity.findViewById<View>(R.id.wifi).requestFocus())
+                    check(activity.findViewById<View>(R.id.controlButton).requestFocus())
             }
             if (keyCode != null) {
                 await("Target window lost focus after Home") { window.decorView.hasWindowFocus() }

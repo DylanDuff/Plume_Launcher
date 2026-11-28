@@ -51,7 +51,7 @@ Plume replaces the cluttered stock home screen with the two things you actually 
 - **Continue Watching** from Android TV's Watch Next list and from apps with their own channel, such as Stremio and Nuvio.
 - **Clean apps row.** Monochrome logos, colour logos or banners in three sizes. Rearrange, hide, or sort by most used. A PIN keeps the layout safe from small hands.
 - **Home button on Google TV**, even where the stock launcher can't be replaced. Holding Home still opens the Google TV dashboard.
-- **Remote keys and Sources.** Remap the TV, Netflix or Settings button, with a separate action on hold. Switch HDMI inputs from the top bar.
+- **Remote keys and Sources.** Remap the TV, Netflix or Settings button, with a separate action on hold. Switch HDMI inputs from the control center.
 - **Tiny and fast.** A small APK with no third-party libraries. It updates itself from GitHub.
 
 ## How it compares
@@ -183,7 +183,8 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 | Choose apps for Continue Watching | **Plume settings → Shows row → From apps** |
 | Show each source of the shows row on its own | **Plume settings → Shows row → Rows** (see [Rows of the shows row](#rows-of-the-shows-row)) |
 | Change the clock | **Plume settings → Clock & weather → Clock style** or **Clock size** |
-| Move, hide or add a top-bar icon | Hold **OK** on the icon, then **Move**, **Hide** or **Add icon** |
+| Open the control center (network, Sources, apps, settings, timers, power) | Select the icon at the top right |
+| Move or hide a control center tile | Hold **OK** on the tile, then **Move** or **Hide**; hidden tiles wait at the bottom, where **OK** adds one back |
 | Remap a remote key | **Plume settings → Home & remote → Remote keys → Add a key**, then press it |
 | Lock the layout | **Plume settings → PIN lock**. Forgot the PIN? **Android Settings → Apps → Plume → Clear data**. |
 | Update Plume | **Plume settings → Updates** |

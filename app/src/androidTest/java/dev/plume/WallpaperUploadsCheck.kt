@@ -46,7 +46,7 @@ class WallpaperUploadsCheck(private val runner: Instrumentation) {
                 check(tile.performClick())
             }
             runOnMainSync {
-                activity.findViewById<View>(R.id.launcherSettings).performClick()
+                activity.openLauncherSettings()
                 MainActivity::class.java.getDeclaredMethod("pickUploads", Boolean::class.javaPrimitiveType, String::class.java)
                     .apply { isAccessible = true }.invoke(activity, false, null)
                 select('B')

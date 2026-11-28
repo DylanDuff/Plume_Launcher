@@ -276,7 +276,7 @@ internal class CueView(private val a: MainActivity) {
         cueList = cueAll(now)
         ui.removeCallbacks(cueTick)
         if (cueList.isEmpty()) {
-            if (cue.isFocused) findViewById<View?>(shownTop().first())?.requestFocus()
+            if (cue.isFocused) controlButton.requestFocus()
             if (lastTop === cue) lastTop = null
             cue.visibility = View.GONE
             cueOpen = false
@@ -377,7 +377,7 @@ internal class CueView(private val a: MainActivity) {
             left = maxOf(left, at[0] + end.width)
         }
         var right = Int.MAX_VALUE
-        for (id in shownTop()) findViewById<View?>(id)?.takeIf { it.isShown && it.width > 0 }?.let { v ->
+        controlButton.takeIf { it.isShown && it.width > 0 }?.let { v ->
             v.getLocationInWindow(at)
             right = minOf(right, at[0])
         }
@@ -573,7 +573,7 @@ internal class CueView(private val a: MainActivity) {
             KeyEvent.KEYCODE_DPAD_RIGHT -> when {
                 row == CueRow.BAR -> seekBy(1)
                 cueCol < size - 1 -> { cueCol++; cueMoved(row) }
-                else -> return findViewById<View>(shownTop().first())
+                else -> return controlButton
             }
             else -> return null
         }
@@ -696,11 +696,6 @@ internal class CueView(private val a: MainActivity) {
     /** Once, when Cue could show music and alerts but has no access: say why, and open the screen that gives it. */
     fun MainActivity.askCueAccess() {
         if (!on("isl_on") || !homeSetUp() || setupDialog?.isShowing == true) return
-        // A bar set up before Cue has no Timers icon: say once where to find it.
-        if (R.id.timerButton !in shownTop() && !prefs.getBoolean("isl_tip", false) && (prefs.getBoolean("isl_access_asked", false) || listenerOn())) {
-            prefs.edit().putBoolean("isl_tip", true).apply()
-            return toast(getString(R.string.isl_tip), long = true)
-        }
         if (prefs.getBoolean("isl_access_asked", false) || listenerOn()) return
         prefs.edit().putBoolean("isl_access_asked", true).apply()
         homePopup(0, getString(R.string.isl_access_card_title), getString(R.string.isl_access_card_body), null,

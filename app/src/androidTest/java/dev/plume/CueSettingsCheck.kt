@@ -64,7 +64,7 @@ class CueSettingsCheck(private val runner: Instrumentation) {
             home = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             val activity = home
             await { activity.hasWindowFocus() }
-            runOnMainSync { activity.findViewById<View>(R.id.launcherSettings).performClick() }
+            runOnMainSync { activity.openLauncherSettings() }
             checkTimerPage(activity)
             checkLetterJumps(activity)
             checkExpiredGame(activity)
@@ -191,7 +191,7 @@ class CueSettingsCheck(private val runner: Instrumentation) {
                         2 -> runner.runOnMainSync {
                             activity.pickGames()
                             activity.closeLauncherSettings()
-                            activity.findViewById<View>(R.id.launcherSettings).performClick()
+                            activity.openLauncherSettings()
                             activity.pickGames()
                         }
                     }

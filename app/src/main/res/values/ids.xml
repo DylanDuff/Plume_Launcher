@@ -1,3 +1,4 @@
 <resources>
     <item name="poster_loaded" type="id" />
+    <item name="controlTile" type="id" />
 </resources>
