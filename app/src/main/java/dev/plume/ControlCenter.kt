@@ -1,6 +1,7 @@
 package dev.plume
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
@@ -14,6 +15,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 /**
@@ -28,8 +30,17 @@ internal class ControlTile(
     val title: () -> String,
     val status: () -> String? = { null },
     val leaves: Boolean = true,
+    /** Its choices, for an item that opens into the panel itself (Sources) instead of running [run]. */
+    val expand: (() -> List<ControlChoice>)? = null,
     val run: (anchor: View) -> Unit,
 )
+
+/**
+ * One choice inside an item opened into the panel (an input of Sources): OK runs it and closes the panel; holding OK
+ * runs [hold] where there is one (on the home screen: an input in or out of the home row).
+ */
+internal class ControlChoice(val label: String, val icon: android.graphics.drawable.Drawable?, val status: String?,
+                             val hold: (() -> Unit)? = null, val run: () -> Unit)
 
 /**
  * Where the control center shows, and in what material: Plume's home screen (glass over the wallpaper, keys from the
@@ -66,6 +77,10 @@ internal interface ControlHost {
 internal class ControlCenter(private val h: ControlHost) {
     private val ui = Handler(Looper.getMainLooper())
     private var card: LinearLayout? = null
+    private var stage: FrameLayout? = null // fills the card: the content, and an opened item over it
+    private var content: LinearLayout? = null
+    private var opened: View? = null // an item opened into the panel (see expand)
+    private var openedFrom: View? = null
     val open get() = card != null
 
     private var tiles: List<ControlTile> = emptyList()
@@ -86,10 +101,17 @@ internal class ControlCenter(private val h: ControlHost) {
         if (open) return
         val panel = h.surface().apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(h.dp(PAD), h.dp(PAD), h.dp(PAD), h.dp(10))
+            setPadding(h.dp(PAD), h.dp(PAD), h.dp(PAD), h.dp(PAD)) // even all round
             elevation = h.dp(16).toFloat()
         }
         card = panel
+        val box = LinearLayout(h.context).apply { orientation = LinearLayout.VERTICAL }
+        content = box
+        stage = FrameLayout(h.context).apply {
+            clipChildren = false
+            addView(box, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        panel.addView(stage, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         h.attach(panel, h.dp(WIDTH), h.dp(EDGE_X), h.dp(EDGE_Y))
         build(focus ?: FIRST) // attached first: a view out of the window can't take focus
         h.opened()
@@ -104,6 +126,10 @@ internal class ControlCenter(private val h: ControlHost) {
         val panel = card ?: return
         ui.removeCallbacks(tick)
         card = null
+        stage = null
+        content = null
+        opened = null
+        openedFrom = null
         date = null
         time = null
         headerName = null
@@ -114,6 +140,7 @@ internal class ControlCenter(private val h: ControlHost) {
     /** The clock and the live lines (network, timer, now playing) again. Also when the network changes. */
     fun refresh() {
         val panel = card ?: return
+        if (opened != null) return clock() // an opened item keeps its list as it was opened
         val now = h.items()
         // An item that came or went (Sources with a new input, music that started): build the card again.
         if (now.map { it.key } != tiles.map { it.key }) return build(focused()?.getTag(R.id.controlTile) as? String)
@@ -124,14 +151,20 @@ internal class ControlCenter(private val h: ControlHost) {
         }
     }
 
-    /** Does [v] belong to the control center? Holding OK on it does nothing: its places are fixed. */
-    fun owns(v: View) = v.getTag(R.id.controlTile) != null
+    /** Does [v] belong to the control center? Holding OK there is the control center's (see [hold]). */
+    fun owns(v: View) = v.getTag(R.id.controlTile) != null || v.getTag(R.id.controlChoice) != null
+
+    /** Hold OK on [v]: a choice's own hold, if it has one; on an item nothing, as its place is fixed. */
+    fun hold(v: View) {
+        val c = v.getTag(R.id.controlChoice) as? ControlChoice ?: return
+        c.hold?.invoke()
+    }
 
     /** Every key while the control center is open. False lets it go on as usual (OK clicks on Home, Home, volume). */
     fun key(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
         if (e.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (!down) close()
+            if (!down) if (opened != null) collapse() else close()
             return true
         }
         if (e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
@@ -148,9 +181,10 @@ internal class ControlCenter(private val h: ControlHost) {
         }
         // Focus stays in the card: the home screen behind it is not reachable while it is open.
         if (down) {
-            val panel = card ?: return true
+            // An opened item keeps focus in its own list.
+            val panel = (opened ?: card) as? ViewGroup ?: return true
             val from = focused()?.takeIf { it.isDescendantOf(panel) }
-            (if (from == null) views(panel).firstOrNull() else FocusFinder.getInstance().findNextFocus(panel, from, dir))?.requestFocus()
+            (if (from == null) focusables(panel).firstOrNull() else FocusFinder.getInstance().findNextFocus(panel, from, dir))?.requestFocus()
         }
         return true
     }
@@ -175,9 +209,11 @@ internal class ControlCenter(private val h: ControlHost) {
         time?.text = t
     }
 
+    private fun focusables(g: ViewGroup): List<View> = g.getFocusables(View.FOCUS_DOWN)
+
     /** The card's content again: header, grid, cards, then the footer at the bottom. */
     private fun build(focus: String?) {
-        val panel = card ?: return
+        val panel = content ?: return
         tiles = h.items()
         val byKey = tiles.associateBy { it.key }
         panel.removeAllViews()
@@ -264,8 +300,148 @@ internal class ControlCenter(private val h: ControlHost) {
         isFocusable = true
         isClickable = true
         setOnClickListener { v ->
+            if (opened != null) return@setOnClickListener
+            if (t.expand != null) return@setOnClickListener expand(v, t)
             if (t.leaves) close()
             t.run(v)
+        }
+    }
+
+    /**
+     * Opens [t] into the panel, as iOS's control center opens a control: its tile grows from where it is to fill the
+     * panel under the header, the other items fade away, and its choices fade in inside it. Back reverses it.
+     */
+    private fun expand(tile: View, t: ControlTile) {
+        val stage = stage ?: return
+        val content = content ?: return
+        val choices = t.expand?.invoke().orEmpty()
+        if (choices.isEmpty()) return
+        val from = Rect(0, 0, tile.width, tile.height).also { stage.offsetDescendantRectToMyCoords(tile, it) }
+        val first = content.getChildAt(1) ?: return // the first grid row: the opened item starts where the grid does
+        val to = Rect(0, first.top, stage.width, stage.height)
+        val list = LinearLayout(h.context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(h.dp(6), h.dp(4), h.dp(6), h.dp(6))
+            for (c in choices) addView(choice(c), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(CHOICE_H)).apply { topMargin = h.dp(4) })
+        }
+        val title = h.label(t.title(), 15f).apply {
+            setTextColor(h.ink.focus())
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            h.shadow(this)
+        }
+        val inner = LinearLayout(h.context).apply {
+            orientation = LinearLayout.VERTICAL
+            alpha = 0f
+            addView(LinearLayout(h.context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(h.dp(12), h.dp(12), h.dp(12), h.dp(4))
+                addView(ImageView(h.context).apply { setImageResource(t.icon()); setColorFilter(h.ink.focus()) },
+                    LinearLayout.LayoutParams(h.dp(18), h.dp(18)).apply { marginEnd = h.dp(10) })
+                addView(title)
+            })
+            addView(ScrollView(h.context).apply {
+                isVerticalScrollBarEnabled = false
+                addView(list)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        // Laid out once at its full size; only its rounded outline grows from the tile (see reveal), so no frame lays
+        // anything out again.
+        val box = FrameLayout(h.context).apply {
+            background = rest(RADIUS)
+            addView(inner, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        opened = box
+        openedFrom = tile
+        stage.addView(box, FrameLayout.LayoutParams(to.width(), to.height()).apply { leftMargin = to.left; topMargin = to.top })
+        content.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        // A view's animator keeps its last start delay: reset it, or the close's delay holds this fade back.
+        for (i in 1 until content.childCount) content.getChildAt(i).animate().alpha(0f).setStartDelay(0).setDuration(FADE_MS).start()
+        // The choices come in while it grows, from about halfway, so it never stands open and empty.
+        inner.animate().alpha(1f).setStartDelay(GROW_MS / 3).setDuration(GROW_MS * 2 / 3).start()
+        reveal(box, from.relativeTo(to), Rect(0, 0, to.width(), to.height()), GROW_MS, MainActivity.EASE) {
+            focusables(list).firstOrNull()?.requestFocus()
+        }
+    }
+
+    private fun Rect.relativeTo(r: Rect) = Rect(left - r.left, top - r.top, right - r.left, bottom - r.top)
+
+    /** Back from an opened item: its choices fade, it shrinks back into its tile, and the other items come back. */
+    private fun collapse() {
+        val box = opened ?: return
+        val stage = stage ?: return
+        val content = content ?: return
+        val tile = openedFrom
+        val at = Rect(box.left, box.top, box.right, box.bottom)
+        val to = tile?.let { Rect(0, 0, it.width, it.height).also { r -> stage.offsetDescendantRectToMyCoords(it, r) } } ?: at
+        // The choices go first and quickly; the other items come back once the box is mostly shrunk, so the two
+        // never show through each other.
+        (box as ViewGroup).getChildAt(0).animate().alpha(0f).setStartDelay(0).setDuration(FADE_MS / 2).start()
+        for (i in 1 until content.childCount) content.getChildAt(i).animate().alpha(1f).setStartDelay(SHRINK_MS / 2).setDuration(FADE_MS).start()
+        reveal(box, Rect(0, 0, at.width(), at.height()), to.relativeTo(at), SHRINK_MS, MainActivity.STANDARD) {
+            stage.removeView(box)
+            opened = null
+            openedFrom = null
+            content.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            tile?.requestFocus()
+        }
+    }
+
+    /**
+     * Shows only [from] of [box] (in its own coordinates) growing or shrinking to [to], as a rounded clip: the outline
+     * moves each frame, which costs no layout and no redraw of what's inside.
+     */
+    private fun reveal(box: View, from: Rect, to: Rect, ms: Long, curve: android.animation.TimeInterpolator, done: () -> Unit) {
+        val now = Rect(from)
+        val radius = h.dp(RADIUS).toFloat()
+        box.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) = outline.setRoundRect(now, radius)
+        }
+        box.clipToOutline = true
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = ms
+            interpolator = curve
+            addUpdateListener {
+                val f = it.animatedValue as Float
+                fun lerp(a: Int, b: Int) = (a + (b - a) * f).toInt()
+                now.set(lerp(from.left, to.left), lerp(from.top, to.top), lerp(from.right, to.right), lerp(from.bottom, to.bottom))
+                box.invalidateOutline()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) = done()
+            })
+            start()
+        }
+    }
+
+    /** A choice in an opened item: its icon, name and status; focus lights it; OK runs it and closes the panel. */
+    private fun choice(c: ControlChoice): View {
+        val icon = ImageView(h.context).apply { c.icon?.let { setImageDrawable(it.mutate()) } }
+        val title = h.label(c.label, 14f).apply { isSingleLine = true; ellipsize = TextUtils.TruncateAt.END; h.shadow(this) }
+        val status = h.label(c.status.orEmpty(), 11f).apply { visibility = if (c.status == null) View.GONE else View.VISIBLE; h.shadow(this) }
+        fun paint(row: View, focused: Boolean) {
+            row.background = if (focused) plate(RADIUS - 2) else null
+            icon.setColorFilter(h.ink.icon(focused))
+            title.setTextColor(if (focused) h.ink.focus() else h.ink.rest())
+            status.setTextColor(h.ink.value(focused))
+        }
+        return LinearLayout(h.context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(h.dp(10), 0, h.dp(10), 0)
+            addView(icon, LinearLayout.LayoutParams(h.dp(20), h.dp(20)).apply { marginEnd = h.dp(10) })
+            addView(LinearLayout(h.context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(title)
+                addView(status)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            isFocusable = true
+            isClickable = true
+            setTag(R.id.controlChoice, c)
+            setOnClickListener {
+                close()
+                c.run()
+            }
+            setOnFocusChangeListener { v, focused -> paint(v, focused) }
+            paint(this, false)
         }
     }
 
@@ -435,6 +611,10 @@ internal class ControlCenter(private val h: ControlHost) {
         const val TILE_H = 52
         const val CARD_H = 56
         const val GAP = 8
+        const val CHOICE_H = 48 // dp, a choice in an opened item
+        const val GROW_MS = 320L // an item opening into the panel, as iOS's controls do
+        const val SHRINK_MS = 240L
+        const val FADE_MS = 160L
         const val RADIUS = 12 // dp: tiles and cards are rounded rectangles, not Google TV's pills
         const val BUTTON = 40 // dp, a header button
         const val FOOTER_BUTTON = 34

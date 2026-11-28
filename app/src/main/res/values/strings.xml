@@ -368,7 +368,6 @@
     <string name="help_live_inputs">An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show.</string>
     <string name="input_added">Added to the row.</string>
     <string name="input_removed">Removed from the row.</string>
-    <string name="sources_hint">Hold OK to pin an input to the row.</string>
     <string name="bing_daily">Photo of the day</string>
     <!-- Remote keys: change what a button on the remote does -->
     <string name="section_clock_weather">Clock &amp; weather</string>

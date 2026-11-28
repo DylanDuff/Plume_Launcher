@@ -5273,7 +5273,7 @@ class MainActivity : Activity() {
                 closeAllApps()
                 appRow.getChildAt(0)?.requestFocus() // show the app just pinned
             }
-            controls.owns(v) -> Unit // its places are fixed
+            controls.owns(v) -> controls.hold(v)
             v.parent === appRow && tag != ALL_APPS_TILE -> appMenu(v)
             v.getTag(R.id.watchRow) is Prog -> watchMenu(v, v.getTag(R.id.watchRow) as Prog)
             v === isl.cue -> isl.hold()
@@ -5490,13 +5490,13 @@ class MainActivity : Activity() {
         override fun settings(action: String, also: String?) = openSettings(action, also = also)
         override fun plumeSettings() = openLauncherSettings()
         override fun screensaver() = startScreensaver()
-        override fun hasSources() = this@MainActivity.hasSources()
-        override fun sources(anchor: View) = showSources(anchor)
         override fun recents() = openAllApps(recent = true)
         override fun timers(anchor: View) = isl.menu(anchor)
         override fun power(anchor: View) = powerDialog(anchor)
         override fun media() = isl.media
         override fun plumeStatus() = this@MainActivity.plumeStatus()
+        override val pinsInputs = true
+        override fun pinInput(pkg: String) { sources.firstOrNull { it.pkg == pkg }?.let(::togglePin) }
     }
 
     /**
@@ -5524,33 +5524,6 @@ class MainActivity : Activity() {
             toast(getString(R.string.tv_sources_failed))
         } catch (_: SecurityException) {
             toast(getString(R.string.tv_sources_failed))
-        }
-    }
-
-    /** The native source panel where available, plus the HDMI inputs users can pin. */
-    private fun showSources(anchor: View) {
-        if (!hasSources()) return
-        popupMenu(anchor, below = true) { dismiss ->
-            val pinned = pinnedInputs()
-            val native = cvteSourcePanel?.let { panel ->
-                settingsRow(getString(R.string.tv_sources), "") { dismiss(); openCvteSources(panel) }
-            }
-            val hdmi = sources.sortedBy { it.label.lowercase() }.map { src ->
-                val state = listOfNotNull(
-                    if (src.offline) getString(R.string.no_signal) else null,
-                    if (src.pkg in pinned) getString(R.string.in_row) else null,
-                ).joinToString(" · ")
-                rowIcon(settingsRow(src.label, state) { dismiss(); launch(src) }, src.icon).also { row ->
-                    row.setOnLongClickListener { dismiss(); togglePin(src); true } // hold OK: in or out of the home row
-                }
-            }
-            val hint = if (hdmi.isEmpty()) null else label(getString(R.string.sources_hint), 12f).apply {
-                secondary(0.6f)
-                setPadding(dp(14), dp(8), dp(14), dp(4))
-                isSingleLine = false // short, and it wraps rather than widen the list
-                maxWidth = dp(180)
-            }
-            listOfNotNull(native) + hdmi + listOfNotNull(hint)
         }
     }
 
@@ -8028,6 +8001,33 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         @Volatile var front: java.lang.ref.WeakReference<MainActivity>? = null
         /** Whether the TV has inputs, as the home screen last found: the control center over apps shows Sources by it. */
         fun hasSourcesKnown() = !SOURCES.isNullOrEmpty() || CVTE_SOURCE_PANEL != null
+
+        /**
+         * The TV's inputs as the control center's Sources choices: inputs with a signal first, then the TV's own sources
+         * panel where it has one, then the inputs without a signal; by name within each. Each opens from any context
+         * (the home screen or the Home service).
+         */
+        fun controlSources(c: Context, pin: ((String) -> Unit)? = null): List<ControlChoice> {
+            val pinned = c.getSharedPreferences("home", Context.MODE_PRIVATE).getStringSet("inputs_pinned", emptySet())!!
+            val (live, dark) = SOURCES.orEmpty().sortedBy { it.label.lowercase() }.map { src ->
+                val status = listOfNotNull(
+                    if (src.offline) c.getString(R.string.no_signal) else null,
+                    if (pin != null && src.pkg in pinned) c.getString(R.string.in_row) else null,
+                ).joinToString(" · ").ifEmpty { null }
+                src.offline to ControlChoice(src.label, src.icon, status, pin?.let { p -> { p(src.pkg) } }) { Remap.openInput(c, src.pkg.removePrefix(HDMI)) }
+            }.partition { !it.first }
+            return live.map { it.second } + listOfNotNull(tvSourcesChoice(c)) + dark.map { it.second }
+        }
+
+        private fun tvSourcesChoice(c: Context) = CVTE_SOURCE_PANEL?.let { panel ->
+            ControlChoice(c.getString(R.string.tv_sources), c.getDrawable(R.drawable.ic_sources), null) {
+                try {
+                    c.startActivity(Intent(panel).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                    Toast.makeText(c, R.string.tv_sources_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
         private var CVTE_SOURCE_PANEL: Intent? = null
         /** Mono marks made by glyph(), by package; null = icon has no usable symbol. Main thread only. */
         val GLYPHS = HashMap<String, Bitmap?>()

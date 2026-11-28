@@ -113,10 +113,8 @@ internal class ControlOverlay(private val service: HomeOverride) : ControlHost, 
     // Plume's own menus and screens: Plume opens with its control center, which runs the item there.
     override fun plumeSettings() = service.openPlume("plume")
     override fun screensaver() = service.openPlume("screensaver")
-    override fun sources(anchor: View) = service.openPlume("sources")
     override fun timers(anchor: View) = service.openPlume("timer")
 
-    override fun hasSources() = MainActivity.hasSourcesKnown()
     override fun recents() = service.openRecentApps()
     override fun power(anchor: View) = Remap.powerMenu(service)
     override fun plumeStatus(): String? = null

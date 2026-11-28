@@ -94,6 +94,10 @@ on slow TVs). Do not add libraries.
   with `adb shell dumpsys gfxinfo dev.plume reset` before and `dumpsys gfxinfo dev.plume` after.
 - **SurfaceView alpha** is not applied to the surface on this TV: fade a surface by drawing it translucent at the new
   opacity (`PhotoWallpaperSurface(translucent = true).fade`).
+- **Opened items**: a `ControlTile` with `expand` (Sources) opens inside the panel instead of running: a box laid out
+  once at full size over `content` in `stage`, revealed by an animated rounded outline from the tile (`reveal`, no
+  per-frame layout), other items faded and their focus blocked. Back collapses it. Its `ControlChoice`s come from
+  `MainActivity.controlSources` (inputs with a signal first), the same on home and over apps.
 - **Settings button**: the remote's gear button sends `KEYCODE_NOTIFICATION` (not `SETTINGS`), which Google TV opens
   its panel with. `HomeOverride.settingsKey` takes it when `Remap.SETTINGS_KEY` is on (a Remote keys mapping wins) and
   toggles the control center: Plume's own (via `MainActivity.front`) when Plume is in front, else `ControlOverlay`.

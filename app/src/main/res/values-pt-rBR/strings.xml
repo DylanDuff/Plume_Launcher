@@ -254,7 +254,6 @@
     <string name="in_row">Na fileira</string>
     <string name="input_added">Adicionado à fileira.</string>
     <string name="input_removed">Removido da fileira.</string>
-    <string name="sources_hint">Segure OK para fixar uma entrada na fileira.</string>
     <string name="bing_daily">Foto do dia</string>
     <!-- Teclas do controle: muda o que um botão do controle faz -->
     <string name="section_clock_weather">Relógio e clima</string>

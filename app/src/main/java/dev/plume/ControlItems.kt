@@ -14,21 +14,22 @@ import android.view.View
 
 /**
  * What the control center's items do where it shows. On Plume's home screen everything runs there; over an app (the
- * Home service's overlay) Plume's own menus (Sources, timers) and screens open Plume first. [menusHere]: Sources and
- * timers open their menu in place, so the control center stays open for them.
+ * Home service's overlay) Plume's own menus (timers) and screens open Plume first. [menusHere]: timers open their menu
+ * in place, so the control center stays open for them. Sources opens inside the panel itself, in both.
  */
 internal interface ControlActions {
     val menusHere: Boolean
     fun settings(action: String, also: String? = null)
     fun plumeSettings()
     fun screensaver()
-    fun hasSources(): Boolean
-    fun sources(anchor: View)
     fun recents()
     fun timers(anchor: View)
     fun power(anchor: View)
     fun media(): MediaController?
     fun plumeStatus(): String?
+    /** Holding OK on an input puts it in or out of the home row; only where Plume sees the hold (its home screen). */
+    val pinsInputs: Boolean get() = false
+    fun pinInput(pkg: String) {}
 }
 
 /** The control center's items, the same wherever it shows. ControlCenter puts each in Google TV's place for it. */
@@ -36,8 +37,9 @@ internal fun controlItems(c: Context, x: ControlActions): List<ControlTile> = li
     ControlTile("system", { R.drawable.ic_settings }, { c.getString(R.string.cc_all_settings) }) { x.settings(Settings.ACTION_SETTINGS) },
     ControlTile("plume", { R.drawable.ic_plume }, { c.getString(R.string.plume_settings) }, { x.plumeStatus() }) { x.plumeSettings() },
     ControlTile("screensaver", { R.drawable.ms_bedtime }, { c.getString(R.string.screensaver) }) { x.screensaver() },
-    if (!x.hasSources()) null
-    else ControlTile("sources", { R.drawable.ic_sources }, { c.getString(R.string.sources) }, leaves = !x.menusHere) { x.sources(it) },
+    if (!MainActivity.hasSourcesKnown()) null
+    else ControlTile("sources", { R.drawable.ic_sources }, { c.getString(R.string.sources) }, leaves = false,
+        expand = { MainActivity.controlSources(c, if (x.pinsInputs) x::pinInput else null) }) {},
     ControlTile("display", { R.drawable.ic_display }, { c.getString(R.string.cc_display) }) { x.settings(Settings.ACTION_DISPLAY_SETTINGS) },
     // The TV's own sound menu, over the screen as Google TV's panel opens it; Android's sound page where there is none.
     ControlTile("sound", { R.drawable.ms_volume_up }, { c.getString(R.string.cc_sound) }) {

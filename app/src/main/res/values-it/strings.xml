@@ -238,7 +238,6 @@
     <string name="in_row">Nella riga</string>
     <string name="input_added">Aggiunto alla riga.</string>
     <string name="input_removed">Rimosso dalla riga.</string>
-    <string name="sources_hint">Tieni premuto OK per fissare un ingresso nella riga.</string>
     <string name="bing_daily">Immagine del giorno di Bing</string>
     <!-- Tasti del telecomando: cambia cosa fa un tasto -->
     <string name="section_clock_weather">Orologio e meteo</string>

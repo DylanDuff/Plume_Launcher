@@ -213,7 +213,6 @@
     <string name="in_row">Dans la ligne</string>
     <string name="input_added">Ajoutée à la ligne.</string>
     <string name="input_removed">Retirée de la ligne.</string>
-    <string name="sources_hint">Maintenez OK pour épingler une entrée à la ligne.</string>
     <string name="bing_daily">Image Bing du jour</string>
     <!-- Remote keys: change what a button on the remote does -->
     <string name="section_keys">Touches de la télécommande</string>

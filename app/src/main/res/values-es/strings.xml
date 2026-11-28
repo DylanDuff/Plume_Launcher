@@ -297,7 +297,6 @@
     <string name="in_row">En la fila</string>
     <string name="input_added">Añadida a la fila.</string>
     <string name="input_removed">Quitada de la fila.</string>
-    <string name="sources_hint">Mantén pulsado OK para fijar una entrada en la fila.</string>
     <string name="bing_daily">Imagen del día de Bing</string>
     <string name="section_clock_weather">Reloj y clima</string>
     <string name="section_remote_home">Control remoto y botón Inicio</string>
