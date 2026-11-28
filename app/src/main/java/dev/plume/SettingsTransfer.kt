@@ -14,7 +14,7 @@ internal object SettingsTransfer {
     private const val LIMIT = 65_536
     private val choices = mapOf(
         "theme" to setOf("light", "dark", "wallpaper", "auto"),
-        "glass_style" to setOf("off", "frosted", "clear"),
+        "glass_style" to setOf("off", "frosted"),
         "icon_style" to setOf("mono", "colour", "banner", "bannermono"),
         "row_size" to setOf("standard", "large", "largest"),
         "row_align" to setOf("left", "centre", "right"),

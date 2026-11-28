@@ -55,7 +55,6 @@
     <string name="app_animations">Animations des applis</string>
     <string name="glass">Verre dépoli</string>
     <string name="glass_frosted">Dépoli</string>
-    <string name="glass_clear">Transparent</string>
     <string name="sort_apps">Trier les applis</string>
     <string name="row_size">Taille</string>
     <string name="size_standard">Standard</string>

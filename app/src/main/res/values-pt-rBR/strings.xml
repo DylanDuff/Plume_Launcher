@@ -72,7 +72,6 @@
     <string name="app_animations">Abrir a partir do bloco</string>
     <string name="glass">Vidro</string>
     <string name="glass_frosted">Fosco</string>
-    <string name="glass_clear">Transparente</string>
     <string name="sort_apps">Ordem</string>
     <string name="row_size">Tamanho</string>
     <string name="size_standard">Padrão</string>
@@ -186,7 +185,6 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
     <string name="theme_auto">Automático</string>
-    <string name="glass_clear_video">O vidro transparente precisa de um papel de parede estático. Com vídeo, o Plume usa o Fosco.</string>
     <string name="auto_note_sun">O Automático fica claro do nascer ao pôr do sol em %1$s. Hoje: %2$s às %3$s.</string>
     <string name="auto_note_up">O Automático fica claro hoje: o sol não se põe em %1$s.</string>
     <string name="auto_note_down">O Automático fica escuro hoje: o sol não nasce em %1$s.</string>

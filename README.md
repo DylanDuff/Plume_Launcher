@@ -24,15 +24,10 @@
 
 <table>
   <tr>
-    <td width="50%" align="center">
+    <td align="center">
       <img src="docs/home-whale-light-frosted.png" alt="Plume home screen with Humpback Whale wallpaper, light theme and frosted glass tiles" width="100%">
       <br>
       <em>Humpback Whale · Light theme · Frosted glass</em>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/home-moonlit-dark-clear.png" alt="Plume home screen with Moonlit Ridge wallpaper, dark theme and clear glass tiles" width="100%">
-      <br>
-      <em>Moonlit Ridge · Dark theme · Clear glass</em>
     </td>
   </tr>
 </table>
@@ -41,7 +36,7 @@ Plume replaces the cluttered stock home screen with the two things you actually 
 
 ## Highlights
 
-- **Glass design.** Tiles, cards and settings in **Clear** or **Frosted** glass, or solid. The selected tile rises out of its row and its edge catches the light. Text and icons change colour to stay readable on any wallpaper.
+- **Glass design.** Tiles, cards and settings in **Frosted** glass, or solid. The selected tile rises out of its row and its edge catches the light. Text and icons change colour to stay readable on any wallpaper.
 
   <p align="center">
     <img src="docs/readme/focus.webp" alt="The selected tile rises and its edge catches the light" width="80%">

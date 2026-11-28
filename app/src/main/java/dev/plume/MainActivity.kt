@@ -1281,7 +1281,7 @@ class MainActivity : Activity() {
         fg = if (dark) DARK_TEXT else 0xFF111214.toInt()
         // Without glass the cards are nearly solid, so Off looks clearly different from glass: dark ones are rimCard()s
         // at 90%, light ones grey at 94%, and focus lifts them to 95% and 100%.
-        // Over a blur the light tiles need less colour of their own (43% at rest, 75% selected; Clear is lighter).
+        // Over a blur the light tiles need less colour of their own (43% at rest, 75% selected).
         val look = glassLook()
         val glassy = look.active
         // Glass tints with the wallpaper's own colour, and focus brightens a tile without filling it white.
@@ -1468,7 +1468,7 @@ class MainActivity : Activity() {
 
     /**
      * Glass: the tiles are see-through over a blur of the wallpaper (a setting, on by default since 1.6).
-     * The stored style is Frosted or Clear; the old on/off switch is read until a style is picked.
+     * The stored style is Frosted or off; the old on/off switch is read until a style is picked.
      */
     private fun glassStyle() = GlassStyle.of(prefs.getString("glass_style", null), prefs.getBoolean("glass", true))
 
@@ -1483,11 +1483,7 @@ class MainActivity : Activity() {
     internal fun glassActive() = glassLook().active != null
 
     /** The name of the current style, for the settings row. */
-    private fun glassName() = when (glassStyle()) {
-        null -> R.string.off
-        GlassStyle.CLEAR -> R.string.glass_clear
-        else -> R.string.glass_frosted
-    }
+    private fun glassName() = if (glassStyle() == null) R.string.off else R.string.glass_frosted
 
     /** The glass surfaces that are on screen, so that a wallpaper change (or a blur that arrives late) reaches them. */
     private val glassSurfaces = ArrayList<java.lang.ref.WeakReference<GlassDrawable>>()
@@ -1505,9 +1501,6 @@ class MainActivity : Activity() {
         glassSurfaces.removeAll { it.get() == null }
         if (glassSurfaces.none { it.get() === g }) glassSurfaces.add(java.lang.ref.WeakReference(g)) // the panel is styled again and again
     }
-
-    /** The shown picture, sharp, for Clear's lens ([glassSharp]); null unless Clear was the style when it loaded. */
-    private var sharpPixels: Bitmap? = null
 
     /** The shown picture (a video's first frame) as [glassScreen] pixels, not blurred; null for a plain background. */
     private var glassPixels: IntArray? = null
@@ -1595,19 +1588,14 @@ class MainActivity : Activity() {
         val was = glassShown
         // The layer's own values first: cheap, and a new screen (a theme change) has none yet even when the look
         // matches what its tiles were built for.
-        glass.lens = look.lens
         glass.grain = look.active?.grain == true
         glass.edge = look.active?.edge ?: 0
         glass.shade = look.active?.shade ?: 0
-        if (look.active != GlassStyle.CLEAR) sharpPixels = null // 2 MB, kept only for Clear
         if (was != null && was.first == look && was.second === px) return
         glassShown = look to px
         val shown = px?.takeIf { look.active != null }
-        glass.setSharp(sharpPixels?.takeIf { look.active == GlassStyle.CLEAR }, io)
         glass.setBlur(shown?.let { glassBlur(it, look.active!!.radius, look.dark) })
-        val frost = if (look.active == GlassStyle.CLEAR) 4 else GlassStyle.FROSTED.radius
-        surfaceBlur = if (look.active?.radius == frost) glass.blur
-            else shown?.let { Bitmap.createBitmap(glassBlur(it, frost, look.dark), GLASS_W, GLASS_H, Bitmap.Config.ARGB_8888) }
+        surfaceBlur = glass.blur
         glassSurfaces.forEach { it.get()?.setBlur(surfaceBlur) } // menus and cards that are open, and the panel
         frostedCard?.get()?.setBlur(frostedBlur())
         if (was?.first != look) { // the card tints and which tiles get frost follow the look
@@ -1740,7 +1728,6 @@ class MainActivity : Activity() {
             }
             // Kept even with glass off, so turning it on needs no second decode.
             val screen = bmp?.let { glassScreen(it, ground) }
-            val sharp = if (bmp != null && !video && glassStyle() == GlassStyle.CLEAR) glassSharp(bmp, ground) else null
             val thumb = bmp?.let { Bitmap.createScaledBitmap(it, 64, maxOf(1, 64 * it.height / it.width), true) }
             // Nothing reads the pixels from here on: keep the picture in graphics memory only, not once more in the process.
             val shown = bmp?.let { b ->
@@ -1770,7 +1757,6 @@ class MainActivity : Activity() {
                 fun showWallpaper() {
                     glassPixels = screen
                     showBackdrop(screen)
-                    sharpPixels = sharp
                     applyGlass()
                     view.setImageBitmap(shown)
                     if (uhd != null) {
@@ -3329,11 +3315,8 @@ class MainActivity : Activity() {
                 renderSettings(R.string.isl_privacy)
             },
             R.string.glass to { d ->
-                val styles = if (currentWallpaper().startsWith("video:")) GLASS_STYLES - GlassStyle.CLEAR else GLASS_STYLES
-                prefs.edit().putString("glass_style", styles.step(glassStyle().let { if (it in styles) it else GlassStyle.FROSTED }, d)?.key ?: "off").apply()
-                // Clear's sharp picture is made only while Clear is the style: load the wallpaper again to make it.
-                if (glassStyle() == GlassStyle.CLEAR && sharpPixels == null && Backdrop.of(currentWallpaper()) == Backdrop.PICTURE) loadWallpaper()
-                else applyGlass()
+                prefs.edit().putString("glass_style", GLASS_STYLES.step(glassStyle(), d)?.key ?: "off").apply()
+                applyGlass()
                 renderSettings(R.string.glass)
             },
         )
@@ -3548,12 +3531,11 @@ class MainActivity : Activity() {
         if (section != null) {
             lastSettings = section.first
             val keys = section.third
-            // What Auto does today, and that Clear needs a still picture (see GlassLook.active), go in those rows' help.
+            // What Auto does today goes in the theme row's help.
             val help = { k: Int ->
                 when {
                     k == R.string.theme && theme == "auto" -> autoNote()
                     k == R.string.theme && theme == "wallpaper" -> getString(R.string.help_theme_wallpaper)
-                    k == R.string.glass && glassStyle() == GlassStyle.CLEAR && currentWallpaper().startsWith("video:") -> getString(R.string.glass_clear_video)
                     // Fire OS never passes the Home key to Plume, so it can't see a double press there.
                     k == R.string.home_button && fireTv() -> getString(R.string.help_home_button_fire)
                     k in CUE_WX_ROWS && !prefs.contains("geo_lat") -> getString(R.string.isl_wx_needs_place)
@@ -3564,7 +3546,7 @@ class MainActivity : Activity() {
             val choices = mapOf(
                 R.string.theme to listOf(R.string.theme_light to R.drawable.ms_light_mode, R.string.theme_dark to R.drawable.ms_dark_mode,
                     R.string.theme_wallpaper to R.drawable.ms_wallpaper, R.string.theme_auto to R.drawable.ms_routine).map { (s, i) -> getString(s) to i },
-                R.string.glass to listOf(R.string.off, R.string.glass_frosted, R.string.glass_clear).map { getString(it) to null },
+                R.string.glass to listOf(R.string.off, R.string.glass_frosted).map { getString(it) to null },
                 R.string.sort_apps to listOf(R.string.manual, R.string.most_used).map { getString(it) to null },
                 R.string.yt_opener to ytOpeners().map { (appLabel(this, it) ?: it) to null },
                 R.string.app_names to listOf(R.string.on_focus, R.string.always, R.string.never).map { getString(it) to null },
@@ -3586,7 +3568,6 @@ class MainActivity : Activity() {
                     R.string.smooth_volume_preview_pause else R.string.smooth_volume_cost
                 RowStyle(ROW_ICONS[k], sub = if (cost) getString(volumeNote) else null, choices = choices[k],
                     help = help(k), area = SECTION_AREAS[section.first], art = ROW_ART[k],
-                    dim = getString(R.string.glass_clear).takeIf { k == R.string.glass && currentWallpaper().startsWith("video:") },
                     // Without the adb permission, Home opens Plume is switched on in Android's Accessibility screen.
                     ext = k == R.string.home_button && !homeServiceOn() && checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED)
             }
@@ -4325,7 +4306,7 @@ class MainActivity : Activity() {
     private fun choices(options: List<Pair<String, Int?>>, picked: String, stacked: Boolean = false, dim: String? = null): Pair<View, (Boolean) -> Unit> {
         val pills = options.map { (text, iconRes) ->
             label(text, 14f).apply {
-                if (text == dim) alpha = .35f // there but not available here (Clear on a video)
+                if (text == dim) alpha = .35f // there but not available here
                 gravity = Gravity.CENTER
                 // Under the title the choices share the row's width, icon above name, so four of them still fit.
                 if (stacked) { maxLines = 2; setPadding(dp(4), dp(6), dp(4), dp(6)) } else setPadding(dp(10), dp(5), dp(10), dp(5))
@@ -8166,7 +8147,7 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         /** Icon style setting -> its name. */
         val ICON_STYLES = linkedMapOf(ICON_STYLE_KEYS[0] to R.string.monochrome, ICON_STYLE_KEYS[1] to R.string.colour, ICON_STYLE_KEYS[2] to R.string.banner, ICON_STYLE_KEYS[3] to R.string.banner_mono)
         /** Glass setting -> its styles in cycling order; null is off. */
-        val GLASS_STYLES: List<GlassStyle?> = listOf(null, GlassStyle.FROSTED, GlassStyle.CLEAR)
+        val GLASS_STYLES: List<GlassStyle?> = listOf(null, GlassStyle.FROSTED)
         val THEMES = listOf("light", "dark", "wallpaper", "auto")
         const val GRID_GAP = 16 // dp between the apps row's tiles
         // dp between show cards, as on Google TV: a focused card grows 9% and its ring sits RING_PAD outside it, which

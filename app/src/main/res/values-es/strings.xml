@@ -79,7 +79,6 @@
     <string name="app_animations">Animación al abrir</string>
     <string name="glass">Cristal</string>
     <string name="glass_frosted">Esmerilado</string>
-    <string name="glass_clear">Transparente</string>
     <string name="sort_apps">Orden</string>
     <string name="row_size">Tamaño</string>
     <string name="size_standard">Estándar</string>
@@ -218,7 +217,6 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
     <string name="theme_auto">Auto</string>
-    <string name="glass_clear_video">El cristal Transparente necesita un fondo fijo. Con un vídeo, Plume usa Esmerilado.</string>
     <string name="auto_note_sun">Auto usa el tema claro desde el amanecer hasta el atardecer en %1$s. Hoy: de %2$s a %3$s.</string>
     <string name="auto_note_up">Auto se queda en claro hoy: el sol no se pone en %1$s.</string>
     <string name="auto_note_down">Auto se queda en oscuro hoy: el sol no sale en %1$s.</string>
