@@ -5042,12 +5042,14 @@ class MainActivity : Activity() {
             a.pkg.startsWith(HDMI) -> tile(name, a.icon, true, a.pkg,
                 tint = BRAND_COLOURS[hdmiIcon(a.label, true)]?.takeIf { colour }) { launch(a) }
             logo != null -> tile(name.takeIf { !logo.second }, getDrawable(logo.first)!!, true, a.pkg,
-                wordmarkInset = if (!logo.second) null else if (labeled) dp(28) else (dp(14) * rowScale()).toInt(),
+                wordmarkInset = if (!logo.second) null else wordmarkInset(labeled),
                 tint = if (onColour && BRAND_COLOURS[a.pkg] != null) Color.WHITE else BRAND_COLOURS[a.pkg]?.takeIf { colour }) { launch(a) }
                 .also { if (onColour) BRAND_COLOURS[a.pkg]?.let { c -> it.backgroundTintList = ColorStateList.valueOf(deepen(c)) } }
             else -> cachedGlyph(a)?.let { g ->
                 val accent = cachedAccent(a)
-                tile(name, g, true, a.pkg, tint = if (onColour && accent != null) Color.WHITE else if (colour) accent else null) { launch(a) }
+                val wordmark = g.intrinsicWidth >= g.intrinsicHeight * WORDMARK_RATIO
+                tile(name.takeIf { !wordmark }, g, true, a.pkg, wordmarkInset = if (wordmark) wordmarkInset(labeled) else null,
+                    tint = if (onColour && accent != null) Color.WHITE else if (colour) accent else null) { launch(a) }
                     .also { if (onColour && accent != null) it.backgroundTintList = ColorStateList.valueOf(deepen(accent)) }
             }
                 ?: if (colour || onColour) tile(name, a.icon.constantState?.newDrawable(resources) ?: a.icon, false, a.pkg) { launch(a) }
@@ -5057,6 +5059,9 @@ class MainActivity : Activity() {
         t.contentDescription = a.label
         return t
     }
+
+    /** Side margin of a wordmark in its tile: it fits by width, so this sets its size. */
+    private fun wordmarkInset(labeled: Boolean) = if (labeled) dp(28) else (dp(14) * rowScale()).toInt()
 
     /** "App names: Always": a name under every tile, same width and gap as the tiles, so they line up. */
     private fun showNames() {
@@ -5183,10 +5188,12 @@ class MainActivity : Activity() {
         // Stretch so the brightest part is fully opaque: an orange symbol shouldn't look dimmer than a white one.
         for (i in px.indices) px[i] = Color.argb((alpha[i] * 255f / peak).toInt().coerceAtMost(255), 255, 255, 255)
         bmp.setPixels(px, 0, size, 0, 0, size, size)
-        // Trim to the visible mark (as a square, centred), so small symbols fill the tile like the logos do.
+        // Trim to the visible mark (as a square, centred), so small symbols fill the tile like the logos do. A wordmark
+        // (Disney+) keeps its own shape: squared, it would fit the tile by its empty height and come out small.
         val on = px.indices.filter { Color.alpha(px[it]) > 40 }.ifEmpty { return null }
         val l = on.minOf { it % size }; val r = on.maxOf { it % size }
         val t = on.minOf { it / size }; val b = on.maxOf { it / size }
+        if (r - l + 1 >= (b - t + 1) * WORDMARK_RATIO) return Bitmap.createBitmap(bmp, l, t, r - l + 1, b - t + 1)
         val side = maxOf(r - l, b - t) + 1
         val x = ((l + r + 1 - side) / 2).coerceIn(0, size - side)
         val y = ((t + b + 1 - side) / 2).coerceIn(0, size - side)
@@ -8343,6 +8350,7 @@ class MainActivity : Activity() {
         const val STAGGER_MS = 30L // each card starts this long after the one before it
         const val SLIDE = 24 // dp the content moves
         const val CHEVRON = 16 // dp, the arrows beside the shows row's title
+        const val WORDMARK_RATIO = 1.6f // a traced mark this much wider than tall is a wordmark, sized by width
         const val STACK_GAP = 22 // dp from one Per channel row's cards to the next row's title
         const val FADING = "fading" // the tag of a card that is fading out
         const val CARDS_AHEAD = 8 // Continue Watching cards built past the focused one (see addCardsTo)
