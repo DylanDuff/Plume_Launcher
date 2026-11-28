@@ -7176,16 +7176,22 @@ class MainActivity : Activity() {
         })
     }
 
-    /** Every other app's home-screen channel as (id, package, name); empty where Android won't let us read them. */
+    /**
+     * Every other app's home-screen channel as (id, package, name); empty where Android won't let us read them. Only
+     * preview channels: a live TV app (TCL's Live TV) lists hundreds of broadcast channels in the same table, which are
+     * programme guides, not rows of shows.
+     */
     private fun appChannels(): List<Triple<Long, String, String>> = try {
         val out = ArrayList<Triple<Long, String, String>>()
         contentResolver.query(TvContract.Channels.CONTENT_URI, null, null, null, null)?.use { c ->
             val name = c.getColumnIndex("display_name")
             val pkg = c.getColumnIndex("package_name")
             val id = c.getColumnIndex("_id")
+            val type = c.getColumnIndex("type")
             while (c.moveToNext()) {
                 val p = c.getString(pkg) ?: continue
                 val n = c.getString(name) ?: continue
+                if (type >= 0 && c.getString(type) != TvContract.Channels.TYPE_PREVIEW) continue
                 if (p != packageName) out += Triple(c.getLong(id), p, n)
             }
         }
