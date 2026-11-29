@@ -595,6 +595,7 @@ class MainActivity : Activity() {
             return
         }
         ready = true
+        loadLists() // the servers' rows as they last were, so they show with the first rows (a small file)
         // A fresh install (nothing saved yet) shows every app's rows by default; one from before keeps the old default
         // (only "Continue Watching" rows), so nobody's choices flip. Decided once.
         if (!prefs.contains("ch_all_on")) prefs.edit().putBoolean("ch_all_on", prefs.all.isEmpty()).apply()
@@ -860,9 +861,16 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
+    /**
+     * Posters stay while Plume is only out of sight (Android says so each time another app comes up), so coming back
+     * doesn't decode them all again; under real pressure half go, and all only when Plume is next in line to be closed.
+     */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        posters.evictAll()
+        when {
+            level >= TRIM_MEMORY_COMPLETE -> posters.evictAll()
+            level >= TRIM_MEMORY_MODERATE || level == TRIM_MEMORY_RUNNING_CRITICAL -> posters.trimToSize(posters.maxSize() / 2)
+        }
     }
 
     override fun onDestroy() {
@@ -6963,6 +6971,50 @@ class MainActivity : Activity() {
         return Cards(rows.map { CardSource(it.first.key, it.first.title) }, current?.let { CardSource(it.first.key, it.first.title) }, current?.second ?: emptyList(), ahead)
     }
 
+    // ---------- the servers' lists, kept for a quick start ----------
+
+    /**
+     * Jellyfin's and Seerr's last lists, kept on disk: after Plume was closed (Android closes it when another app needs
+     * the memory), their rows show at once and update when the servers answer, instead of appearing late and pushing
+     * the rows about.
+     */
+    private fun listsFile() = File(cacheDir, "lists.json")
+
+    private fun saveLists() {
+        val next = jfNext
+        val latest = jfLatest
+        val trending = trend
+        io.execute {
+            try {
+                fun arr(l: List<Prog>) = org.json.JSONArray(l.map { p ->
+                    JSONObject().put("t", p.title).put("s", p.sub).put("p", p.progress).put("i", p.image).put("u", p.intent)
+                        .put("k", p.pkg).put("g", p.group).put("d", p.kind).put("y", p.year).put("m", p.tmdb).put("st", p.status).put("j", p.jf)
+                })
+                listsFile().writeText(JSONObject().put("next", arr(next)).put("latest", arr(latest)).put("trend", arr(trending)).toString())
+            } catch (e: Exception) {
+                android.util.Log.w("Plume", "lists not kept ($e)")
+            }
+        }
+    }
+
+    /** The kept lists, read once at start (the rows fetch new ones as usual). */
+    private fun loadLists() {
+        try {
+            val o = JSONObject(listsFile().readText())
+            fun list(name: String) = o.optJSONArray(name)?.let { a -> (0 until a.length()).map { i ->
+                val p = a.getJSONObject(i)
+                fun str(k: String) = if (p.isNull(k)) null else p.optString(k)
+                fun int(k: String) = if (p.isNull(k) || !p.has(k)) null else p.optInt(k)
+                Prog(p.optString("t"), p.optString("s"), p.optInt("p"), str("i"), str("u"), str("k"), str("g"), str("d"), int("y"), int("m"),
+                    p.optInt("st", Seerr.STATUS_NONE), str("j"))
+            } }.orEmpty()
+            if (Jellyfin.config(this) != null) { jfNext = list("next"); jfLatest = list("latest") }
+            if (Seerr.config(this) != null) trend = list("trend")
+        } catch (_: Exception) {
+            // None kept yet: the rows come when the servers answer.
+        }
+    }
+
     // ---------- Jellyfin's rows ----------
 
     /** Next Up and Recently Added as last fetched, and when; refreshed in the background (see jellyfinRows). */
@@ -7000,6 +7052,7 @@ class MainActivity : Activity() {
                 if (got != null && (got.first.map { it.jf to it.sub } != jfNext.map { it.jf to it.sub } || got.second.map { it.jf to it.sub } != jfLatest.map { it.jf to it.sub })) {
                     jfNext = got.first
                     jfLatest = got.second
+                    saveLists()
                     ui.post { if (!isDestroyed) refreshWatchNext() }
                 }
             }
@@ -7143,6 +7196,7 @@ class MainActivity : Activity() {
                 trendFetching = false
                 if (got != null && got.map { it.title to it.status } != trend.map { it.title to it.status }) {
                     trend = got
+                    saveLists()
                     ui.post { if (!isDestroyed) refreshWatchNext() }
                 }
             }

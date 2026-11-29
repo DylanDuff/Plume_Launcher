@@ -110,6 +110,9 @@ on slow TVs). Do not add libraries.
   the window redrawing). They draw nothing while `EqBars.covered` (set by `homeFocusable`), and at their views' alpha.
 - **SurfaceView alpha** is not applied to the surface on this TV: fade a surface by drawing it translucent at the new
   opacity (`PhotoWallpaperSurface(translucent = true).fade`).
+- **Coming back**: `onTrimMemory` keeps the poster cache while Plume is only hidden (halves it under pressure, empties it
+  at `TRIM_MEMORY_COMPLETE`). Jellyfin's and Seerr's last lists are kept in `cacheDir/lists.json` (`saveLists`/`loadLists`)
+  so their rows show at once after Android closed Plume.
 - **Picture cache**: `decode` reads network pictures through `ImageCache` (`cacheDir/images`, SHA-1 names): kept while
   used, gone after 48 h unused or past 150 MB (least recently used first), pruned on resume at most every 6 h. `content://`
   pictures aren't kept (local, and an app may change what is behind the address).
