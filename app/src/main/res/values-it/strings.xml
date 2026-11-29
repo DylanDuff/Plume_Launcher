@@ -47,7 +47,6 @@
     <string name="scan_hint">Inquadra con la fotocamera del telefono, o apri questo indirizzo. Telefono e TV devono essere sulla stessa rete Wi-Fi.</string>
     <string name="add_from_your_phone">Aggiungi dal telefono</string>
     <string name="done">Fatto</string>
-    <string name="edit_apps_row">Riordina le app</string>
     <string name="theme">Tema</string>
     <string name="app_animations">Animazioni app</string>
     <string name="glass">Effetto vetro</string>
@@ -104,8 +103,6 @@
     <string name="cant_uninstall">Questa app non si può disinstallare</string>
     <string name="remove_from_cw">Rimuovi da Continua a guardare</string>
     <string name="open_app">Apri app</string>
-    <string name="moving_hint">Spostamento:  ◀ ▶ sposta  ·  OK posiziona</string>
-    <string name="editing_hint">Modifica riga app:  OK prendi / lascia  ·  ◀ ▶ sposta  ·  Indietro fatto</string>
     <string name="off">Spento</string>
     <string name="on">Acceso</string>
     <string name="system_default">Predefinito di sistema</string>
@@ -170,7 +167,6 @@
     <string name="help_updates">Plume cerca una nuova versione una volta al giorno. Installala qui.</string>
     <string name="help_finish_setup">Home apre ancora la schermata della TV. Impostalo perché apra Plume.</string>
     <string name="help_location">Per il meteo e per alba e tramonto in Auto. Automatico la ricava dal tuo indirizzo internet.</string>
-    <string name="help_rearrange">Sposta le app nella riga. Puoi anche tenere premuto OK su un\'app.</string>
     <string name="help_choose_apps">Scegli le app della riga. Le altre restano in Tutte le app.</string>
     <string name="help_order">Manuale tiene il tuo ordine. Più usate mette all\'inizio le app che apri di più.</string>
     <string name="help_icon_style">Premi ‹ › per provare ogni stile. La riga cambia mentre premi.</string>

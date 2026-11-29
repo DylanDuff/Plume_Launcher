@@ -46,7 +46,6 @@
     <string name="scan_hint">Telefonunuzun kamerasıyla tarayın veya bu adresi açın. Telefon ve TV aynı Wi-Fi ağında olmalıdır.</string>
     <string name="add_from_your_phone">Telefonunuzdan ekleyin</string>
     <string name="done">Bitti</string>
-    <string name="edit_apps_row">Uygulama satırını düzenle</string>
     <string name="theme">Tema</string>
     <string name="sort_apps">Uygulamaları sırala</string>
     <string name="row_size">Boyut</string>
@@ -89,8 +88,6 @@
     <string name="app_info">Uygulama bilgisi</string>
     <string name="remove_from_cw">İzlemeye Devam Et\'ten kaldır</string>
     <string name="open_app">Uygulamayı aç</string>
-    <string name="moving_hint">Taşıma:  ◀ ▶ hareket  ·  OK yerleştir</string>
-    <string name="editing_hint">Uygulama satırı düzenleme:  OK seç / bırak  ·  ◀ ▶ hareket  ·  Geri bitti</string>
     <string name="off">Kapalı</string>
     <string name="on">Açık</string>
     <string name="system_default">Sistem varsayılanı</string>

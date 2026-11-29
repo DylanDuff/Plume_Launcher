@@ -61,7 +61,6 @@
     <string name="scan_hint">Escaneie com a câmera do celular ou abra este endereço. Celular e TV precisam estar no mesmo Wi-Fi.</string>
     <string name="add_from_your_phone">Adicionar do seu celular</string>
     <string name="done">Concluir</string>
-    <string name="edit_apps_row">Reorganizar apps</string>
     <string name="theme">Tema</string>
     <string name="app_animations">Abrir a partir do bloco</string>
     <string name="glass">Vidro</string>
@@ -120,8 +119,6 @@
     <string name="cant_uninstall">Não é possível desinstalar este app</string>
     <string name="remove_from_cw">Remover de Continuar assistindo</string>
     <string name="open_app">Abrir app</string>
-    <string name="moving_hint">Movendo:  ◀ ▶ mover  ·  OK posicionar</string>
-    <string name="editing_hint">Editando a fileira de apps:  OK pegar/soltar  ·  ◀ ▶ mover  ·  Voltar concluir</string>
     <string name="off">Desligado</string>
     <string name="on">Ligado</string>
     <string name="system_default">Padrão do sistema</string>
@@ -184,7 +181,6 @@
     <string name="help_updates">O Plume verifica uma nova versão uma vez por dia. Instale aqui.</string>
     <string name="help_finish_setup">O Início ainda abre a tela inicial da própria TV. Configure para abrir o Plume.</string>
     <string name="help_location">Para o clima e para o nascer e pôr do sol no Automático. O Automático descobre pelo seu endereço de internet.</string>
-    <string name="help_rearrange">Mova os apps da fileira. Você também pode segurar OK sobre um app.</string>
     <string name="help_choose_apps">Escolha os apps da fileira. Os outros ficam em Todos os apps.</string>
     <string name="help_order">Manual mantém sua ordem. Mais usados coloca no início os apps que você mais abre.</string>
     <string name="help_icon_style">Pressione Esquerda ou Direita para experimentar cada estilo. A fileira muda enquanto você pressiona.</string>

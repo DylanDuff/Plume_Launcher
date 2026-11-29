@@ -3321,7 +3321,6 @@ class MainActivity : Activity() {
             },
         )
         val rows = linkedMapOf<Int, Triple<String, String, () -> Unit>>(
-            R.string.edit_apps_row to Triple(getString(R.string.edit_apps_row), "") { closeLauncherSettings(); startEdit(grab = null) },
             R.string.theme to Triple(getString(R.string.theme), getString(mapOf("light" to R.string.theme_light, "dark" to R.string.theme_dark, "wallpaper" to R.string.theme_wallpaper, "auto" to R.string.theme_auto)[theme] ?: R.string.theme_light)) {
                 steps[R.string.theme]!!(1)
             },
@@ -3570,7 +3569,7 @@ class MainActivity : Activity() {
             Triple(R.string.section_style, "${wallpaperName(wall)} · ${rows[R.string.theme]!!.second}",
                 listOf(WALLPAPER_CARD, R.string.theme, R.string.glass, R.string.app_animations)),
             Triple(R.string.section_app_row, "${rows[R.string.apps_in_row]!!.second} · ${rows[R.string.row_position]!!.second}",
-                listOfNotNull(R.string.edit_apps_row, R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
+                listOfNotNull(R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
                 R.string.show_icons, R.string.shows_from, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows,
@@ -5247,7 +5246,7 @@ class MainActivity : Activity() {
     private fun appMenu(v: View) {
         val pkg = v.tag as String
         holdMenu(v, listOfNotNull(
-            getString(R.string.move) to { startEdit(grab = v, once = true) },
+            getString(R.string.move) to { startEdit(grab = v) },
             if (pkg.startsWith(HDMI)) null else getString(R.string.change_app_picture) to {
                 appPictures(pkg, v.contentDescription.toString())
             },
@@ -5498,27 +5497,61 @@ class MainActivity : Activity() {
     /** The row's apps, without the All apps tile at its end. */
     private fun appTileCount() = appRow.childCount - if (appRow.getChildAt(appRow.childCount - 1)?.tag == ALL_APPS_TILE) 1 else 0
 
-    private var moveOnce = false // moving one app from the hold menu: OK places it and editing ends
-
-    private fun startEdit(grab: View?, once: Boolean = false) {
+    /**
+     * Editing the apps row, from Move in an app's hold menu: OK picks a tile up or puts it down, Left and Right move the
+     * one held, and editing goes on (OK on another tile picks that one up) until Back. While a tile is held, the
+     * others fade, so the one moving stands out.
+     */
+    private fun startEdit(grab: View?) {
         editing = true
-        moveOnce = once
-        appsTitle.text = if (once) getString(R.string.moving_hint) else getString(R.string.editing_hint)
         appsTitle.visibility = View.VISIBLE
         (grab ?: appRow.getChildAt(0)).requestFocus()
         setGrabbed(grab)
     }
 
     private fun setGrabbed(v: View?) {
-        grabbed?.alpha = 1f
         grabbed = v
-        v?.alpha = 0.6f
+        for (i in 0 until appRow.childCount) appRow.getChildAt(i).let { fadeTile(it, v != null && it !== v) }
+        appsTitle.text = editHint(held = v != null)
+    }
+
+    // The faded tiles' own image and text alphas, to put back. Their content fades, not the tile view, so no row-wide
+    // offscreen buffer is drawn each frame (see the GPU budget in CLAUDE.md).
+    private val tileAlphas = java.util.WeakHashMap<View, Float>()
+
+    private fun fadeTile(tile: View, faded: Boolean) {
+        fun walk(v: View) {
+            if (v is ImageView || v is TextView) {
+                if (faded) {
+                    tileAlphas.getOrPut(v) { v.alpha }
+                    v.animate().alpha(.3f).setDuration(150).start()
+                } else tileAlphas.remove(v)?.let { v.animate().alpha(it).setDuration(150).start() }
+            }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(tile)
+    }
+
+    /** The keys while editing, as key caps and arrows with a word each: what the next press does. */
+    private fun editHint(held: Boolean): CharSequence {
+        val size = (appsTitle.textSize * 1.25f).toInt()
+        val text = SpannableStringBuilder()
+        fun icon(res: Int) = text.append(" ", KeyIcon(getDrawable(res)!!.mutate(), size), 0)
+        fun cap(key: String) = text.append(key, KeyCap(dp(1).toFloat(), dp(5).toFloat(), dp(2).toFloat(), dp(4).toFloat()), 0)
+        fun says(word: Int) = text.append(" ").append(getString(word)).append("     ")
+        if (held) {
+            icon(R.drawable.ms_chevron_left); icon(R.drawable.ms_chevron_right); says(R.string.edit_move)
+            cap(getString(R.string.edit_ok)); says(R.string.edit_place)
+        } else {
+            cap(getString(R.string.edit_ok)); says(R.string.edit_pick_up)
+        }
+        cap(getString(R.string.edit_back)); says(R.string.done)
+        return text.trimEnd()
     }
 
     private fun endEdit() {
         setGrabbed(null)
         editing = false
-        moveOnce = false
         appsTitle.visibility = View.GONE
         val row = (0 until appTileCount()).map { appRow.getChildAt(it).tag as String }
         saveOrder(row + sortedApps().map { it.pkg }.filter { it !in row })
@@ -5535,7 +5568,7 @@ class MainActivity : Activity() {
         val i = appRow.indexOfChild(v)
         if (confirm) {
             if (e.action == KeyEvent.ACTION_UP && i in 0 until appTileCount()) {
-                if (moveOnce) endEdit() else setGrabbed(if (grabbed === v) null else v)
+                setGrabbed(if (grabbed === v) null else v)
             }
             return true
         }
@@ -8085,7 +8118,7 @@ class MainActivity : Activity() {
             R.string.perm_listings to R.drawable.ms_live_tv, R.string.backup to R.drawable.ms_folder, R.string.updates to R.drawable.ms_system_update,
             R.string.experiments to R.drawable.ms_science, R.string.preview_home_setup to R.drawable.ms_code,
             R.string.theme to R.drawable.ms_contrast, R.string.glass to R.drawable.ms_blur_on, R.string.app_animations to R.drawable.ms_open_in_full,
-            R.string.edit_apps_row to R.drawable.ms_swap_horiz, R.string.apps_in_row to R.drawable.ms_checklist, R.string.live_inputs to R.drawable.ic_hdmi, R.string.sort_apps to R.drawable.ms_sort,
+            R.string.apps_in_row to R.drawable.ms_checklist, R.string.live_inputs to R.drawable.ic_hdmi, R.string.sort_apps to R.drawable.ms_sort,
             R.string.icon_style to R.drawable.ms_apps, R.string.icon_pack to R.drawable.ms_apps, R.string.row_size to R.drawable.ms_format_size, R.string.app_names to R.drawable.ms_label,
             R.string.row_position to R.drawable.ms_format_align_left,
             R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, 
@@ -8126,7 +8159,7 @@ class MainActivity : Activity() {
             R.string.section_app_row to R.string.help_apps_row, R.string.bottom_row to R.string.help_shows_row,
             R.string.section_screensaver to R.string.help_screensaver, R.string.section_remote_home to R.string.help_remote_home,
             R.string.weather_location to R.string.help_location,
-            R.string.edit_apps_row to R.string.help_rearrange, R.string.apps_in_row to R.string.help_choose_apps, R.string.live_inputs to R.string.help_live_inputs,
+            R.string.apps_in_row to R.string.help_choose_apps, R.string.live_inputs to R.string.help_live_inputs,
             R.string.sort_apps to R.string.help_order, R.string.icon_style to R.string.help_icon_style, R.string.icon_pack to R.string.help_icon_pack, R.string.row_size to R.string.help_row_size,
             R.string.apps_when_hidden to R.string.help_apps_when_hidden,
             R.string.show_icons to R.string.help_show_icons,

@@ -61,7 +61,6 @@
     <string name="scan_hint">Scan with your phone\'s camera, or open this address. Phone and TV must be on the same Wi-Fi.</string>
     <string name="add_from_your_phone">Add from Phone</string>
     <string name="done">Done</string>
-    <string name="edit_apps_row">Rearrange Apps</string>
     <string name="theme">Theme</string>
     <string name="app_animations">Open from Tile</string>
     <string name="glass">Glass</string>
@@ -165,8 +164,6 @@
     <string name="hide_show">Hide this show</string>
     <string name="show_hidden">Show hidden</string>
     <string name="open_app">Open app</string>
-    <string name="moving_hint">Moving:  ◀ ▶ move  ·  OK place</string>
-    <string name="editing_hint">Editing apps row:  OK pick up / drop  ·  ◀ ▶ move  ·  Back done</string>
     <string name="off">Off</string>
     <string name="on">On</string>
     <string name="system_default">System default</string>
@@ -302,7 +299,6 @@
     <string name="version_row">Version %1$s</string>
     <string name="help_finish_setup">Home still opens the TV\'s own home screen. Finish setup to change that.</string>
     <string name="help_location">For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address.</string>
-    <string name="help_rearrange">Move the apps in the row. You can also hold OK on an app.</string>
     <string name="choose_apps_hint">OK adds an app to the row or takes it out. The others stay in All apps.</string>
     <string name="help_choose_apps">Choose the apps in the row. The others stay in All apps.</string>
     <string name="help_order">Manual keeps your order. Most used puts the apps you open most at the start.</string>
@@ -532,4 +528,10 @@
     <string name="shuffle_scenes">Shuffle Scenes</string>
     <string name="help_shuffle_scenes">Scenes from the whole collection, changing on the Shuffle interval. The next one downloads in the background; each change downloads a large video, so Every Day or longer is recommended.</string>
     <string name="every_recommended_scenes">Recommended for scenes</string>
+    <!-- The keys while editing the apps row: key caps and a word for what each does. -->
+    <string name="edit_ok">OK</string>
+    <string name="edit_back">Back</string>
+    <string name="edit_move">Move</string>
+    <string name="edit_place">Place</string>
+    <string name="edit_pick_up">Pick Up</string>
 </resources>

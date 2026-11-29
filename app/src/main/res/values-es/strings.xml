@@ -68,7 +68,6 @@
     <string name="scan_hint">Escanea con la cámara de tu teléfono o abre esta dirección. El teléfono y la TV deben estar en el mismo Wi-Fi.</string>
     <string name="add_from_your_phone">Añadir desde tu teléfono</string>
     <string name="done">Listo</string>
-    <string name="edit_apps_row">Reordenar apps</string>
     <string name="theme">Tema</string>
     <string name="app_animations">Animación al abrir</string>
     <string name="glass">Cristal</string>
@@ -136,8 +135,6 @@
     <string name="cant_uninstall">No se puede desinstalar esta app</string>
     <string name="remove_from_cw">Quitar de Seguir viendo</string>
     <string name="open_app">Abrir app</string>
-    <string name="moving_hint">Moviendo:  ◀ ▶ mover  ·  OK colocar</string>
-    <string name="editing_hint">Editando fila de apps:  OK tomar / soltar  ·  ◀ ▶ mover  ·  Atrás listo</string>
     <string name="off">Desactivado</string>
     <string name="on">Activado</string>
     <string name="system_default">Predeterminado del sistema</string>
@@ -216,7 +213,6 @@
     <string name="help_updates">Plume busca una versión nueva una vez al día. Instálala aquí.</string>
     <string name="help_finish_setup">Inicio todavía abre la pantalla de inicio propia de la TV. Configúralo para que abra Plume.</string>
     <string name="help_location">Para el clima y para el amanecer y el atardecer en Auto. Automático la obtiene de tu dirección de internet.</string>
-    <string name="help_rearrange">Mueve las apps de la fila. También puedes mantener pulsado OK sobre una app.</string>
     <string name="help_choose_apps">Elige las apps de la fila. Las demás siguen en Todas las apps.</string>
     <string name="help_order">Manual mantiene tu orden. Más usadas pone primero las apps que más abres.</string>
     <string name="help_icon_style">Pulsa ‹ › para probar cada estilo. La fila cambia mientras pulsas.</string>

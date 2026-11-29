@@ -691,7 +691,6 @@ const SECTIONS = {
         help: "Which apps are in the row, their order and how they look.",
         summary: () => `${P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`} · ${ROW_ALIGN.find((a) => a[0] === P.row_align)[1]}`,
         rows: () => [
-            nav("edit_apps_row", "Rearrange Apps", { icon: "swap_horiz", help: "Move the apps in the row. You can also hold OK on an app.", ok: () => closePanel("Closes the panel and starts editing the row (startEdit).") }),
             nav("apps_in_row", "Choose Apps", { icon: "checklist", value: P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`, help: "Choose the apps in the row. The others stay in All apps.", ok: () => go("chooseApps") }),
             E.hdmi && toggle("live_inputs", "Show Inputs with a Signal", "inputs_live", { icon: "settings_input_hdmi", help: "An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show." }),
             menuChoice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most Used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start." }),

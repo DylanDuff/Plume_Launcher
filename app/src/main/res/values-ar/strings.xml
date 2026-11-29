@@ -46,7 +46,6 @@
     <string name="scan_hint">امسح الرمز بكاميرا هاتفك، أو افتح هذا العنوان. يجب أن يكون الهاتف والتلفاز على نفس شبكة Wi-Fi.</string>
     <string name="add_from_your_phone">إضافة من هاتفك</string>
     <string name="done">تم</string>
-    <string name="edit_apps_row">تعديل صف التطبيقات</string>
     <string name="theme">المظهر</string>
     <string name="sort_apps">ترتيب التطبيقات</string>
     <string name="row_size">الحجم</string>
@@ -89,8 +88,6 @@
     <string name="app_info">معلومات التطبيق</string>
     <string name="remove_from_cw">إزالة من متابعة المشاهدة</string>
     <string name="open_app">فتح التطبيق</string>
-    <string name="moving_hint">نقل:  ◀ ▶ تحريك  ·  OK وضع</string>
-    <string name="editing_hint">تعديل صف التطبيقات:  OK التقاط / وضع  ·  ◀ ▶ تحريك  ·  رجوع للإنهاء</string>
     <string name="off">متوقف</string>
     <string name="on">يعمل</string>
     <string name="system_default">افتراضي النظام</string>

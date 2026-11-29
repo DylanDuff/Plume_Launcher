@@ -131,6 +131,8 @@ on slow TVs). Do not add libraries.
   has no window blur (`mBlurEnabled=false`, fixed in firmware), so the overlay is solid `#131D23`, Google TV's own.
 - **Stock home visit**: the Home service covers the stock home whenever it shows. Opening it on purpose
   (`openStockHome`) sets `HomeWatch.visiting`, which an app window, `goHome` or Plume's `onResume` ends.
+- **Editing the app row** starts from Move in an app's hold menu (`startEdit`); OK picks up/places, Back ends.
+  Faded tiles fade their image and text (`fadeTile`), never the tile view. The hint uses `KeyCap`/`KeyIcon` spans.
 - **App row**: its last child is the All apps tile (tag `ALL_APPS_TILE`), not an app. Code that treats row
   children as apps (editing, saving the order, the hold menu) must stop at `appTileCount()`.
 - **Overlays**: `homeFocusable(false)` blocks focus behind All apps / settings; new home containers must be

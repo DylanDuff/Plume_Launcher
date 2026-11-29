@@ -53,6 +53,10 @@ Started 2026-11-29, made in the app and the prototype together.
   help (28–32dp) only when there's more to scroll that way (app: ScrollView fading edge; prototype: CSS mask).
 - [x] Page notes (Backup, Rows, Add a Key, key pages, Photo of the Day, Live Wallpapers…) share one style: 14sp,
   16dp in like the title (`pageNote`). Backup's had no inset at all. Text fields' text starts 16dp in too.
+- [x] **Editing the apps row**: Move (an app's hold menu) opens the full edit mode: OK picks a tile up or puts it
+  down, Left/Right move the one held, OK on another tile picks it up, Back ends. The other tiles fade while one is
+  held. The hint above the row is key caps and arrows with a word each ("‹ › Move · OK Place · Back Done").
+  Rearrange Apps is dropped from Apps Row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).
 - [x] Prototype brought in line with batch 1 as built: Theme's per-choice help, Photo of the Day without a
   "Today:" line, Show on Cue as a menu, Glass/Appearance/Theme help as in the app.

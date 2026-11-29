@@ -46,7 +46,6 @@
     <string name="scan_hint">Scannez avec l\'appareil photo de votre téléphone, ou ouvrez cette adresse. Le téléphone et la TV doivent être sur le même Wi-Fi.</string>
     <string name="add_from_your_phone">Ajouter depuis votre téléphone</string>
     <string name="done">Terminé</string>
-    <string name="edit_apps_row">Modifier la ligne d\'applis</string>
     <string name="theme">Thème</string>
     <string name="app_animations">Animations des applis</string>
     <string name="glass">Verre dépoli</string>
@@ -98,8 +97,6 @@
     <string name="cant_uninstall">Impossible de désinstaller cette appli</string>
     <string name="remove_from_cw">Retirer de Reprendre la lecture</string>
     <string name="open_app">Ouvrir l\'appli</string>
-    <string name="moving_hint">Déplacement :  ◀ ▶ déplacer  ·  OK placer</string>
-    <string name="editing_hint">Modification de la ligne d\'applis :  OK prendre / déposer  ·  ◀ ▶ déplacer  ·  Retour terminer</string>
     <string name="off">Désactivé</string>
     <string name="on">Activé</string>
     <string name="system_default">Par défaut (système)</string>
