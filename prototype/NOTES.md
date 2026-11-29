@@ -4,6 +4,8 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: Settings Button Opens Control Center is renamed **Override Control Shade** (`settings_key`). Its
+  help still explains what it does (the remote's gear button opens Plume's control center).
 - 2026-11-29: **No groups on the main list.** One list: (Finish Setup), Wallpaper, Style, Clock & Weather, Apps
   Row, Shows Row, Cue, Screensaver, Home & Remote, **Advanced**. Advanced (icon tune, no second line) opens a page with Backup, Updates, an **Experiments** switch (pref `experiments`, off; not
   wired to anything yet) and, on debug builds, Preview Home Setup Popups.

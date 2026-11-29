@@ -765,7 +765,7 @@ const SECTIONS = {
                 help: fire() ? "Home opens Plume. For recent apps, hold OK on All apps." : "Home opens Plume. Press Home twice for recent apps. Hold Home to open the TV's own dashboard.",
                 after: () => { if (!E.home) E.homeOff = true; if (E.home && !E.adb) toast("Without the adb permission this opens Android's Accessibility screen"); },
             }),
-            !fire() && toggle("settings_key", "Settings Button Opens Control Center", "settings_key", { icon: "settings_remote", help: "The remote's gear button opens Plume's control center instead of Google TV's panel, from any app. Needs Home Opens Plume." }),
+            !fire() && toggle("settings_key", "Override Control Shade", "settings_key", { icon: "settings_remote", help: "The remote's gear button opens Plume's control center instead of Google TV's panel, from any app. Needs Home Opens Plume." }),
             E.kind === "android" && nav("default_launcher", "Home App", { icon: "home_app_logo", value: E.home ? "Plume" : "Press to set", help: "On Android TV, Plume can be the home app. Google TV keeps its own: use Home opens Plume there.", ok: () => toast("Asks Android to make Plume the home app") }),
             !fire() && toggle("smooth_volume", "Smooth Volume", "smooth_volume", {
                 icon: "volume_up", sub: P.smooth_volume ? (P.recent_previews && E.sdk30 ? "Paused for previews" : "Home opens slower") : null,
