@@ -385,6 +385,18 @@ body.catalogue #catalogue { display: block; }
 <section id="catalogue"></section>
 <script>
 "use strict";
+/* A feature row's second line when a permission it needs is missing. */
+const NEEDS = { listener: "Needs notification access", overlay: "Needs show over apps", home: "Needs accessibility" };
+function permissionRows() {
+    return [
+        nav("perm_accessibility", "Accessibility", { icon: "accessibility_new", value: E.home ? "Allowed" : "Give access", sub: "Home button, Control Shade, remote keys", help: "Plume's Home button service: also Smooth Volume, App Window Previews and Cue alerts over apps. Turned on with Home Opens Plume in Home & Remote.", ok: () => toast("Opens Android's Accessibility screen") }),
+        nav("perm_notifications", "Notification Access", { icon: "notifications", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", sub: "Cue, Now Playing in the Control Shade", help: "Plume reads only what Cue and the Control Shade show, and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
+        nav("perm_overlay", "Show Over Apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", sub: "Cue alerts over other apps", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
+        nav("perm_secure", "Secure Settings", { icon: "admin_panel_settings", value: E.adb ? "Allowed" : "Needs ADB", sub: "Screensaver timing, Home Opens Plume", help: "Lets Plume change the screensaver timeout and switch its Home button service on itself.", ok: () => (E.adb ? toast("Allowed") : go("secureSettings")) }),
+        nav("perm_listings", "TV Listings", { icon: "live_tv", value: E.listings ? "Allowed" : "Give access", sub: "Shows row", help: "Lets Plume read Continue Watching and the rows your apps add.", ok: () => toast(E.listings ? "Allowed" : "Asks Android for the permission") }),
+    ];
+}
+
 /* Settings values (P, the SharedPreferences keys) and the device (E). They reset on reload. */
 const DEFAULTS = {
     theme: "light", glass_style: "frosted", app_anim: true,
@@ -402,7 +414,7 @@ const DEFAULTS = {
 };
 const ENV_DEFAULTS = {
     kind: "google", hdmi: true, seerr: false, home: true, homeOff: false, adb: false, debug: true, sdk30: true, stock: true,
-    multiYt: false, listener: true, overlay: false, overlayBlocked: false, unsplashKey: false, located: true,
+    multiYt: false, listener: true, overlay: false, overlayBlocked: false, unsplashKey: false, located: true, listings: true,
 };
 let P = structuredClone(DEFAULTS);
 let E = structuredClone(ENV_DEFAULTS);
@@ -713,15 +725,13 @@ const SECTIONS = {
             if (!P.isl_on) return [cue, timers];
             const alerts = P.isl_alerts;
             return [
-                nav("isl_access", "Notification Access", { icon: "lock", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", help: "Needed for music and alerts from other apps. Plume reads only what Cue shows and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
-                nav("isl_overlay_access", "Show Over Apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
                 cue, timers,
-                toggle("isl_music", "Music", "isl_music", { icon: "music_note", help: "Music that plays in other apps, with its controls." }),
+                toggle("isl_music", "Music", "isl_music", { icon: "music_note", sub: P.isl_music && !E.listener ? NEEDS.listener : null, help: "Music that plays in other apps, with its controls." }),
                 P.isl_music && choice("isl_idle", "Hide Music When Paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
-                toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", help: "Calls, doorbells and other alerts from apps." }),
+                toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", sub: P.isl_alerts && !E.listener ? NEEDS.listener : null, help: "Calls, doorbells and other alerts from apps." }),
                 alerts && choice("isl_privacy", "Alert Privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App Only"], ["hidden", "Calls Only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert." }),
                 alerts && nav("isl_alert_apps", "Alert Apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps") }),
-                alerts && toggle("isl_overlay", "Alerts Over Apps", "isl_overlay", { icon: "open_in_full", help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
+                alerts && toggle("isl_overlay", "Alerts Over Apps", "isl_overlay", { icon: "open_in_full", sub: P.isl_overlay ? (E.overlayBlocked ? "Not on this TV" : !E.overlay ? NEEDS.overlay : !E.home ? NEEDS.home : null) : null, help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
                 alerts && choice("isl_alert_time", "Alert Time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
                 toggle("isl_sports", "Sports", "isl_sports", { icon: "public", help: "Live scores of your games and teams, from ESPN." }),
                 P.isl_sports && nav("isl_games", "Games", { icon: "play_circle", value: P.pinned.length ? `${P.pinned.length} on Cue` : "", chev: P.pinned.length === 0, help: "Pick a game to follow it, or add your teams to see all their games.", ok: () => go("games") }),
@@ -754,6 +764,16 @@ const SECTIONS = {
             nav("test_screensaver", "Preview", { icon: "play_circle", help: "Starts the screensaver now. Press any button to stop it.", ok: () => toast(`Starts ${screensaverName()} now (testScreensaver)`) }),
             nav("screensaver_timing", "Start After", { icon: "timer", value: SS_DELAYS.find((d) => d[0] === P.ss_delay)?.[1] ?? "", help: "Choose how long the TV waits before it starts the screensaver. This also changes the TV inactivity timeout.", ok: () => go("startAfter") }),
         ],
+    },
+    // What Plume is allowed to do. Each row says what depends on it; OK opens Android's screen for it (or the adb steps).
+    permissions: {
+        t: "Permissions", icon: "verified_user",
+        help: "What Plume is allowed to do on this TV, and what each permission is for.",
+        summary: () => {
+            const missing = permissionRows().filter((r) => r.value !== "Allowed").length;
+            return missing === 0 ? "All allowed" : plural(missing, "%d needs access", "%d need access");
+        },
+        rows: () => permissionRows(),
     },
     remote: {
         t: "Home & Remote", icon: "settings_remote",
@@ -816,7 +836,7 @@ const PAGES = {
         rows: [
             !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
             nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
-            ...["style", "clock", "apps", "shows", "cue", "screensaver", "remote"].map(sectionRow),
+            ...["style", "clock", "apps", "shows", "cue", "screensaver", "remote", "permissions"].map(sectionRow),
             nav("advanced", "Advanced", { icon: "tune", chev: true, help: "Backup, updates and experiments.", ok: () => go("advanced") }),
         ].filter(Boolean),
     }),
@@ -837,6 +857,14 @@ const PAGES = {
     style: sectionPage("style"),
     screensaver: sectionPage("screensaver"),
     remote: sectionPage("remote"),
+    permissions: sectionPage("permissions"),
+    secureSettings: () => ({
+        title: "Secure Settings",
+        rows: [
+            { id: "grant", text: true, html: `This TV has no screen for this permission. Grant it once with ADB from a computer on the same network:<code>adb shell pm grant dev.plume android.permission.WRITE_SECURE_SETTINGS</code>` },
+            nav("done", "Done", { ok: back }),
+        ],
+    }),
 
     /* Wallpaper */
     wallpaper: () => ({

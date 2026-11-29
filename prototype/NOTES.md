@@ -4,6 +4,13 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Permissions** is a top-level page (after Home & Remote): Accessibility, Notification Access, Show
+  Over Apps, Secure Settings (adb), TV Listings. Each row: state as its value (Allowed / Give access / Needs ADB /
+  Not on this TV), what depends on it as the second line, OK opens Android's screen or the adb steps. Its main-list
+  line reads "All allowed" or "N need access". Cue loses its Notification Access and Show Over Apps rows; a feature
+  missing a permission says so in its second line ("Needs notification access", "Needs show over apps", "Needs
+  accessibility"). Why: notification access also feeds the Control Shade's Now Playing card, and accessibility
+  runs the shade over apps, so these aren't Cue's. Home Opens Plume stays a switch in Home & Remote.
 - 2026-11-29: Settings Button Opens Control Center is renamed **Override Control Shade** (`settings_key`). Its
   help still explains what it does (the remote's gear button opens Plume's control center).
 - 2026-11-29: **No groups on the main list.** One list: (Finish Setup), Wallpaper, Style, Clock & Weather, Apps
