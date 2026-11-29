@@ -1809,6 +1809,7 @@ function fit() {
     document.getElementById("stage").style.transform = `scale(${scale}) translate(-50%, -50%)`;
 }
 window.addEventListener("resize", fit);
+fit();
 render();
 if (location.hash === "#components") setCatalogue(true);
 </script>
