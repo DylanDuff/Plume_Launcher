@@ -4,6 +4,8 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Per Channel is the default** for Shows Row → Rows. The app falls back to Mixed today
+  (`ShowRows.mode` returns `MIXED` when nothing is saved); change that fallback to `PER_CHANNEL`.
 - 2026-11-29: **Every chip choice is a menu now** (same as Theme): Glass, Clock Style, Clock Size, Units, Order,
   Icon Style, App Names, When to Show, When Hidden, App Mark, Open YouTube With, Hide Music When Paused, Alert
   Privacy, Alert Time. The chips (beside and under the title) and the ‹ › stepped value are gone; Left/Right do
