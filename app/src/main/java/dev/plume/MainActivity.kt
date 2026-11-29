@@ -8454,8 +8454,9 @@ class MainActivity : Activity() {
         if (v.getTag(R.id.poster_loaded) == uri) return
         v.setTag(R.id.poster_loaded, uri)
         val next = BitmapDrawable(resources, bmp)
-        val old = v.drawable.let { if (it is TransitionDrawable) it.getDrawable(1) else it }
-        if (old == null || !ValueAnimator.areAnimatorsEnabled()) {
+        // A card's first picture fades in over its plain ground (the skeleton look), not in one frame.
+        val old = v.drawable.let { if (it is TransitionDrawable) it.getDrawable(1) else it } ?: ColorDrawable(Color.TRANSPARENT)
+        if (!ValueAnimator.areAnimatorsEnabled()) {
             v.setImageDrawable(next)
             return
         }
