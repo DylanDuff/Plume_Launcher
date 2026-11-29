@@ -224,9 +224,9 @@ internal fun titleCase(s: String): String {
     }.joinToString(" ")
 }
 
-/** A show's facts for its detail line: the year it started, two genres and its [seasons] ("2019 · Drama, Comedy · 3 Seasons"). */
-internal fun showFacts(year: Int?, genres: List<String>, seasons: String?): String? =
-    listOfNotNull(year?.toString(), genres.take(2).joinToString(", ").ifEmpty { null }, seasons).joinToString(" · ").ifEmpty { null }
+/** A show's facts for its detail line: the year it started and its [seasons] ("2019 · 3 Seasons"). */
+internal fun showFacts(year: Int?, seasons: String?): String? =
+    listOfNotNull(year?.toString(), seasons).joinToString(" · ").ifEmpty { null }
 
 internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }
 
@@ -7010,7 +7010,7 @@ class MainActivity : Activity() {
         val episode = if (i.season != null && i.episode != null) getString(R.string.season_episode, i.season.toString(), i.episode.toString()) else null
         val facts = when {
             i.movie -> movieFacts(i.year, i.genres, left != null)
-            episode == null -> showFacts(i.year, i.genres, i.seasons?.let { resources.getQuantityString(R.plurals.jf_seasons, it, it) }) // a show itself
+            episode == null -> showFacts(i.year, i.seasons?.let { resources.getQuantityString(R.plurals.jf_seasons, it, it) }) // a show itself
             else -> listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }
         }
         val sub = listOfNotNull(facts, left).joinToString(" - ")

@@ -141,9 +141,9 @@ class ContinueWatchingTest {
         assertEquals("Continue Watching in the Living Room", titleCase("continue watching in the living room"))
     }
 
-    @Test fun aShowShowsItsYearGenresAndSeasons() {
-        assertEquals("2019 · Drama, Comedy · 3 Seasons", showFacts(2019, listOf("Drama", "Comedy", "Romance"), "3 Seasons"))
-        assertEquals("Drama", showFacts(null, listOf("Drama"), null))
-        assertEquals(null, showFacts(null, emptyList(), null))
+    @Test fun aShowShowsItsYearAndSeasons() {
+        assertEquals("2019 · 3 Seasons", showFacts(2019, "3 Seasons"))
+        assertEquals("2019", showFacts(2019, null))
+        assertEquals(null, showFacts(null, null))
     }
 }
