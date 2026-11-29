@@ -36,39 +36,39 @@ internal interface ControlActions {
 
 /** The control center's items, the same wherever it shows. ControlCenter puts each in Google TV's place for it. */
 internal fun controlItems(c: Context, x: ControlActions): List<ControlTile> = listOfNotNull(
-    ControlTile("system", { R.drawable.ic_settings }, { c.getString(R.string.cc_all_settings) }) { x.settings(Settings.ACTION_SETTINGS) },
+    ControlTile("system", { R.drawable.so_settings }, { c.getString(R.string.cc_all_settings) }) { x.settings(Settings.ACTION_SETTINGS) },
     ControlTile("plume", { R.drawable.ic_plume }, { c.getString(R.string.plume_settings) }, { x.plumeStatus() }) { x.plumeSettings() },
-    ControlTile("screensaver", { R.drawable.ms_bedtime }, { c.getString(R.string.screensaver) }) { x.screensaver() },
+    ControlTile("screensaver", { R.drawable.so_moon_sleep }, { c.getString(R.string.screensaver) }) { x.screensaver() },
     if (!MainActivity.hasSourcesKnown()) null
-    else ControlTile("sources", { R.drawable.ic_sources }, { c.getString(R.string.sources) }, leaves = false,
+    else ControlTile("sources", { R.drawable.so_plug_circle }, { c.getString(R.string.sources) }, leaves = false,
         expand = { MainActivity.controlSources(c, if (x.pinsInputs) x::pinInput else null) }) {},
-    ControlTile("display", { R.drawable.ic_display }, { c.getString(R.string.cc_display) }) { x.settings(Settings.ACTION_DISPLAY_SETTINGS) },
+    ControlTile("display", { R.drawable.so_display }, { c.getString(R.string.cc_display) }) { x.settings(Settings.ACTION_DISPLAY_SETTINGS) },
     // The TV's own sound menu, over the screen as Google TV's panel opens it; Android's sound page where there is none.
-    ControlTile("sound", { R.drawable.ms_volume_up }, { c.getString(R.string.cc_sound) }) {
+    ControlTile("sound", { R.drawable.so_volume_loud }, { c.getString(R.string.cc_sound) }) {
         x.settings(MainActivity.TV_SOUND, also = Settings.ACTION_SOUND_SETTINGS)
     },
     ControlTile("wifi", { netIcon(c) }, { netTitle(c) }, { netStatus(c) }) { x.settings(Settings.ACTION_WIFI_SETTINGS) },
-    ControlTile("recents", { R.drawable.ic_history }, { c.getString(R.string.recent_apps) }) { x.recents() },
+    ControlTile("recents", { R.drawable.so_history }, { c.getString(R.string.recent_apps) }) { x.recents() },
     // Android TV has no Bluetooth page of its own: its paired devices live under Remotes & accessories.
-    ControlTile("bluetooth", { R.drawable.ic_bluetooth }, { c.getString(R.string.cc_bluetooth) }) {
+    ControlTile("bluetooth", { R.drawable.so_bluetooth }, { c.getString(R.string.cc_bluetooth) }) {
         x.settings(Settings.ACTION_BLUETOOTH_SETTINGS, also = MainActivity.TV_ACCESSORIES)
     },
-    ControlTile("accessibility", { R.drawable.ic_accessibility }, { c.getString(R.string.cc_accessibility) }) {
+    ControlTile("accessibility", { R.drawable.so_accessibility }, { c.getString(R.string.cc_accessibility) }) {
         x.settings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
     },
     nowPlaying(c, x),
     // Cue → Timers off hides timers here too.
     if (!c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("isl_timers", true)) null
-    else ControlTile("timer", { R.drawable.ms_timer }, { c.getString(R.string.isl_timers) }, { timerStatus() }, leaves = false,
+    else ControlTile("timer", { R.drawable.so_alarm }, { c.getString(R.string.isl_timers) }, { timerStatus() }, leaves = false,
         expand = { timerChoices(c, x) }) {},
-    ControlTile("power", { R.drawable.ic_power }, { c.getString(R.string.act_power) }, leaves = false) { x.power(it) },
+    ControlTile("power", { R.drawable.so_power }, { c.getString(R.string.act_power) }, leaves = false) { x.power(it) },
 )
 
 /** What plays now, as a card: OK plays or pauses it. Read live, as it changes under the card. Null when nothing plays. */
 private fun nowPlaying(c: Context, x: ControlActions): ControlTile? {
     x.media()?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() } ?: return null
     fun playing() = x.media()?.playbackState?.state == PlaybackState.STATE_PLAYING
-    return ControlTile("media", { if (playing()) R.drawable.ic_pause else R.drawable.ic_play },
+    return ControlTile("media", { if (playing()) R.drawable.so_pause else R.drawable.so_play },
         { x.media()?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty() },
         {
             val app = x.media()?.packageName?.let { p ->
@@ -90,19 +90,19 @@ private fun timerChoices(c: Context, x: ControlActions): List<ControlChoice> {
     fun recent() = prefs.getString(CUE_RECENT_PREF, null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: CUE_RECENT
     fun save(list: List<Int>) = prefs.edit().putString(CUE_RECENT_PREF, list.joinToString(",")).apply()
     return recent().map { m ->
-        ControlChoice(c.resources.getQuantityString(R.plurals.isl_minutes, m, m), c.getDrawable(R.drawable.ms_timer), null,
+        ControlChoice(c.resources.getQuantityString(R.plurals.isl_minutes, m, m), c.getDrawable(R.drawable.so_alarm), null,
             hold = { save(recent() - m) }) {
             save(islRecent(recent(), m))
             CueTimers.startTimer(c, m * 60_000L)
             x.timerStarted("timer")
         }
     } + listOf(
-        ControlChoice(c.getString(R.string.isl_custom), c.getDrawable(R.drawable.ms_edit), null) { x.customTimer() },
-        ControlChoice(c.getString(R.string.isl_stopwatch), c.getDrawable(R.drawable.ms_timer), null) {
+        ControlChoice(c.getString(R.string.isl_custom), c.getDrawable(R.drawable.so_pen), null) { x.customTimer() },
+        ControlChoice(c.getString(R.string.isl_stopwatch), c.getDrawable(R.drawable.so_stopwatch), null) {
             CueTimers.startStopwatch(c)
             x.timerStarted("stopwatch")
         },
-        ControlChoice(c.getString(R.string.isl_games_now), c.getDrawable(R.drawable.ms_play_circle), null) { x.liveGames() },
+        ControlChoice(c.getString(R.string.isl_games_now), c.getDrawable(R.drawable.so_play_circle), null) { x.liveGames() },
     )
 }
 
@@ -113,7 +113,7 @@ private fun netCaps(c: Context): NetworkCapabilities? = c.getSystemService(Conne
 
 private fun ethernet(c: Context) = netCaps(c)?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
 
-private fun netIcon(c: Context) = if (ethernet(c)) R.drawable.ic_ethernet else R.drawable.ic_wifi
+private fun netIcon(c: Context) = if (ethernet(c)) R.drawable.so_wi_fi_router else R.drawable.so_wi_fi
 
 private fun netTitle(c: Context) = c.getString(if (netCaps(c) == null) R.string.net_offline else if (ethernet(c)) R.string.net_ethernet else R.string.net_wifi)
 

@@ -536,7 +536,7 @@ internal class ControlCenter(private val h: ControlHost) {
     }
 
     private fun fill(v: View, t: ControlTile) {
-        iconOf(v).setImageResource(t.icon())
+        iconOf(v).tag = t.icon() // ink() shows its Bold twin while focused
         if (v is FrameLayout) { // a round button
             v.getChildAt(1).visibility = if (t.status().isNullOrEmpty()) View.GONE else View.VISIBLE
             ink(v, v.isFocused)
@@ -575,7 +575,9 @@ internal class ControlCenter(private val h: ControlHost) {
     }
 
     private fun ink(v: View, focused: Boolean) {
-        iconOf(v).setColorFilter(h.ink.icon(focused))
+        val icon = iconOf(v)
+        (icon.tag as? Int)?.let { icon.setImageResource(if (focused) h.context.filledIcon(it) else it) }
+        icon.setColorFilter(h.ink.icon(focused))
         if (v is FrameLayout) return
         val texts = (v as LinearLayout).getChildAt(1) as LinearLayout
         (texts.getChildAt(0) as TextView).setTextColor(if (focused) h.ink.focus() else h.ink.rest())

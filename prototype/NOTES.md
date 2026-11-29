@@ -85,6 +85,8 @@ Started 2026-11-29, made in the app and the prototype together.
   (`ch_all_on`, decided once at first launch); existing installs keep the old default (Continue Watching rows only).
   Icons: Enabled Apps tv, Hidden Shows filter-close (Solar has no filter-x), Trending from Seerr eye, Rotten Tomatoes
   a tomato drawn for Plume in Solar's Linear/Bold manner (`so_tomato`).
+- [x] Control center icons are Solar too, Bold on the focused tile (`filledIcon`). Wired network uses wi-fi-router
+  (Solar has no Ethernet); Plume's own logo stays.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

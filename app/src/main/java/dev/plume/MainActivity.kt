@@ -229,6 +229,10 @@ internal fun <T> sourceCards(items: List<Pair<Long, T>>, perApp: Int, limit: Int
  * on, every other one (Plex On Deck, a Stremio catalog) starts off; [flipped] holds the ones the user switched.
  */
 /** A channel is on by default when it is a Continue Watching row, or every row is on by default ([allOn], fresh installs). */
+/** The Bold twin of a Solar icon ("<name>_fill"), shown while its row or button is focused; [res] itself when there is none. */
+internal fun Context.filledIcon(res: Int) =
+    resources.getIdentifier(resources.getResourceEntryName(res) + "_fill", "drawable", packageName).takeIf { it != 0 } ?: res
+
 internal fun channelOn(name: String, key: String, flipped: Set<String>, allOn: Boolean = false) =
     (allOn || name.equals("Continue Watching", ignoreCase = true)) != (key in flipped)
 
@@ -4207,8 +4211,7 @@ class MainActivity : Activity() {
     }
 
     /** The filled twin of an outlined Material Symbols icon (ms_x has ms_x_fill), or the icon itself. */
-    private fun filled(res: Int) =
-        resources.getIdentifier(resources.getResourceEntryName(res) + "_fill", "drawable", packageName).takeIf { it != 0 } ?: res
+    private fun filled(res: Int) = filledIcon(res)
 
     private fun icon(res: Int, size: Int, color: Int) = ImageView(this).apply {
         setImageResource(res)
@@ -8337,7 +8340,7 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         }
 
         private fun tvSourcesChoice(c: Context) = CVTE_SOURCE_PANEL?.let { panel ->
-            ControlChoice(c.getString(R.string.tv_sources), c.getDrawable(R.drawable.ic_sources), null) {
+            ControlChoice(c.getString(R.string.tv_sources), c.getDrawable(R.drawable.so_plug_circle), null) {
                 try {
                     c.startActivity(Intent(panel).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } catch (_: Exception) {
