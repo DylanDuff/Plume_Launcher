@@ -4931,7 +4931,7 @@ class MainActivity : Activity() {
             custom != null -> tile(name, custom, false, a.pkg) { launch(a) }
             a.pkg.startsWith(HDMI) -> tile(name, a.icon, true, a.pkg,
                 tint = BRAND_COLOURS[hdmiIcon(a.label, true)]?.takeIf { colour }) { launch(a) }
-            a.pkg.startsWith(SERVICE) -> tile(name, a.icon, true, a.pkg) { launch(a) }
+            a.pkg.startsWith(SERVICE) -> tile(name, a.icon, true, a.pkg, tint = BRAND_COLOURS[a.pkg]?.takeIf { colour }) { launch(a) }
             logo != null -> tile(name.takeIf { !logo.second }, getDrawable(logo.first)!!, true, a.pkg,
                 wordmarkInset = if (!logo.second) null else wordmarkInset(labeled),
                 tint = if (onColour && BRAND_COLOURS[a.pkg] != null) Color.WHITE else BRAND_COLOURS[a.pkg]?.takeIf { colour }) { launch(a) }
@@ -7278,8 +7278,8 @@ class MainActivity : Activity() {
 
     /** Jellyfin and Seerr in Enabled Apps: services, not apps, drawn as a plain mark like the HDMI tiles. */
     private fun serviceApps() = listOf(
-        App(SERVICE_JELLYFIN, getString(R.string.jellyfin), Intent(), getDrawable(R.drawable.so_server_minimalistic)!!),
-        App(SERVICE_SEERR, getString(R.string.seerr_name), Intent(), getDrawable(R.drawable.so_tomato)!!),
+        App(SERVICE_JELLYFIN, getString(R.string.jellyfin), Intent(), getDrawable(R.drawable.logo_jellyfin_mark)!!),
+        App(SERVICE_SEERR, getString(R.string.seerr_name), Intent(), getDrawable(R.drawable.logo_seerr_mark)!!),
     )
 
     /** A service tile's tick: on once it is set up and gives Home something; null for an app. */
@@ -8729,6 +8729,8 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
          * read on dark cards (PlayStation, Prime Video) or grey (Google Play), where the brand's brighter blue/green is used.
          */
         val BRAND_COLOURS = mapOf(
+            SERVICE_JELLYFIN to 0xFF00A4DC.toInt(), // Simple Icons' Jellyfin blue
+            SERVICE_SEERR to 0xFF897DF8.toInt(), // the middle of Seerr's purple-to-blue
             "playstation" to 0xFF0070D1.toInt(),
             "xbox" to 0xFF107C10.toInt(),
             "nintendoswitch" to 0xFFE60012.toInt(),
