@@ -325,10 +325,9 @@ internal class CueView(private val a: MainActivity) {
             android.transition.ChangeBounds().setDuration(240).setInterpolator(CUE_EASE))
         val fit = if (open) cueOpenWidth() else 0
         cue.layoutParams.width = if (open) fit.coerceAtLeast(dp(MIN_OPEN)) else ViewGroup.LayoutParams.WRAP_CONTENT
-        // Too little room beside the clock and the icons: the open tile comes down below the top bar, not over it.
-        val below = open && fit < dp(MIN_OPEN)
-        // At rest the pill is one line, as high as the top bar's icons (36 dp), on their line.
-        (cue.layoutParams as FrameLayout.LayoutParams).topMargin = if (below) (cue.parent as View).height else 0
+        // Open or at rest, the tile stays pinned to the top and grows down from there (it never drops below the bar onto
+        // the apps). With little room beside the clock it keeps MIN_OPEN and may reach over the clock column's edge.
+        (cue.layoutParams as FrameLayout.LayoutParams).topMargin = 0
         cueShape(cue, open)
         bindCue(item, open)
         // The tile hangs over the screen: its extra height is taken back by the margin, so the rows below never move.
@@ -342,7 +341,7 @@ internal class CueView(private val a: MainActivity) {
         cueMore.animate().alpha(1f).setStartDelay(170).setDuration(150).start()
     }
 
-    /** The tile hangs over the screen: its extra height (and any drop below the bar) is taken back, so nothing moves. */
+    /** The tile hangs over the screen: its extra height is taken back, so nothing below it moves. */
     fun MainActivity.cueHang() {
         val lp = cue.layoutParams as FrameLayout.LayoutParams
         lp.bottomMargin = -(cue.measuredHeight + lp.topMargin - dp(36)).coerceAtLeast(0)
