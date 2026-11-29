@@ -480,11 +480,10 @@ internal class ControlCenter(private val h: ControlHost) {
     private fun tile(t: ControlTile): View = row(t, RADIUS, 16, 13f, 11f, null)
 
     /**
-     * A card where Google TV has notifications: its icon in a circle, its name over its status. What plays now has
-     * Solar's play and pause circles as its icon, the same size, so it needs no circle behind it.
+     * A card where Google TV has notifications: its icon in a circle, its name over its status. Play and pause fill
+     * their whole 24-unit box (other icons leave a margin), so they are drawn smaller to sit in the circle like the rest.
      */
-    private fun card(t: ControlTile): View =
-        if (t.key == "media") row(t, RADIUS, 30, 13f, 11f, null) else row(t, RADIUS, 16, 13f, 11f, 30)
+    private fun card(t: ControlTile): View = row(t, RADIUS, if (t.key == "media") 13 else 16, 13f, 11f, 30)
 
     private fun row(t: ControlTile, radius: Int, iconSize: Int, titleSp: Float, statusSp: Float, circle: Int?): View {
         val icon = ImageView(h.context)
@@ -541,6 +540,8 @@ internal class ControlCenter(private val h: ControlHost) {
 
     private fun fill(v: View, t: ControlTile) {
         iconOf(v).tag = t.icon() // ink() shows its Bold twin while focused
+        // A play triangle's weight sits left of its box: nudged right, it looks centred in its circle.
+        iconOf(v).translationX = if (t.icon() == R.drawable.so_play) h.dp(1).toFloat() else 0f
         if (v is FrameLayout) { // a round button
             v.getChildAt(1).visibility = if (t.status().isNullOrEmpty()) View.GONE else View.VISIBLE
             ink(v, v.isFocused)

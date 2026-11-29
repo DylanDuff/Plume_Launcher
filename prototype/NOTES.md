@@ -89,7 +89,7 @@ Started 2026-11-29, made in the app and the prototype together.
   (Solar has no Ethernet); Plume Settings is smart-home with the settings cog in
   place of its waves (`so_plume_settings`).
 - [x] Cue: selecting it only lights the pill; OK opens it, Back closes it, Left/Right move between pills.
-- [x] Shade: the now-playing card uses Solar's play-circle / pause-circle at the circle's size, no circle behind.
+- [x] Shade: the now-playing card keeps play/pause in its circle, drawn at 13dp (they fill their box) with play nudged 1dp right.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).
