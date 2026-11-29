@@ -2810,7 +2810,11 @@ class MainActivity : Activity() {
         fields = spec.form.fields.mapIndexed { i, f ->
             val last = i == spec.form.fields.lastIndex
             textField(start[f.name].orEmpty(), spec.hints[i],
-                if (f.secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI,
+                when (f.kind) {
+                    KeyKind.SECRET -> InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    KeyKind.ADDRESS -> InputType.TYPE_TEXT_VARIATION_URI
+                    KeyKind.TEXT -> InputType.TYPE_TEXT_VARIATION_NORMAL
+                },
                 if (last) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT) { if (last) save(values()) }.apply {
                 importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
                 isSaveEnabled = false

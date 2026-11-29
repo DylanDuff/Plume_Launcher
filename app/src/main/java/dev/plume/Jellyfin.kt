@@ -28,8 +28,8 @@ internal object Jellyfin {
     /** The server turned the sign-in or the token down. */
     class Refused : IOException("Jellyfin refused the sign-in")
 
-    val urlField = KeyField("url", "Jellyfin address", "https?://[^\\s]{3,200}", 200, secret = false)
-    val userField = KeyField("user", "Jellyfin user name", "[^\\n]{1,128}", 128, secret = false)
+    val urlField = KeyField("url", "Jellyfin address", "https?://[^\\s]{3,200}", 200, kind = KeyKind.ADDRESS)
+    val userField = KeyField("user", "Jellyfin user name", "[^\\n]{1,128}", 128, kind = KeyKind.TEXT)
     val passwordField = KeyField("password", "Jellyfin password", "[^\\n]{0,256}", 256)
     val form = KeyForm("Jellyfin",
         "The address you open Jellyfin at, such as http://192.168.1.10:8096, and your own Jellyfin user name and password. " +

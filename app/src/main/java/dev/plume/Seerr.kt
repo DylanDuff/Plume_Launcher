@@ -28,7 +28,7 @@ internal object Seerr {
     /** One search result: its TMDB [id], "movie" or "tv", its names and release year. */
     class Hit(val id: Int, val kind: String, val title: String, val original: String, val year: Int?)
 
-    val urlField = KeyField("url", "Seerr address", "https?://[^\\s]{3,200}", 200, secret = false)
+    val urlField = KeyField("url", "Seerr address", "https?://[^\\s]{3,200}", 200, kind = KeyKind.ADDRESS)
     val keyField = KeyField("key", "Seerr API key", "[A-Za-z0-9+/=_-]{16,128}", 128)
     val form = KeyForm("Seerr",
         "Open Seerr's <strong>Settings → General</strong> and copy its <strong>API Key</strong>. The address is the one you open Seerr at, such as http://192.168.1.10:5055.",

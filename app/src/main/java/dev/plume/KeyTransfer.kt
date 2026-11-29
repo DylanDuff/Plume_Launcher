@@ -8,14 +8,20 @@ import java.net.ServerSocket
 import java.security.SecureRandom
 import java.util.Base64
 
+/** What a field holds, which sets how it is typed: a key or password (hidden), an address, or plain text (a name). */
+internal enum class KeyKind(val html: String) { SECRET("password"), ADDRESS("url"), TEXT("text") }
+
 /**
  * One field of the phone's form: its [name] in the post, the [label] shown, and the value's [pattern] (checked again on
- * the TV, so the browser's check is only a convenience). [secret]: typed as a password; otherwise an address.
+ * the TV, so the browser's check is only a convenience). [kind]: how it is typed, on the phone and on the TV.
  */
-internal class KeyField(val name: String, val label: String, val pattern: String, val maxLength: Int, val secret: Boolean = true) {
+internal class KeyField(val name: String, val label: String, val pattern: String, val maxLength: Int, val kind: KeyKind = KeyKind.SECRET) {
     private val regex = Regex(pattern)
 
     fun valid(value: String) = value.length <= maxLength && regex.matches(value)
+
+    /** A field that may be left empty (a Jellyfin user without a password) is not required on the phone. */
+    val required get() = !valid("")
 }
 
 /** What the phone's form asks for: the service's [name], where its key is found ([help] is HTML), and its [fields]. */
@@ -142,7 +148,7 @@ internal class KeyTransfer(address: InetAddress, private val form: KeyForm, priv
         <form method="post">
           ${form.fields.joinToString("\n") { f -> """
           <label for="${f.name}">${f.label}</label>
-          <input id="${f.name}" name="${f.name}" type="${if (f.secret) "password" else "url"}" required pattern="${f.pattern}" maxlength="${f.maxLength}" autocomplete="off" autocapitalize="none" spellcheck="false">""" }}
+          <input id="${f.name}" name="${f.name}" type="${f.kind.html}"${if (f.required) " required" else ""} pattern="${f.pattern}" maxlength="${f.maxLength}" autocomplete="off" autocapitalize="none" spellcheck="false">""" }}
           <button>Send to TV</button>
         </form>
         <p class="connection">Use trusted Wi-Fi. The connection to the TV is unencrypted.</p>

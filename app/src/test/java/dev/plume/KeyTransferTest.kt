@@ -51,7 +51,7 @@ class KeyTransferTest {
 
     @Test fun formParsesEncodedFieldsAndRefusesExtras() {
         val form = KeyForm("Seerr", "", listOf(
-            KeyField("url", "Address", "https?://[^\\s]{3,200}", 200, secret = false),
+            KeyField("url", "Address", "https?://[^\\s]{3,200}", 200, kind = KeyKind.ADDRESS),
             KeyField("key", "API key", "[A-Za-z0-9+/=_-]{16,128}", 128),
         ))
         val values = form.parse("url=http%3A%2F%2F192.168.20.5%3A5055&key=MTY4NDk%2BabcdEFGH%3D%3D")
@@ -60,5 +60,10 @@ class KeyTransferTest {
         assertNull("a missing field", form.parse("url=http%3A%2F%2Fx.lan"))
         assertNull("an extra field", form.parse("url=http%3A%2F%2Fx.lan&key=MTY4NDkabcdEFGH12&more=1"))
         assertNull("an invalid value", form.parse("url=ftp%3A%2F%2Fx&key=MTY4NDkabcdEFGH12"))
+    }
+
+    @Test fun aFieldThatMayBeEmptyIsNotRequired() {
+        org.junit.Assert.assertFalse(KeyField("password", "Password", "[^\\n]{0,256}", 256).required)
+        org.junit.Assert.assertTrue(KeyField("user", "User name", "[^\\n]{1,128}", 128, kind = KeyKind.TEXT).required)
     }
 }
