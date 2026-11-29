@@ -4,12 +4,14 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: Photo cycling settings sit on the Wallpaper page under the tiles, in a **Changing Photos** group:
+  Change Photo Every (always) and Shuffle Now (only while an Unsplash topic shuffles). They are no longer on the
+  topic's page.
 - 2026-11-29: **Bing has its own page**: the tile opens it instead of setting the wallpaper. A short note (a new
   photo from Bing every day, today's place) and a Set as Wallpaper row, ticked once Bing is in use.
 - 2026-11-29: **No In Use row** on the Wallpaper page. The source in use (and, inside Unsplash, the topic or photo
   in use) has a tick badge at the top right of its picture: a white 22dp circle with a check, the same badge as
-  the app picker. Its options page goes: Change Photo Every and Shuffle Now move onto the active Unsplash topic's
-  page; Preview was only a stand-in for OK on the tile. In Kotlin: drop the `pickWallpaper` summary card and
+  the app picker. Its options page goes: Change Photo Every and Shuffle Now move (see Changing Photos); Preview was only a stand-in for OK on the tile. In Kotlin: drop the `pickWallpaper` summary card and
   `pickActiveWallpaper`; `wallpaperTile`'s bottom-right tick moves to the top right.
 - 2026-11-29: **Title Case for every settings label**: row, page, group and tile titles, buttons and choice options
   (e.g. Clock & Weather, Sent from Phone, Apps Move Down, Every 30 Min). Small words (a, and, from, of, to, with…)
