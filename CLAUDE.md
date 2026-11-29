@@ -64,7 +64,8 @@ on slow TVs). Do not add libraries.
   `appChannels()` lists `TYPE_PREVIEW` channels only (TCL Live TV writes hundreds of broadcast channels).
 - `AppChoice` (title, hint, apps, on, pick, setting) is the one grid picker; Choose apps uses it too.
 - Row order: `rows_order` pref (source keys), applied by `ShowRows.ordered`; Move row (`movingRow`) reorders the
-  rows already on screen via `showRows` without re-querying.
+  rows already on screen in place (`moveRow`: stacked rows swap places, the shows row and the first stacked row swap
+  their card views), so no card or poster is built again.
 
 ## App tile marks
 

@@ -431,6 +431,12 @@ class MainActivity : Activity() {
         /** One card's text again: its focus changed, which decides whether it shows its title (see [cardText]). */
         fun label(col: ViewGroup) = cardText(col, text, hidden)
 
+        /** Every card's text and shade as this row wants them: its cards came from another row (see swapTopRow). */
+        fun adopt() {
+            for (col in columns()) cardText(col, text, hidden)
+            paint()
+        }
+
         fun card(at: Int): View? = (row.getChildAt(at) as? ViewGroup)?.getChildAt(0)
 
         /** Where Up or Down lands in this row: the card it last had, else its first. */
@@ -7735,7 +7741,7 @@ class MainActivity : Activity() {
     private fun startRowMove(key: String) {
         rowsBefore = rowKeys()
         movingRow = key
-        showRows(rowsBefore)
+        relabelRows()
         toast(getString(R.string.move_row_hint))
     }
 
@@ -7747,8 +7753,7 @@ class MainActivity : Activity() {
             e.keyCode == KeyEvent.KEYCODE_BACK -> if (!down) endRowMove(keep = false)
             confirm -> if (!down) endRowMove(keep = true)
             e.keyCode == KeyEvent.KEYCODE_DPAD_UP || e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> if (down) {
-                val keys = ShowRows.move(rowKeys(), key, if (e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1)
-                if (keys != rowKeys()) { saveRowsOrder(keys); showRows(keys) }
+                if (moveRow(key, if (e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1)) saveRowsOrder(rowKeys())
             }
             else -> return false
         }
@@ -7757,24 +7762,87 @@ class MainActivity : Activity() {
 
     private fun endRowMove(keep: Boolean) {
         val key = movingRow ?: return
+        // Back: the rows step back to where they were, the same way they moved (nothing is built again).
+        if (!keep) for (k in rowsBefore) {
+            val at = rowKeys().indexOf(k)
+            val want = rowsBefore.indexOf(k)
+            repeat(maxOf(0, at - want)) { moveRow(k, -1) }
+        }
         movingRow = null
-        val keys = if (keep) rowKeys() else rowsBefore
-        saveRowsOrder(keys)
-        showRows(keys, focus = key)
+        saveRowsOrder(rowKeys())
+        relabelRows()
+        rowOf(key)?.landing()?.requestFocus()
     }
+
+    /**
+     * Moves row [key] one place up (-1) or down (+1) by moving the rows that are already on screen, so no card is built
+     * again and no poster loads again (building them all again on each press dropped frames and flashed the posters).
+     * Two stacked rows swap their places in the stack; the shows row and the first stacked row swap their cards. False
+     * past either end.
+     */
+    private fun moveRow(key: String, d: Int): Boolean {
+        val keys = rowKeys()
+        val i = keys.indexOf(key)
+        val j = i + d
+        if (i < 0 || j !in keys.indices) return false
+        val upper = minOf(i, j)
+        if (upper == 0) swapTopRow() else {
+            val list = stackRows.toMutableList()
+            val a = list[upper - 1]
+            val b = list[upper]
+            list[upper - 1] = b
+            list[upper] = a
+            stackRows = list
+            // The lower row's box goes above the upper one; the stack eases the rows into their new places.
+            val box = b.row.parent.parent as View
+            stack.removeView(box)
+            stack.addView(box, upper - 1)
+            glass.kick(ROW_EASE_MS + 100)
+        }
+        cardSources = listOfNotNull(cardCurrent) + stackRows.mapNotNull { it.source }
+        relabelRows()
+        labelRows()
+        rowOf(key)?.landing()?.requestFocus()
+        stack.post { fitInk() } // the rows now sit over other parts of the wallpaper
+        return true
+    }
+
+    /** The shows row and the first stacked row trade their cards (the same views, posters and all), lists and titles. */
+    private fun swapTopRow() {
+        val r = stackRows.firstOrNull() ?: return
+        val top = cardCurrent ?: return
+        val topCards = shows.columns()
+        val rowCards = r.columns()
+        val topScroll = watchScroll.scrollX
+        val rowScroll = (r.row.parent as View).scrollX
+        watchRow.removeAllViews()
+        r.row.removeAllViews()
+        rowCards.forEach(watchRow::addView)
+        topCards.forEach(r.row::addView)
+        val topList = shows.list
+        val topLast = shows.last
+        shows.list = r.list
+        shows.last = r.last
+        cardCurrent = r.source
+        stackRows = listOf(CardRow(r.row, topList, top, r.title).also { it.last = topLast }) + stackRows.drop(1)
+        // Each scroller keeps the place its cards were scrolled to.
+        watchScroll.scrollTo(rowScroll, 0)
+        (r.row.parent as View).scrollTo(topScroll, 0)
+        shows.adopt()
+        stackRows[0].adopt()
+        showTitle()
+    }
+
+    /** The rows' titles again: the moving one marked, the rest as they are (see rowLabel). */
+    private fun relabelRows() {
+        showTitle()
+        for (r in stackRows) r.source?.let { r.title?.text = rowLabel(it) }
+    }
+
+    /** The row on screen holding source [key]. */
+    private fun rowOf(key: String) = if (cardCurrent?.key == key) shows else stackRows.firstOrNull { it.source?.key == key }
 
     private fun saveRowsOrder(keys: List<String>) = prefs.edit().putString("rows_order", keys.joinToString(",")).apply()
-
-    /** The rows on screen again in [keys]' order, from the cards they hold now (nothing is read again), focus on [focus]'s row. */
-    private fun showRows(keys: List<String>, focus: String? = movingRow) {
-        val have = (listOfNotNull(cardCurrent?.let { it to shows.list }) + stackRows.mapNotNull { r -> r.source?.let { it to r.list } })
-            .associateBy { it.first.key }
-        val rows = keys.mapNotNull { have[it] }.ifEmpty { return }
-        watchKey = null
-        showWatchNext(Cards(rows.map { it.first }, rows.first().first, rows.first().second, below = rows.drop(1)))
-        val row = if (cardCurrent?.key == focus) shows else stackRows.firstOrNull { it.source?.key == focus }
-        row?.landing()?.requestFocus()
-    }
 
     /** The same cards built again (a new look, other source icons), the Per channel rows with them. */
     private fun redrawCards() {
