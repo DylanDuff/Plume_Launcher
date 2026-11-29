@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The filled twins (*_fill) are looked up by name at runtime (filledIcon), which the resource shrinker can't see:
+     keep them, or focused rows and buttons fall back to the outline in release builds. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/*_fill" />
