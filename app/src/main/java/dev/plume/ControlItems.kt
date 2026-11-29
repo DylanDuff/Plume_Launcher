@@ -37,7 +37,7 @@ internal interface ControlActions {
 /** The control center's items, the same wherever it shows. ControlCenter puts each in Google TV's place for it. */
 internal fun controlItems(c: Context, x: ControlActions): List<ControlTile> = listOfNotNull(
     ControlTile("system", { R.drawable.so_settings }, { c.getString(R.string.cc_all_settings) }) { x.settings(Settings.ACTION_SETTINGS) },
-    ControlTile("plume", { R.drawable.ic_plume }, { c.getString(R.string.plume_settings) }, { x.plumeStatus() }) { x.plumeSettings() },
+    ControlTile("plume", { R.drawable.so_plume_settings }, { c.getString(R.string.plume_settings) }, { x.plumeStatus() }) { x.plumeSettings() },
     ControlTile("screensaver", { R.drawable.so_moon_sleep }, { c.getString(R.string.screensaver) }) { x.screensaver() },
     if (!MainActivity.hasSourcesKnown()) null
     else ControlTile("sources", { R.drawable.so_plug_circle }, { c.getString(R.string.sources) }, leaves = false,
