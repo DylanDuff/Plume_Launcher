@@ -723,7 +723,7 @@ const SECTIONS = {
                 nav("cue_alerts", "Alerts", { icon: "badge", value: P.isl_alerts ? "On" : "Off", sub: P.isl_alerts && !E.listener ? NEEDS.listener : null, chev: true, help: "Calls, doorbells and other alerts from apps.", ok: () => go("cueAlerts") }),
                 nav("cue_music", "Music", { icon: "music_note", value: P.isl_music ? "On" : "Off", sub: P.isl_music && !E.listener ? NEEDS.listener : null, chev: true, help: "Music that plays in other apps, with its controls.", ok: () => go("cueMusic") }),
                 nav("cue_sports", "Sports", { icon: "public", value: P.isl_sports ? "On" : "Off", chev: true, help: "Live scores of your games and teams, from ESPN.", ok: () => go("cueSports") }),
-                toggle("isl_wx_rain_row", "Rain and Snow Soon", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & Weather)." }),
+                toggle("isl_wx_rain_row", "Weather", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & Weather)." }),
             ].filter(Boolean);
         },
     },

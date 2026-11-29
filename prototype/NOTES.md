@@ -4,8 +4,10 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: Cue's Rain and Snow Soon is labelled **Weather** (`isl_wx_rain_row`); its help still says it's rain or
+  snow in the next hour.
 - 2026-11-29: **Cue's groups are subpages.** Cue page: Cue, Timers (switches), then Alerts ›, Music ›, Sports ›
-  (value On/Off; "Needs notification access" as the second line when missing), then Rain and Snow Soon. Each
+  (value On/Off; "Needs notification access" as the second line when missing), then Weather. Each
   subpage starts with its own switch, and its options show while it's on: Alerts (Alert Privacy, Alert Apps,
   Alerts Over Apps, Alert Time), Music (Hide Music When Paused), Sports (Games). Alerts comes before Music.
 - 2026-11-29: **Timers is an on/off switch** in Cue (pref `isl_timers`, on), no longer a page for starting one:
