@@ -479,8 +479,12 @@ internal class ControlCenter(private val h: ControlHost) {
     /** A quick tile: a rounded rectangle with its icon, its name, and a status line when it has one (the network, inputs). */
     private fun tile(t: ControlTile): View = row(t, RADIUS, 16, 13f, 11f, null)
 
-    /** A card where Google TV has notifications: its icon in a circle, its name over its status. */
-    private fun card(t: ControlTile): View = row(t, RADIUS, 16, 13f, 11f, 30)
+    /**
+     * A card where Google TV has notifications: its icon in a circle, its name over its status. What plays now has
+     * Solar's play and pause circles as its icon, the same size, so it needs no circle behind it.
+     */
+    private fun card(t: ControlTile): View =
+        if (t.key == "media") row(t, RADIUS, 30, 13f, 11f, null) else row(t, RADIUS, 16, 13f, 11f, 30)
 
     private fun row(t: ControlTile, radius: Int, iconSize: Int, titleSp: Float, statusSp: Float, circle: Int?): View {
         val icon = ImageView(h.context)

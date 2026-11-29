@@ -68,7 +68,7 @@ internal fun controlItems(c: Context, x: ControlActions): List<ControlTile> = li
 private fun nowPlaying(c: Context, x: ControlActions): ControlTile? {
     x.media()?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() } ?: return null
     fun playing() = x.media()?.playbackState?.state == PlaybackState.STATE_PLAYING
-    return ControlTile("media", { if (playing()) R.drawable.so_pause else R.drawable.so_play },
+    return ControlTile("media", { if (playing()) R.drawable.so_pause_circle else R.drawable.so_play_circle },
         { x.media()?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty() },
         {
             val app = x.media()?.packageName?.let { p ->
