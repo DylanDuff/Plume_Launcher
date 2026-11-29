@@ -290,7 +290,7 @@ internal class ControlCenter(private val h: ControlHost) {
             byKey[FOOTER]?.let { addView(button(it, FOOTER_BUTTON), LinearLayout.LayoutParams(h.dp(FOOTER_BUTTON), h.dp(FOOTER_BUTTON))) }
         }, LinearLayout.LayoutParams(match, wrap))
 
-        val target = views(panel).firstOrNull { it.getTag(R.id.controlTile) == focus } ?: views(panel).firstOrNull()
+        val target = views(panel).firstOrNull { it.getTag(R.id.controlTile) == (focus ?: DEFAULT) } ?: views(panel).firstOrNull()
         target?.requestFocus()
     }
 
@@ -595,8 +595,9 @@ internal class ControlCenter(private val h: ControlHost) {
     }
 
     companion object {
-        /** Google TV's places: the gear, then its profile (Plume's settings here). */
-        val HEADER = listOf("system", "plume")
+        /** The header's buttons: Plume's settings, then the TV's (the gear, at the edge). The TV's opens focused: DEFAULT. */
+        val HEADER = listOf("plume", "system")
+        const val DEFAULT = "system"
         /** Google TV's quick tiles, two across; its Google Home tile is Recent apps here. */
         val GRID = listOf("screensaver", "sources", "display", "sound", "wifi", "recents", "bluetooth", "accessibility")
         /** Where Google TV lists notifications. */

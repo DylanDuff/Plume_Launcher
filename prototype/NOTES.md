@@ -61,6 +61,8 @@ Started 2026-11-29, made in the app and the prototype together.
   pin the app straight away): Add to Home (Move to Front when it's already there), Change Picture, App Info, Uninstall.
 - [x] Apps Row: App Names sits under Order (Choose Apps, Show Inputs, Order, App Names, Icon Style, Icon Pack,
   Size, Position).
+- [x] Control Shade header: Plume's settings first, the TV's settings (gear) at the edge; the TV's still opens
+  focused (`ControlCenter.DEFAULT`).
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).
