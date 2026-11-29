@@ -41,17 +41,11 @@ class HomeOverride : AccessibilityService() {
     }
 
     /**
-     * Seeing keys costs volume its hold on TVs: Android acts on Volume before any service sees it and the key never
-     * repeats. Smooth volume turns key filtering off unless window previews or remote keys need it.
-     * Home is then caught by the window watcher below, which shows the TV's own home for about a second.
-     * Fire OS never passes remote keys to us, so there filtering is always off. While Cue's pill shows over an app,
-     * filtering is on, so Up can open it.
+     * The service sees remote keys (Home, the gear button, remapped keys, Up for Cue's pill). Fire OS never passes
+     * remote keys to us, so there filtering is off and Home is caught by the window watcher below.
      */
     fun applyKeyFilter() {
-        val filter = !fireTv(this) && (!getSharedPreferences("home", MODE_PRIVATE).getBoolean("smooth_volume", false) ||
-            (Build.VERSION.SDK_INT >= 30 && previewsEnabled()) || Remap.all(this).isNotEmpty() || Remap.learn != null ||
-            getSharedPreferences("home", MODE_PRIVATE).getBoolean(Remap.SETTINGS_KEY, false) ||
-            CueOverlay.peeking)
+        val filter = !fireTv(this)
         val flag = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
         serviceInfo = serviceInfo.apply { flags = if (filter) flags or flag else flags and flag.inv() }
     }

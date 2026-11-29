@@ -160,7 +160,6 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 <details>
 <summary><b>Volume and the accessibility warning</b></summary>
 
-- **Holding Volume moves one step?** Many TVs act on the volume keys before an accessibility service sees them. Turn on **Plume settings → Home & remote → Smooth volume**. In exchange, Home shows Google TV for about a second first. Smooth volume stays off while any Remote keys are set.
 - Plume's Home accessibility service listens for Home, your Remote keys and app window changes. Enable **App window previews** to allow screen capture on Home and Recent apps actions.
 </details>
 
@@ -213,7 +212,7 @@ On Android 11 or later, enable **App window previews** under **Home &amp; remote
 When the Home button service receives Home presses, press Home twice to open the list. A single press opens Home. If previews are on, Plume gives capture up to 220 ms before opening Home.
 Press Back to close the list and stay in Plume. This list switches apps; it does not show running tasks or close apps.
 The list includes apps opened from Plume and apps observed while the Home button service runs.
-Fire TV does not send Home presses to the service. Smooth volume can also turn Home key filtering off.
+Fire TV does not send Home presses to the service.
 
 ## Wallpapers and screensavers
 

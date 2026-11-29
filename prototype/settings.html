@@ -385,7 +385,7 @@ body.catalogue #catalogue { display: block; }
 const NEEDS = { listener: "Needs notification access", overlay: "Needs show over apps", home: "Needs accessibility" };
 function permissionRows() {
     return [
-        nav("perm_accessibility", "Accessibility", { icon: "accessibility", value: E.home ? "Allowed" : "Give access", sub: "Home, Control Shade, remote keys", help: "Also runs Smooth Volume, previews and Cue alerts over apps. Turn it on with Home Opens Plume in Remotes.", ok: () => toast("Opens Android's Accessibility screen") }),
+        nav("perm_accessibility", "Accessibility", { icon: "accessibility", value: E.home ? "Allowed" : "Give access", sub: "Home, Control Shade, remote keys", help: "Also runs previews and Cue alerts over apps. Turn it on with Home Opens Plume in Remotes.", ok: () => toast("Opens Android's Accessibility screen") }),
         nav("perm_notifications", "Notification Access", { icon: "bell", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", sub: "Cue, Now Playing", help: "Only what Cue and the Control Shade show is read. Nothing leaves the TV.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
         nav("perm_overlay", "Show Over Apps", { icon: "layers-minimalistic", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", sub: "Cue alerts over apps", help: "Shows Cue alerts on top of other apps without taking the remote.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
         nav("perm_secure", "Secure Settings", { icon: "shield-keyhole", value: E.adb ? "Allowed" : "Needs ADB", sub: "Screensaver timing, Home", help: "Sets the screensaver timeout, and turns the Home service on without Android's screen.", ok: () => (E.adb ? toast("Allowed") : go("secureSettings")) }),
@@ -405,7 +405,7 @@ const DEFAULTS = {
     isl_on: true, isl_timers: true, isl_music: true, isl_idle: 5, isl_alerts: true, isl_alert_privacy: "app", isl_alert_off: [], isl_overlay: false,
     isl_alert_ms: 2, isl_sports: false, isl_wx_rain: false, pinned: ["nba:1"], teams: [], games_max: 2,
     screensaver: "gallery", ss_folder: "Holidays", aerial_down: ["nasa:0"], ss_delay: 15,
-    settings_key: false, smooth_volume: false, recent_previews: false, keys: {},
+    settings_key: false, recent_previews: false, keys: {},
     wallpaper: "bing", wp_every: 30, notes_seen: false, experiments: false,
 };
 const ENV_DEFAULTS = {
@@ -757,10 +757,10 @@ const SECTIONS = {
                 help: P.theme === "auto" ? autoNote() : P.theme === "wallpaper" ? "Light or dark to suit your wallpaper. Tiles take on its colours." : "Auto is light from sunrise to sunset and dark at night.",
                 after: restart,
             }),
-            sectionRow("clock"),
             menuChoice("glass", "Glass", "glass_style", [["off", "Off"], ["frosted", "Frosted"]], {
                 icon: "blur_on", help: "Off: solid tiles. Frosted: the wallpaper blurred behind the tiles.",
             }),
+            sectionRow("clock"),
             toggle("app_animations", "Open from Tile", "app_anim", { icon: "maximize-square-minimalistic", help: "The app grows out of its tile when it opens." }),
         ],
     },
@@ -796,12 +796,8 @@ const SECTIONS = {
             }),
             !fire() && toggle("settings_key", "Override Control Shade", "settings_key", { icon: "remote-controller", help: "The gear button on your remote opens the Control Shade instead of Google TV's panel, in any app. Needs Home Opens Plume." }),
             E.kind === "android" && nav("default_launcher", "Home App", { icon: "home-smile", value: E.home ? "Plume" : "Press to set", help: "Sets the home app on Android TV. Google TV keeps its own; use Home Opens Plume there.", ok: () => toast("Asks Android to make Plume the home app") }),
-            !fire() && toggle("smooth_volume", "Smooth Volume", "smooth_volume", {
-                icon: "volume_up", sub: P.smooth_volume ? (P.recent_previews && E.sdk30 ? "Paused for previews" : "Home opens slower") : null,
-                help: "Hold Volume to keep changing it. Home then shows the TV's own home screen for about a second first. Off while remote keys are set.",
-            }),
             E.sdk30 && !fire() && toggle("recent_previews", "App Window Previews", "recent_previews", {
-                icon: "view_carousel", help: "Turn on Home Opens Plume. Open an app, then press Home twice to see its last screen in Recent apps. Previews pause Smooth Volume.",
+                icon: "view_carousel", help: "Turn on Home Opens Plume. Open an app, then press Home twice to see its last screen in Recent apps.",
                 ok: () => {
                     if (P.recent_previews) return void (P.recent_previews = false);
                     popup("App Window Previews", "Plume uses its Home accessibility service to capture the current screen when you press Home or open Recent apps from another app. Plume saves the last screen of up to six apps, only on this TV. It never shares them or puts them in a backup. Turn this off to delete them.",
@@ -1657,7 +1653,7 @@ const COMPONENTS = [
                     { label: "Value", r: { t: "Choose Apps", icon: "checklist", value: "6 of 9" } },
                     { label: "Value and chevron", r: { t: "Remote Keys", icon: "keyboard", value: "2 keys", chev: true } },
                     { label: "Chevron only", r: { t: "Backup", icon: "folder", chev: true } },
-                    { label: "Second line and switch", r: { t: "Smooth Volume", icon: "volume_up", sub: "Home opens slower", sw: true } },
+                    { label: "Second line and switch", r: { t: "Weather", icon: "cloud-sun", sub: "Needs location access", sw: true } },
                     { label: "Opens Android's settings (↗)", r: { t: "Home Opens Plume", icon: "home", sw: false, ext: true } },
                     { label: "Logo instead of icon (Games)", r: { t: "Pacers at 76ers", icon: "sports_basketball", sub: "Q2 9:00", value: "On Cue" } },
                 ],

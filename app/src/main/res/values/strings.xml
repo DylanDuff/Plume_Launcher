@@ -120,7 +120,6 @@
     <string name="test_screensaver">Preview</string>
     <string name="screensaver_timing">Start After</string>
     <string name="home_button">Home Opens Plume</string>
-    <string name="smooth_volume">Smooth Volume</string>
     <string name="default_launcher">Home App</string>
     <string name="plume_press_change">Plume: press to change</string>
     <string name="press_to_set">Press to set</string>
@@ -267,8 +266,7 @@
     <string name="recent_apps">Recent Apps</string>
     <string name="act_plume_recents">Plume Recent Apps</string>
     <string name="recent_previews">App Window Previews</string>
-    <string name="help_recent_previews">Turn on Home Opens Plume. Open an app, then press Home twice to see its last screen in Recent Apps. Previews pause Smooth Volume.</string>
-    <string name="smooth_volume_preview_pause">Paused for previews</string>
+    <string name="help_recent_previews">Turn on Home Opens Plume. Open an app, then press Home twice to see its last screen in Recent Apps.</string>
     <string name="recent_previews_enable">Enable previews</string>
     <string name="recent_previews_disclosure">Plume uses its Home accessibility service to capture the current screen when you press Home or open Recent apps from another app. Plume saves the last screen of up to six apps, only on this TV. It never shares them or puts them in a backup. Turn this off to delete them.</string>
     <string name="recent_open">Open</string>
@@ -332,7 +330,6 @@
     <string name="stock_home_failed">Could not open the TV\'s home screen.</string>
     <string name="help_default_launcher">Sets the home app on Android TV. Google TV keeps its own; use Home Opens Plume there.</string>
     <string name="help_run_setup">Go through the Home button setup again.</string>
-    <string name="help_smooth_volume">Hold Volume to keep changing it. Home then shows the TV\'s own home screen for about a second first. Off while remote keys are set.</string>
     <string name="help_remote_keys">Change what a button on your remote does when you press it or hold it.</string>
     <!-- Season and episode on a Continue Watching card, for example "S1 E3". -->
     <string name="season_episode">S%1$s E%2$s</string>
@@ -434,7 +431,6 @@
     <string name="help_wallpaper">Press OK to choose a wallpaper.</string>
     <string name="help_wp_tile">Press OK to try it. Press any button to come back.</string>
     <string name="wp_preview_hint">Press any button to go back to settings</string>
-    <string name="smooth_volume_cost">Home opens slower</string>
     <string name="help_app_names">When the app names show under the tiles.</string>
     <string name="help_row_position">Where the apps row sits on the screen.</string>
     <string name="help_show_row">On Down hides the row until you press Down on the remote.</string>
@@ -494,7 +490,7 @@
     </plurals>
     <string name="perm_accessibility">Accessibility</string>
     <string name="perm_accessibility_uses">Home, Control Shade, remote keys</string>
-    <string name="help_perm_accessibility">Also runs Smooth Volume, previews and Cue alerts over apps. Turn it on with Home Opens Plume in Remotes.</string>
+    <string name="help_perm_accessibility">Also runs previews and Cue alerts over apps. Turn it on with Home Opens Plume in Remotes.</string>
     <string name="perm_notifications_uses">Cue, Now Playing</string>
     <string name="perm_overlay_uses">Cue alerts over apps</string>
     <string name="perm_secure">Secure Settings</string>

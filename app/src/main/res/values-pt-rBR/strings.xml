@@ -101,7 +101,6 @@
     <string name="test_screensaver">Prévia</string>
     <string name="screensaver_timing">Iniciar após</string>
     <string name="home_button">Início abre o Plume</string>
-    <string name="smooth_volume">Volume contínuo</string>
     <string name="default_launcher">App de início</string>
     <string name="plume_press_change">Plume: pressione para mudar</string>
     <string name="press_to_set">Pressione para definir</string>
@@ -190,7 +189,6 @@
     <string name="help_home_button">O Início abre o Plume. Segure o Início para abrir o painel da própria TV.</string>
     <string name="help_default_launcher">No Android TV, o Plume pode ser o app de início. O Google TV mantém o próprio: use \"Início abre o Plume\" nele.</string>
     <string name="help_run_setup">Refaça a configuração do botão Início.</string>
-    <string name="help_smooth_volume">Segure Volume para continuar mudando. Aí o Início leva cerca de um segundo a mais para abrir o Plume. Desligado quando há teclas do controle definidas.</string>
     <string name="help_remote_keys">Mude o que um botão do controle faz ao pressionar ou segurar.</string>
     <!-- Temporada e episódio em um cartão de Continuar assistindo, por exemplo "T1 E3". -->
     <string name="season_episode">T%1$s E%2$s</string>
@@ -284,7 +282,6 @@
     <string name="help_wallpaper">Pressione OK para escolher um papel de parede.</string>
     <string name="help_wp_tile">Pressione OK para experimentar. Pressione qualquer botão para voltar.</string>
     <string name="wp_preview_hint">Pressione qualquer botão para voltar às configurações</string>
-    <string name="smooth_volume_cost">O Início abre mais devagar</string>
     <string name="help_app_names">Quando os nomes dos apps aparecem sob os blocos.</string>
     <string name="help_row_position">Onde a fileira de apps fica na tela.</string>
     <string name="help_show_row">\"Ao pressionar Baixo\" oculta a fileira até você pressionar Baixo no controle.</string>

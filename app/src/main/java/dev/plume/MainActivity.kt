@@ -531,6 +531,7 @@ class MainActivity : Activity() {
         if (!prefs.contains("ch_all_on")) prefs.edit().putBoolean("ch_all_on", prefs.all.isEmpty()).apply()
         setContentView(R.layout.activity_main)
         if (prefs.contains("lock_pin")) prefs.edit().remove("lock_pin").apply() // the PIN lock is gone: no stale hash kept
+        if (prefs.contains("smooth_volume")) prefs.edit().remove("smooth_volume").apply() // Smooth Volume is gone
         glass = GlassLayer(this)
         // Over the wallpaper and its blurred backdrop, under the home page: the frost sits behind the tiles.
         findViewById<ViewGroup>(R.id.root).let { it.addView(glass, it.indexOfChild(it.findViewById(R.id.home)), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
@@ -3440,11 +3441,6 @@ class MainActivity : Activity() {
                 HomeOverride.running?.applyKeyFilter() // the service must see the key
                 renderSettings(R.string.settings_key)
             },
-            R.string.smooth_volume to Triple(getString(R.string.smooth_volume), toggle(prefs.getBoolean("smooth_volume", false))) {
-                prefs.edit().putBoolean("smooth_volume", !prefs.getBoolean("smooth_volume", false)).commit()
-                HomeOverride.running?.applyKeyFilter()
-                renderSettings(R.string.smooth_volume)
-            },
             R.string.recent_previews to Triple(getString(R.string.recent_previews), toggle(prefs.getBoolean(HomeOverride.RECENT_PREVIEWS, false))) {
                 if (prefs.getBoolean(HomeOverride.RECENT_PREVIEWS, false)) {
                     prefs.edit().remove(HomeOverride.RECENT_PREVIEWS).apply()
@@ -3589,7 +3585,7 @@ class MainActivity : Activity() {
         // In the order things sit on the home screen, top to bottom, then the TV itself.
         val sections = listOf(
             Triple(R.string.section_style, "${wallpaperName(wall)} · ${rows[R.string.theme]!!.second}",
-                listOf(WALLPAPER_CARD, R.string.theme, R.string.section_clock_weather, R.string.glass, R.string.app_animations)),
+                listOf(WALLPAPER_CARD, R.string.theme, R.string.glass, R.string.section_clock_weather, R.string.app_animations)),
             Triple(R.string.section_app_row, "${rows[R.string.apps_in_row]!!.second} · ${rows[R.string.row_position]!!.second}",
                 listOfNotNull(R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.app_names, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
@@ -3602,9 +3598,9 @@ class MainActivity : Activity() {
             Triple(R.string.isl_section, on(isl.on("isl_on")), if (!isl.on("isl_on")) listOf(R.string.isl_on, R.string.isl_timers)
                 else listOf(R.string.isl_on, R.string.isl_timers, R.string.isl_wx_rain_row) + cueGroups.map { it.first }),
             Triple(R.string.section_screensaver, rows[R.string.screensaver]!!.second, listOf(R.string.screensaver, R.string.test_screensaver, R.string.screensaver_timing)),
-            // Home app is Android TV's own way (Google TV and Fire OS keep their home); Fire OS never passes keys to us, so no smooth volume there.
+            // Home app is Android TV's own way (Google TV and Fire OS keep their home).
             Triple(R.string.section_remote_home, if (homeSetUp()) getString(R.string.home_button) else on(false),
-                listOfNotNull(R.string.home_button, R.string.settings_key.takeIf { !fireTv() }, R.string.default_launcher.takeIf { !googleTv() && !fireTv() }, R.string.smooth_volume.takeIf { !fireTv() },
+                listOfNotNull(R.string.home_button, R.string.settings_key.takeIf { !fireTv() }, R.string.default_launcher.takeIf { !googleTv() && !fireTv() },
                     R.string.recent_previews.takeIf { Build.VERSION.SDK_INT >= 30 && !fireTv() },
                     R.string.section_keys, R.string.setup_home)),
             Triple(R.string.section_permissions, if (missing == 0) getString(R.string.perm_all) else resources.getQuantityString(R.plurals.perm_missing, missing, missing),
@@ -3649,10 +3645,7 @@ class MainActivity : Activity() {
                 R.string.clock_size to CLOCK_SIZES.values.map { getString(it) to null },
             )
             val styles = keys.map { k ->
-                val cost = k == R.string.smooth_volume && prefs.getBoolean("smooth_volume", false)
-                val volumeNote = if (prefs.getBoolean(HomeOverride.RECENT_PREVIEWS, false) && Build.VERSION.SDK_INT >= 30)
-                    R.string.smooth_volume_preview_pause else R.string.smooth_volume_cost
-                RowStyle(ROW_ICONS[k] ?: SECTION_ICONS[k], sub = if (cost) getString(volumeNote) else subs[k], choices = choices[k].takeIf { k in ROW_ART }, thumb = (wall to dark).takeIf { k == WALLPAPER_CARD }, menu = k in choices && k !in ROW_ART,
+                RowStyle(ROW_ICONS[k] ?: SECTION_ICONS[k], sub = subs[k], choices = choices[k].takeIf { k in ROW_ART }, thumb = (wall to dark).takeIf { k == WALLPAPER_CARD }, menu = k in choices && k !in ROW_ART,
                     help = help(k), area = SECTION_AREAS[section.first], art = ROW_ART[k],
                     // Without the adb permission, Home opens Plume is switched on in Android's Accessibility screen.
                     ext = k == R.string.home_button && !homeServiceOn() && checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED)
@@ -8176,7 +8169,7 @@ class MainActivity : Activity() {
             R.string.weather to R.drawable.so_cloud_sun, R.string.weather_units to R.drawable.so_thermometer, R.string.weather_location to R.drawable.so_map_point,
             R.string.screensaver to R.drawable.so_moon_sleep, R.string.test_screensaver to R.drawable.so_play_circle, R.string.screensaver_timing to R.drawable.so_stopwatch,
             R.string.home_button to R.drawable.so_home_2, R.string.default_launcher to R.drawable.so_home_smile, R.string.settings_key to R.drawable.so_remote_controller,
-            R.string.stock_home to R.drawable.so_square_arrow_right_up, R.string.smooth_volume to R.drawable.so_volume_loud,
+            R.string.stock_home to R.drawable.so_square_arrow_right_up,
             R.string.recent_previews to R.drawable.so_posts_carousel_horizontal,
             R.string.section_keys to R.drawable.so_keyboard, R.string.setup_home to R.drawable.so_restart,
             R.string.isl_on to R.drawable.so_widget_4, R.string.isl_access to R.drawable.so_bell, R.string.isl_overlay_access to R.drawable.so_layers_minimalistic,
@@ -8214,7 +8207,7 @@ class MainActivity : Activity() {
             R.string.show_icons to R.string.help_show_icons,
             R.string.shows_from to R.string.help_shows_from, R.string.yt_opener to R.string.help_yt_opener, R.string.cards_rows to R.string.help_cards_rows,
 R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
-            R.string.home_button to R.string.help_home_button, R.string.smooth_volume to R.string.help_smooth_volume,
+            R.string.home_button to R.string.help_home_button,
             R.string.recent_previews to R.string.help_recent_previews,
             R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.seerr_row to R.string.help_seerr_row, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
             R.string.setup_home to R.string.help_run_setup, R.string.section_keys to R.string.help_remote_keys,

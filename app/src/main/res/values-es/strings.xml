@@ -108,7 +108,6 @@
     <string name="test_screensaver">Vista previa</string>
     <string name="screensaver_timing">Empezar tras</string>
     <string name="home_button">Botón Inicio</string>
-    <string name="smooth_volume">Volumen continuo</string>
     <string name="default_launcher">Lanzador predeterminado</string>
     <string name="plume_press_change">Plume: pulsa para cambiar</string>
     <string name="press_to_set">Pulsa para configurar</string>
@@ -183,7 +182,6 @@
     <string name="act_plume_recents">Apps recientes de Plume</string>
     <string name="recent_previews">Vistas previas de apps</string>
     <string name="help_recent_previews">Activa el ajuste Botón Inicio. Abre una app y pulsa Inicio dos veces para ver su última pantalla en Apps recientes. Las vistas previas pausan el Volumen continuo.</string>
-    <string name="smooth_volume_preview_pause">En pausa por las vistas previas</string>
     <string name="recent_previews_enable">Activar vistas previas</string>
     <string name="recent_previews_disclosure">Plume usa su servicio de accesibilidad del botón Inicio para capturar la pantalla actual cuando pulsas Inicio o abres Apps recientes desde otra app. Plume guarda la última pantalla de hasta seis apps, solo en esta TV. Nunca las comparte ni las incluye en una copia de seguridad. Desactiva esta opción para borrarlas.</string>
     <string name="recent_open">Abrir</string>
@@ -231,7 +229,6 @@
     <string name="help_home_button_fire">Inicio abre Plume. Para ver las apps recientes, mantén pulsado OK sobre Todas las apps.</string>
     <string name="help_default_launcher">En Android TV, Plume puede ser la pantalla de inicio. Google TV mantiene la suya, así que usa el botón Inicio.</string>
     <string name="help_run_setup">Vuelve a configurar el botón Inicio.</string>
-    <string name="help_smooth_volume">Mantén pulsado Volumen para seguir cambiándolo. Luego, Inicio muestra la pantalla de inicio propia de la TV durante un segundo aproximadamente antes de abrir Plume. Desactivado si hay botones del control configurados.</string>
     <string name="help_remote_keys">Cambia lo que hace un botón del control remoto al pulsarlo o mantenerlo pulsado.</string>
     <!-- Temporada y episodio en una tarjeta de Seguir viendo, por ejemplo "T1 E3". -->
     <string name="season_episode">T%1$s E%2$s</string>
@@ -330,7 +327,6 @@
     <string name="help_wallpaper">Pulsa OK para elegir un fondo.</string>
     <string name="help_wp_tile">Pulsa OK para probarlo. Pulsa cualquier botón para volver.</string>
     <string name="wp_preview_hint">Pulsa cualquier botón para volver a los ajustes</string>
-    <string name="smooth_volume_cost">Inicio abre Plume más despacio</string>
     <string name="help_app_names">Cuándo se muestran los nombres de las apps bajo los recuadros.</string>
     <string name="help_row_position">Dónde se sitúa la fila de apps en la pantalla.</string>
     <string name="help_show_row">\"Al pulsar Abajo\" oculta la fila hasta que pulses Abajo en el control remoto.</string>
