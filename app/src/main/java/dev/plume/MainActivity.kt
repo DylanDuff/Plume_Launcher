@@ -7925,9 +7925,24 @@ class MainActivity : Activity() {
         val frame = FrameLayout(this).apply { setPadding(pad, pad, pad, pad); clipChildren = false }
         // The poster fills the card, so frost under it would never show and would only cost work on every frame.
         style(frame, radius + pad, card = false, lift = CARD_LIFT, frost = false, ring = true) { focused ->
-            // The lift grows the card (and its ring) down over the text: the text moves down with it, and a little more.
+            // The lift grows the card (and its ring) past the text: the text moves down with it, a little more, and widens
+            // to the grown card's sides, so it lines up with them and a scrolling title fades at the card's own edges.
+            // The width is a layout change (once per focus change); a slide from where the text was hides the jump.
             val drop = if (focused) frame.height * (CARD_LIFT - 1f) / 2f + dp(4) else 0f
-            for (i in 1 until col.childCount) col.getChildAt(i).animate().translationY(drop).setDuration(160).setInterpolator(DECELERATE).start()
+            val side = (w * (CARD_LIFT - 1f) / 2f).toInt()
+            for (i in 1 until col.childCount) {
+                val t = col.getChildAt(i)
+                val lp = t.layoutParams as LinearLayout.LayoutParams
+                val grown = if (focused) side else 0
+                if (lp.marginStart != -grown) {
+                    t.translationX = (grown + lp.marginStart).toFloat() // where it was, then glides to where it goes
+                    lp.width = w + grown * 2
+                    lp.marginStart = -grown
+                    lp.marginEnd = -grown
+                    t.layoutParams = lp
+                }
+                t.animate().translationY(drop).translationX(0f).setDuration(160).setInterpolator(DECELERATE).start()
+            }
             title.isSelected = focused
             title.ellipsize = if (focused) TextUtils.TruncateAt.MARQUEE else TextUtils.TruncateAt.END
             (listOf(shows) + stackRows).firstOrNull { it.row === col.parent }?.let { r ->
