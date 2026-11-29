@@ -213,7 +213,7 @@
     <string name="refresh_home">Refresh Home Screen</string>
     <string name="help_refresh_home">Reads the apps and every row again now, including Jellyfin and Seerr, instead of at their next turn.</string>
     <string name="seerr_row">Trending from Seerr</string>
-    <string name="help_seerr_row">A row of what\'s trending this week on your Seerr server, released titles only. Shows when Grouping isn\'t Merged.</string>
+    <string name="help_seerr_row">A row of what\'s trending this week on your Seerr server, released titles only. Titles already available leave it. Shows when Grouping isn\'t Merged.</string>
     <string name="seerr_trending">Seerr · Trending</string>
     <string name="trending">Trending</string>
     <string name="seerr_movie">Movie</string>

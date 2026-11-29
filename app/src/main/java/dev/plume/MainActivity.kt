@@ -7202,7 +7202,8 @@ class MainActivity : Activity() {
                 }
             }
         }
-        return trend.filter { hideKey(it.pkg, it.title) !in hidden }
+        // What Seerr already has in full is in the library, not something to find: left out (partly there stays).
+        return trend.filter { hideKey(it.pkg, it.title) !in hidden && it.status != Seerr.STATUS_AVAILABLE }
     }
 
     /** Where a title stands on Seerr, for its card's detail line; nothing while it can still be requested. */
