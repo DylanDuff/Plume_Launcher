@@ -130,7 +130,6 @@ on slow TVs). Do not add libraries.
 ## Conventions
 
 - `prototype/settings.html` is a hand-kept HTML replica of the settings panel for design review (see its README).
-
 - Comments explain why, in full sentences, as the existing code does.
 - User-facing strings go in `res/values/strings.xml` (translations in `values-*`; missing ones are not a
   lint error).
