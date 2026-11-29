@@ -817,10 +817,10 @@ const PAGES = {
             !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
             nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
             ...["style", "clock", "apps", "shows", "cue", "screensaver", "remote"].map(sectionRow),
-            nav("advanced", "Advanced", { icon: "tune", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "Backup, updates and experiments.", ok: () => go("advanced") }),
+            nav("advanced", "Advanced", { icon: "tune", chev: true, help: "Backup, updates and experiments.", ok: () => go("advanced") }),
         ].filter(Boolean),
     }),
-    // Advanced: what you open rarely. The version line moves up to its row on the main list.
+    // Advanced: what you open rarely.
     advanced: () => ({
         title: "Advanced", crumb: "Plume Settings",
         rows: [

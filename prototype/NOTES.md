@@ -5,8 +5,7 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 ## Decisions
 
 - 2026-11-29: **No groups on the main list.** One list: (Finish Setup), Wallpaper, Style, Clock & Weather, Apps
-  Row, Shows Row, Cue, Screensaver, Home & Remote, **Advanced**. Advanced (icon tune, second line = the version /
-  "What's new in 1.8") opens a page with Backup, Updates, an **Experiments** switch (pref `experiments`, off; not
+  Row, Shows Row, Cue, Screensaver, Home & Remote, **Advanced**. Advanced (icon tune, no second line) opens a page with Backup, Updates, an **Experiments** switch (pref `experiments`, off; not
   wired to anything yet) and, on debug builds, Preview Home Setup Popups.
 - 2026-11-29: **One switch shape.** Same 44x24 track and same 18dp white knob (soft shadow) on and off; only the
   track colour and the knob's side change. Off: ink 20% (28% focused), knob left. On: ink 80% (full focused),
