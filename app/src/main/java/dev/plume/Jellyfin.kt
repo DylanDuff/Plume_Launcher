@@ -20,7 +20,7 @@ internal object Jellyfin {
     class Config(val url: String, val user: String, val userId: String, val token: String)
 
     /** One movie or episode as a card shows it. [image] is a 16:9 picture's address on the server. */
-    class Item(
+    data class Item(
         val id: String, val movie: Boolean, val title: String, val episodeName: String?, val season: Int?, val episode: Int?,
         val year: Int?, val runTicks: Long, val positionTicks: Long, val image: String?, val genres: List<String> = emptyList(),
         val seasons: Int? = null, // a show's: how many seasons it has
@@ -104,10 +104,20 @@ internal object Jellyfin {
             val got = JSONObject(request(config.url, "Users/${config.userId}/Items?ids=${showIds.joinToString(",")}&enableUserData=true$FIELDS", config.token, device)).optJSONArray("Items")
             (0 until (got?.length() ?: 0)).map { got!!.getJSONObject(it) }.associateBy { it.optString("Id") }
         }
-        return entries.mapNotNull { (own, show) -> (own ?: shows[show])?.let { item(config, it) } }.distinctBy { it.id }
+        val items = entries.mapNotNull { (own, show) -> (own ?: shows[show])?.let { item(config, it) } }.distinctBy { it.id }
+        // A show's ChildCount counts its episodes when they sit straight under it (no season folders): ask for its seasons.
+        return items.map { i -> if (i.movie || i.season != null) i else i.copy(seasons = seasons(config, device, i.id)) }
     }
 
-    private const val FIELDS = "&fields=PrimaryImageAspectRatio,Genres,ChildCount&enableImageTypes=Primary,Backdrop,Thumb&imageTypeLimit=1"
+    /** How many seasons show [id] has, Specials (season 0) left out; null when unknown. */
+    private fun seasons(config: Config, device: String, id: String): Int? = try {
+        val list = JSONObject(request(config.url, "Shows/$id/Seasons?userId=${config.userId}", config.token, device)).optJSONArray("Items")
+        (0 until (list?.length() ?: 0)).count { list!!.getJSONObject(it).optInt("IndexNumber", -1) != 0 }.takeIf { it > 0 }
+    } catch (_: IOException) {
+        null
+    }
+
+    private const val FIELDS = "&fields=PrimaryImageAspectRatio,Genres&enableImageTypes=Primary,Backdrop,Thumb&imageTypeLimit=1"
 
     private fun items(config: Config, list: JSONArray?): List<Item> =
         (0 until (list?.length() ?: 0)).mapNotNull { i -> item(config, list!!.getJSONObject(i)) }
@@ -126,7 +136,7 @@ internal object Jellyfin {
             year = int("ProductionYear"), runTicks = o.optLong("RunTimeTicks"), positionTicks = user?.optLong("PlaybackPositionTicks") ?: 0L,
             image = image(config, o, episode),
             genres = o.optJSONArray("Genres")?.let { g -> (0 until g.length()).map { g.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
-            seasons = if (type == "Series") int("ChildCount")?.takeIf { it > 0 } else null,
+            seasons = null, // asked for apart (see seasons): ChildCount can be the episodes
         )
     }
 

@@ -6974,7 +6974,7 @@ class MainActivity : Activity() {
                 }
                 jfAt = System.currentTimeMillis() - if (got == null) JF_MS - 5 * 60_000L else 0L
                 jfFetching = false
-                if (got != null && (got.first.map { it.jf to it.sub } != jfNext.map { it.jf to it.sub } || got.second.map { it.jf } != jfLatest.map { it.jf })) {
+                if (got != null && (got.first.map { it.jf to it.sub } != jfNext.map { it.jf to it.sub } || got.second.map { it.jf to it.sub } != jfLatest.map { it.jf to it.sub })) {
                     jfNext = got.first
                     jfLatest = got.second
                     ui.post { if (!isDestroyed) refreshWatchNext() }
