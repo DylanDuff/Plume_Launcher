@@ -337,6 +337,7 @@
     <string name="help_remote_keys">Change what a button on your remote does when you press it or hold it.</string>
     <!-- Season and episode on a Continue Watching card, for example "S1 E3". -->
     <string name="season_episode">S%1$s E%2$s</string>
+    <string name="season_only">Season %1$s</string>
     <!-- Home setup popups -->
     <string name="setup_home">Run Setup Again</string>
     <string name="preview_home_setup">Preview Home Setup Popups</string>

@@ -108,4 +108,18 @@ class ContinueWatchingTest {
         val items = listOf(50L to "a/1", 40L to "off/1", 30L to "a/1", 20L to "b/1", 10L to "b/2")
         assertEquals(listOf("a/1", "b/1"), sourceCards(items, 3, 2, { it.substringBefore('/') }, { it.startsWith("off/") }) { it })
     }
+
+    @Test fun aSeasonComesOffTheEndOfATitle() {
+        assertEquals("Severance" to "2", splitSeason("Severance - Season 2"))
+        assertEquals("Bluey" to "3", splitSeason("Bluey: Series 3"))
+        assertEquals("Fargo" to "5", splitSeason("Fargo (Season 5)"))
+        assertEquals("The Bear" to "1", splitSeason("The Bear – season 1"))
+        assertEquals("Andor" to "2", splitSeason("Andor Season 2"))
+    }
+
+    @Test fun aTitleWithoutASeasonStaysWhole() {
+        assertEquals("Season of the Witch" to null, splitSeason("Season of the Witch"))
+        assertEquals("The Matrix Resurrections" to null, splitSeason("The Matrix Resurrections"))
+        assertEquals("Season 2" to null, splitSeason("Season 2")) // nothing would be left of the name
+    }
 }

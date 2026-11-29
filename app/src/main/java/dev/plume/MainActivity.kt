@@ -207,6 +207,15 @@ internal fun <T> byWeight(rows: List<Triple<Long, Long, T>>) = rows.sortedByDesc
  */
 internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }
 
+private val SEASON_SUFFIX = Regex("""^(.*?\S)\s*(?:[-–—:|]\s*|\(\s*)?(?:season|series)\s+(\d{1,3})\s*\)?$""", RegexOption.IGNORE_CASE)
+
+/**
+ * A show title with its season taken off the end ("Severance - Season 2", "Bluey: Series 3", "Fargo (Season 5)"):
+ * the show's name and the season's number, which the card shows on its detail line instead. Null for no season.
+ */
+internal fun splitSeason(title: String): Pair<String, String?> =
+    SEASON_SUFFIX.find(title.trim())?.let { m -> m.groupValues[1].trimEnd(' ', '-', '–', '—', ':', '|') to m.groupValues[2] } ?: (title to null)
+
 /**
  * Newest first across apps (ties keep their order), each app's [perApp] newest ahead of the rest: one app's ten
  * shows can't bury the others. The rest follow, newest first, so an app on its own isn't held to [perApp].
@@ -7195,8 +7204,11 @@ class MainActivity : Activity() {
                 val episode = displayNumber(str("episode_display_number"))
                 val duration = num("duration_millis")
                 val position = num("last_playback_position_millis")
+                // "Show - Season 2" shows as "Show", with the season on the detail line (unless S1 E2 already says it).
+                val (name, titleSeason) = splitSeason(title)
                 val sub = listOfNotNull(
-                    if (season != null && episode != null) getString(R.string.season_episode, season, episode) else null,
+                    if (season != null && episode != null) getString(R.string.season_episode, season, episode)
+                    else (titleSeason ?: season)?.let { getString(R.string.season_only, it) },
                     // Under a second in means "not really started": no "time left", no bar.
                     if (duration > 0 && position in 1000 until duration) timeLeft(duration - position) else null,
                 ).joinToString(" - ")
@@ -7210,7 +7222,7 @@ class MainActivity : Activity() {
                     TvContract.PreviewPrograms.TYPE_TV_EPISODE -> "tv"
                     else -> null // clips, games, tracks: no Rotten Tomatoes page
                 }
-                val prog = Prog(title, sub, progress, thumbnail ?: poster, str("intent_uri"), pkg, group ?: pkg,
+                val prog = Prog(name, sub, progress, thumbnail ?: poster, str("intent_uri"), pkg, group ?: pkg,
                     kind, str("release_date")?.take(4)?.toIntOrNull()?.takeIf { it in 1888..2100 })
                 val engaged = num("last_engagement_time_utc_millis")
                 out += Triple(num("weight"),
