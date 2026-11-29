@@ -454,7 +454,7 @@ const TOPICS = [
     ["nature", "Nature", "linear-gradient(135deg,#134e5e,#71b280)"],
     ["architecture", "Architecture", "linear-gradient(135deg,#606c88,#3f4c6b)"],
     ["travel", "Travel", "linear-gradient(135deg,#ff7e5f,#feb47b)"],
-    ["textures", "Textures & patterns", "linear-gradient(135deg,#8e9eab,#eef2f3)"],
+    ["textures", "Textures & Patterns", "linear-gradient(135deg,#8e9eab,#eef2f3)"],
     ["film", "Film", "linear-gradient(135deg,#232526,#414345)"],
 ];
 const LEAGUES = {
@@ -462,16 +462,16 @@ const LEAGUES = {
     nfl: { name: "NFL", sport: "american_football", games: ["Bills at Chiefs · Q3 4:12"], teams: ["Bills", "Chiefs", "Eagles"] },
     epl: { name: "Premier League", sport: "football", games: ["Arsenal v Chelsea · 63'"], teams: ["Arsenal", "Chelsea", "Liverpool"] },
 };
-const SPORT_GROUPS = { american_football: "American football", basketball: "Basketball", football: "Football", hockey: "Ice hockey" };
+const SPORT_GROUPS = { american_football: "American Football", basketball: "Basketball", football: "Football", hockey: "Ice Hockey" };
 const ALERT_APPS = ["Google Home", "Ring", "Nest Doorbell"];
-const KEY_SAMPLES = [["red", "Red button"], ["green", "Green button"], ["netflix", "Netflix button"], ["input", "Input button"]];
+const KEY_SAMPLES = [["red", "Red Button"], ["green", "Green Button"], ["netflix", "Netflix Button"], ["input", "Input Button"]];
 const ACTIONS = [
-    ["", "Not set"], ["none", "Do nothing"], ["app", "Open an app or input…"],
+    ["", "Not Set"], ["none", "Do Nothing"], ["app", "Open an App or Input…"],
     ["media:play", "Play / Pause"], ["media:next", "Next"], ["media:prev", "Previous"], ["media:stop", "Stop"],
-    ["media:rew", "Rewind"], ["media:ff", "Fast-forward"], ["media:mute", "Mute"],
-    ["sys:back", "Back"], ["sys:recents", "Recent apps"], ["sys:notifications", "Notifications"], ["sys:quick", "Quick settings"],
-    ["sys:power", "Power menu"], ["sys:settings", "Android settings"], ["sys:network", "Network settings"],
-    ["open:all", "Plume All apps"], ["open:recents", "Plume recent apps"],
+    ["media:rew", "Rewind"], ["media:ff", "Fast-Forward"], ["media:mute", "Mute"],
+    ["sys:back", "Back"], ["sys:recents", "Recent Apps"], ["sys:notifications", "Notifications"], ["sys:quick", "Quick Settings"],
+    ["sys:power", "Power Menu"], ["sys:settings", "Android Settings"], ["sys:network", "Network Settings"],
+    ["open:all", "Plume All Apps"], ["open:recents", "Plume Recent Apps"],
 ];
 const CHANGELOG = [
     "Meet Cue. A live glass tile at the top of your home screen. See your music, timers, alerts, rain and live scores at a glance. Pin a game, or follow your teams.",
@@ -571,22 +571,22 @@ function wallpaperName(choice = P.wallpaper) {
 }
 const shuffles = () => P.wallpaper.startsWith("unsplash:");
 
-const PHOTO_EVERY = [[1, "Every minute"], [5, "Every 5 min"], [10, "Every 10 min"], [15, "Every 15 min"], [30, "Every 30 min"],
-    [60, "Every hour"], [1440, "Every day"], [10080, "Every week"], [43200, "Every 30 days"]];
+const PHOTO_EVERY = [[1, "Every Minute"], [5, "Every 5 min"], [10, "Every 10 min"], [15, "Every 15 min"], [30, "Every 30 min"],
+    [60, "Every Hour"], [1440, "Every Day"], [10080, "Every Week"], [43200, "Every 30 Days"]];
 const THEMES = [["light", "Light", "light_mode"], ["dark", "Dark", "dark_mode"], ["wallpaper", "Wallpaper", "wallpaper"], ["auto", "Auto", "routine"]];
 const ROW_SIZES = [["standard", "Standard", 8], ["large", "Large", 6], ["largest", "Largest", 4]];
 const ROW_ALIGN = [["left", "Left"], ["centre", "Centre"], ["right", "Right"]];
-const ICON_STYLES = [["mono", "Monochrome"], ["colour", "Colour"], ["banner", "Banner"], ["banner_mono", "Monochrome banner"]];
+const ICON_STYLES = [["mono", "Monochrome"], ["colour", "Colour"], ["banner", "Banner"], ["banner_mono", "Monochrome Banner"]];
 const ROW_SHOW = [["always", "Always"], ["down", "On Down"], ["never", "Never"]];
 const CARDS_ROWS = [
     ["mixed", "Mixed", "Every source in one row, newest first. There is nothing to switch."],
-    ["title", "By title", "One source at a time. Press Down from the apps to the title, then Left or Right to show another source. The arrows show where you can go."],
-    ["stack", "Per channel", "One row for each source, stacked under the apps. Press Down on a card to scroll to the next row, Up for the one before, as on the Google TV home screen."],
+    ["title", "By Title", "One source at a time. Press Down from the apps to the title, then Left or Right to show another source. The arrows show where you can go."],
+    ["stack", "Per Channel", "One row for each source, stacked under the apps. Press Down on a card to scroll to the next row, Up for the one before, as on the Google TV home screen."],
 ];
 const CLOCK_STYLES = [["light", "Light"], ["bold", "Bold"], ["serif", "Serif"]];
 const CLOCK_SIZES = [[38, "Small"], [48, "Medium"], [60, "Large"]];
 const TIMER_LENGTHS = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120];
-const SS_DELAYS = [[0, "Never"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"], [30, "30 minutes"], [60, "60 minutes"]];
+const SS_DELAYS = [[0, "Never"], [5, "5 Minutes"], [10, "10 Minutes"], [15, "15 Minutes"], [30, "30 Minutes"], [60, "60 Minutes"]];
 
 const appsInRow = () => APPS.filter((a) => !P.apps_off.includes(a.pkg));
 const rowName = () => P.row_name || "Continue Watching";
@@ -656,50 +656,50 @@ const pick = (id, t, chosen, onPick, extra = {}) => ({ id, t, check: chosen, ok:
 
 const SECTIONS = {
     clock: {
-        t: "Clock & weather", icon: "partly_cloudy_day",
+        t: "Clock & Weather", icon: "partly_cloudy_day",
         help: "The weather under the clock, and the place it is for.",
         summary: () => (P.weather ? weatherSummary() : "Off"),
         rows: () => [
-            choice("clock_style", "Clock style", "clock_style", CLOCK_STYLES, { icon: "schedule", help: "The look of the clock’s numbers." }),
-            choice("clock_size", "Clock size", "clock_size", CLOCK_SIZES, { icon: "format_size", help: "How big the clock is on Home." }),
-            nav("date_format", "Date format", { icon: "schedule", value: P.date_fmt ? formatDate(P.date_fmt, new Date()) : "Default", ok: () => go("dateFormat") }),
-            nav("time_format", "Time format", { icon: "schedule", value: P.time_fmt ? formatDate(P.time_fmt, new Date()) : "Default", ok: () => go("timeFormat") }),
+            choice("clock_style", "Clock Style", "clock_style", CLOCK_STYLES, { icon: "schedule", help: "The look of the clock’s numbers." }),
+            choice("clock_size", "Clock Size", "clock_size", CLOCK_SIZES, { icon: "format_size", help: "How big the clock is on Home." }),
+            nav("date_format", "Date Format", { icon: "schedule", value: P.date_fmt ? formatDate(P.date_fmt, new Date()) : "Default", ok: () => go("dateFormat") }),
+            nav("time_format", "Time Format", { icon: "schedule", value: P.time_fmt ? formatDate(P.time_fmt, new Date()) : "Default", ok: () => go("timeFormat") }),
             toggle("weather", "Weather", "weather", { icon: "partly_cloudy_day", help: "Shows the weather under the clock." }),
             choice("weather_units", "Units", "wx_unit", [["c", "°C"], ["f", "°F"]], { icon: "thermostat", help: "Celsius or Fahrenheit." }),
             nav("weather_location", "Location", { icon: "location_on", value: P.geo_city || "Automatic", ok: () => go("location"), help: "For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address." }),
         ],
     },
     apps: {
-        t: "Apps row", icon: "view_carousel",
+        t: "Apps Row", icon: "view_carousel",
         help: "Which apps are in the row, their order and how they look.",
         summary: () => `${P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`} · ${ROW_ALIGN.find((a) => a[0] === P.row_align)[1]}`,
         rows: () => [
-            nav("edit_apps_row", "Rearrange apps", { icon: "swap_horiz", help: "Move the apps in the row. You can also hold OK on an app.", ok: () => closePanel("Closes the panel and starts editing the row (startEdit).") }),
-            nav("apps_in_row", "Choose apps", { icon: "checklist", value: P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`, help: "Choose the apps in the row. The others stay in All apps.", ok: () => go("chooseApps") }),
-            E.hdmi && toggle("live_inputs", "Show inputs with a signal", "inputs_live", { icon: "settings_input_hdmi", help: "An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show." }),
-            choice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start." }),
-            choice("icon_style", "Icon style", "icon_style", ICON_STYLES, { plain: true, icon: "apps", help: "Press Left or Right to try each style. The row changes while you press." }),
-            nav("icon_pack", "Icon pack", { icon: "apps", value: P.icon_pack ?? "Default", help: "Select an installed icon pack. Apps without a matching icon keep their current artwork.", ok: () => go("iconPack") }),
+            nav("edit_apps_row", "Rearrange Apps", { icon: "swap_horiz", help: "Move the apps in the row. You can also hold OK on an app.", ok: () => closePanel("Closes the panel and starts editing the row (startEdit).") }),
+            nav("apps_in_row", "Choose Apps", { icon: "checklist", value: P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`, help: "Choose the apps in the row. The others stay in All apps.", ok: () => go("chooseApps") }),
+            E.hdmi && toggle("live_inputs", "Show Inputs with a Signal", "inputs_live", { icon: "settings_input_hdmi", help: "An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show." }),
+            choice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most Used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start." }),
+            choice("icon_style", "Icon Style", "icon_style", ICON_STYLES, { plain: true, icon: "apps", help: "Press Left or Right to try each style. The row changes while you press." }),
+            nav("icon_pack", "Icon Pack", { icon: "apps", value: P.icon_pack ?? "Default", help: "Select an installed icon pack. Apps without a matching icon keep their current artwork.", ok: () => go("iconPack") }),
             choice("row_size", "Size", "row_size", ROW_SIZES, { icon: "format_size", art: "size", help: "Bigger apps, and fewer across the screen. Press Left or Right to try each size." }),
-            choice("app_names", "App names", "names", [["focus", "On focus"], ["always", "Always"], ["never", "Never"]], { icon: "label", help: "When the app names show under the tiles." }),
+            choice("app_names", "App Names", "names", [["focus", "On Focus"], ["always", "Always"], ["never", "Never"]], { icon: "label", help: "When the app names show under the tiles." }),
             choice("row_position", "Position", "row_align", ROW_ALIGN, { icon: "format_align_left", art: "position", help: "Where the apps row sits on the screen." }),
         ],
     },
     shows: {
-        t: "Shows row", icon: "video_library",
+        t: "Shows Row", icon: "video_library",
         help: "The row under your apps: Continue Watching and the channels your apps add.",
         summary: () => `${rowName()} · ${ROW_SHOW.find((r) => r[0] === P.row_show)[1]}`,
         rows: () => [
-            choice("show_row", "When to show", "row_show", ROW_SHOW, { icon: "visibility", help: "On Down hides the row until you press Down on the remote." }),
-            P.row_show !== "always" && choice("apps_when_hidden", "When hidden", "row_drop", [[false, "Apps stay"], [true, "Apps move down"]], { icon: "vertical_align_bottom", help: "When the shows row hides, the apps stay in place or move down." }),
-            nav("row_name", "Row name", { icon: "edit", value: rowName(), help: "The name above the row. Automatic uses the name your apps give it.", ok: () => go("rowName") }),
-            choice("show_icons", "App mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "badge", help: "The small app icon on each card. Colour shows it in the app's own colour." }),
-            nav("shows_from", "Apps and rows", { icon: "widgets", value: plural(channelsOn(), "%d row on", "%d rows on"), help: "Choose each app's shows: what you are watching in it, and the rows it offers, like Recommended.", ok: () => go("showSources") }),
-            E.multiYt && choice("yt_opener", "Open YouTube with", "yt_opener", YT_OPENERS, { icon: "play_circle", help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would." }),
+            choice("show_row", "When to Show", "row_show", ROW_SHOW, { icon: "visibility", help: "On Down hides the row until you press Down on the remote." }),
+            P.row_show !== "always" && choice("apps_when_hidden", "When Hidden", "row_drop", [[false, "Apps Stay"], [true, "Apps Move Down"]], { icon: "vertical_align_bottom", help: "When the shows row hides, the apps stay in place or move down." }),
+            nav("row_name", "Row Name", { icon: "edit", value: rowName(), help: "The name above the row. Automatic uses the name your apps give it.", ok: () => go("rowName") }),
+            choice("show_icons", "App Mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "badge", help: "The small app icon on each card. Colour shows it in the app's own colour." }),
+            nav("shows_from", "Apps and Rows", { icon: "widgets", value: plural(channelsOn(), "%d row on", "%d rows on"), help: "Choose each app's shows: what you are watching in it, and the rows it offers, like Recommended.", ok: () => go("showSources") }),
+            E.multiYt && choice("yt_opener", "Open YouTube With", "yt_opener", YT_OPENERS, { icon: "play_circle", help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would." }),
             nav("cards_rows", "Rows", { icon: null, value: CARDS_ROWS.find((c) => c[0] === P.cards_rows)[1], help: "How the shows are grouped. Select it to see the choices and the buttons that each one uses.", ok: () => go("cardsRows") }),
-            nav("seerr", "Rotten Tomatoes scores", { icon: "nutrition", value: E.seerr ? "On" : "Off", help: "Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.", ok: () => go("seerrKey") }),
+            nav("seerr", "Rotten Tomatoes Scores", { icon: "nutrition", value: E.seerr ? "On" : "Off", help: "Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.", ok: () => go("seerrKey") }),
             E.seerr && P.cards_rows !== "mixed" && toggle("seerr_row", "Trending from Seerr", "seerr_trending", { icon: "view_carousel", help: "A row of what's trending this week on your Seerr server, released titles only. Shows in By title and Per channel." }),
-            nav("restore_hidden", "Hidden shows", { icon: "visibility_off", value: P.hidden_watch === 0 ? "None hidden" : `Show ${P.hidden_watch} again`, help: "Shows you hid from the row. Press OK to show all of them again.", ok: () => { P.hidden_watch = 0; } }),
+            nav("restore_hidden", "Hidden Shows", { icon: "visibility_off", value: P.hidden_watch === 0 ? "None hidden" : `Show ${P.hidden_watch} again`, help: "Shows you hid from the row. Press OK to show all of them again.", ok: () => { P.hidden_watch = 0; } }),
         ].filter(Boolean),
     },
     cue: {
@@ -712,19 +712,19 @@ const SECTIONS = {
             if (!P.isl_on) return [cue, timers];
             const alerts = P.isl_alerts;
             return [
-                nav("isl_access", "Notification access", { icon: "lock", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", help: "Needed for music and alerts from other apps. Plume reads only what Cue shows and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
-                nav("isl_overlay_access", "Show over apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
+                nav("isl_access", "Notification Access", { icon: "lock", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", help: "Needed for music and alerts from other apps. Plume reads only what Cue shows and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
+                nav("isl_overlay_access", "Show Over Apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
                 cue, timers,
                 toggle("isl_music", "Music", "isl_music", { icon: "music_note", help: "Music that plays in other apps, with its controls." }),
-                P.isl_music && choice("isl_idle", "Hide music when paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
+                P.isl_music && choice("isl_idle", "Hide Music When Paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
                 toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", help: "Calls, doorbells and other alerts from apps." }),
-                alerts && choice("isl_privacy", "Alert privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App only"], ["hidden", "Calls only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert." }),
-                alerts && nav("isl_alert_apps", "Alert apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps") }),
-                alerts && toggle("isl_overlay", "Alerts over apps", "isl_overlay", { icon: "open_in_full", help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
-                alerts && choice("isl_alert_time", "Alert time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
+                alerts && choice("isl_privacy", "Alert Privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App Only"], ["hidden", "Calls Only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert." }),
+                alerts && nav("isl_alert_apps", "Alert Apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps") }),
+                alerts && toggle("isl_overlay", "Alerts Over Apps", "isl_overlay", { icon: "open_in_full", help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
+                alerts && choice("isl_alert_time", "Alert Time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
                 toggle("isl_sports", "Sports", "isl_sports", { icon: "public", help: "Live scores of your games and teams, from ESPN." }),
                 P.isl_sports && nav("isl_games", "Games", { icon: "play_circle", value: P.pinned.length ? `${P.pinned.length} on Cue` : "", chev: P.pinned.length === 0, help: "Pick a game to follow it, or add your teams to see all their games.", ok: () => go("games") }),
-                toggle("isl_wx_rain_row", "Rain and snow soon", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & weather)." }),
+                toggle("isl_wx_rain_row", "Rain and Snow Soon", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & Weather)." }),
             ].filter(Boolean);
         },
     },
@@ -741,7 +741,7 @@ const SECTIONS = {
             choice("glass", "Glass", "glass_style", [["off", "Off"], ["frosted", "Frosted"]], {
                 icon: "blur_on", help: "Off: solid tiles. Frosted: the wallpaper blurred behind the tiles. Clear: the wallpaper sharp behind them.",
             }),
-            toggle("app_animations", "Open from tile", "app_anim", { icon: "open_in_full", help: "The app grows out of its tile when it opens." }),
+            toggle("app_animations", "Open from Tile", "app_anim", { icon: "open_in_full", help: "The app grows out of its tile when it opens." }),
         ],
     },
     screensaver: {
@@ -751,35 +751,35 @@ const SECTIONS = {
         rows: () => [
             nav("screensaver", "Screensaver", { icon: "bedtime", value: screensaverName(), help: "Paintings, Aerial Views, your photos, or the TV's own screensaver.", ok: () => go("ssPick") }),
             nav("test_screensaver", "Preview", { icon: "play_circle", help: "Starts the screensaver now. Press any button to stop it.", ok: () => toast(`Starts ${screensaverName()} now (testScreensaver)`) }),
-            nav("screensaver_timing", "Start after", { icon: "timer", value: SS_DELAYS.find((d) => d[0] === P.ss_delay)?.[1] ?? "", help: "Choose how long the TV waits before it starts the screensaver. This also changes the TV inactivity timeout.", ok: () => go("startAfter") }),
+            nav("screensaver_timing", "Start After", { icon: "timer", value: SS_DELAYS.find((d) => d[0] === P.ss_delay)?.[1] ?? "", help: "Choose how long the TV waits before it starts the screensaver. This also changes the TV inactivity timeout.", ok: () => go("startAfter") }),
         ],
     },
     remote: {
-        t: "Home & remote", icon: "settings_remote",
+        t: "Home & Remote", icon: "settings_remote",
         help: "Make Home open Plume, and change what the buttons on your remote do.",
         summary: () => (E.home ? "Home opens Plume" : "Off"),
         rows: () => [
-            toggle("home_button", "Home opens Plume", "home", {
+            toggle("home_button", "Home Opens Plume", "home", {
                 env: true, icon: "home", ext: !E.home && !E.adb,
                 help: fire() ? "Home opens Plume. For recent apps, hold OK on All apps." : "Home opens Plume. Press Home twice for recent apps. Hold Home to open the TV's own dashboard.",
                 after: () => { if (!E.home) E.homeOff = true; if (E.home && !E.adb) toast("Without the adb permission this opens Android's Accessibility screen"); },
             }),
-            !fire() && toggle("settings_key", "Settings button opens control center", "settings_key", { icon: "settings_remote", help: "The remote's gear button opens Plume's control center instead of Google TV's panel, from any app. Needs Home opens Plume." }),
-            E.kind === "android" && nav("default_launcher", "Home app", { icon: "home_app_logo", value: E.home ? "Plume" : "Press to set", help: "On Android TV, Plume can be the home app. Google TV keeps its own: use Home opens Plume there.", ok: () => toast("Asks Android to make Plume the home app") }),
-            !fire() && toggle("smooth_volume", "Smooth volume", "smooth_volume", {
+            !fire() && toggle("settings_key", "Settings Button Opens Control Center", "settings_key", { icon: "settings_remote", help: "The remote's gear button opens Plume's control center instead of Google TV's panel, from any app. Needs Home Opens Plume." }),
+            E.kind === "android" && nav("default_launcher", "Home App", { icon: "home_app_logo", value: E.home ? "Plume" : "Press to set", help: "On Android TV, Plume can be the home app. Google TV keeps its own: use Home opens Plume there.", ok: () => toast("Asks Android to make Plume the home app") }),
+            !fire() && toggle("smooth_volume", "Smooth Volume", "smooth_volume", {
                 icon: "volume_up", sub: P.smooth_volume ? (P.recent_previews && E.sdk30 ? "Paused for previews" : "Home opens slower") : null,
                 help: "Hold Volume to keep changing it. Home then shows the TV's own home screen for about a second before Plume opens. Off while remote keys are set.",
             }),
-            E.sdk30 && !fire() && toggle("recent_previews", "App window previews", "recent_previews", {
-                icon: "view_carousel", help: "Turn on Home opens Plume. Open an app, then press Home twice to see its last screen in Recent apps. Previews pause Smooth volume.",
+            E.sdk30 && !fire() && toggle("recent_previews", "App Window Previews", "recent_previews", {
+                icon: "view_carousel", help: "Turn on Home Opens Plume. Open an app, then press Home twice to see its last screen in Recent apps. Previews pause Smooth Volume.",
                 ok: () => {
                     if (P.recent_previews) return void (P.recent_previews = false);
-                    popup("App window previews", "Plume uses its Home accessibility service to capture the current screen when you press Home or open Recent apps from another app. Plume saves the last screen of up to six apps, only on this TV. It never shares them or puts them in a backup. Turn this off to delete them.",
-                        [["Enable previews", () => { P.recent_previews = true; }], ["Cancel", () => {}]]);
+                    popup("App Window Previews", "Plume uses its Home accessibility service to capture the current screen when you press Home or open Recent apps from another app. Plume saves the last screen of up to six apps, only on this TV. It never shares them or puts them in a backup. Turn this off to delete them.",
+                        [["Enable Previews", () => { P.recent_previews = true; }], ["Cancel", () => {}]]);
                 },
             }),
-            nav("section_keys", "Remote keys", { icon: "keyboard", value: keysSummary(), chev: true, help: "Change what a button on your remote does when you press it or hold it.", ok: () => go("keys") }),
-            nav("setup_home", "Run setup again", { icon: "restart_alt", help: "Go through the Home button setup again.", ok: () => closePanel("Closes the panel and starts the Home setup (startHomeSetup).") }),
+            nav("section_keys", "Remote Keys", { icon: "keyboard", value: keysSummary(), chev: true, help: "Change what a button on your remote does when you press it or hold it.", ok: () => go("keys") }),
+            nav("setup_home", "Run Setup Again", { icon: "restart_alt", help: "Go through the Home button setup again.", ok: () => closePanel("Closes the panel and starts the Home setup (startHomeSetup).") }),
             E.stock && nav("stock_home", `Open ${stockHomeName()}`, { icon: "open_in_new", chev: true, help: "Shows the TV's own home screen. Press Home, or open an app from it, and Plume takes over again.", ok: () => toast(`Opens ${stockHomeName()} (HomeWatch.visiting)`) }),
         ].filter(Boolean),
     },
@@ -797,7 +797,7 @@ function credentialsPage({ title, help, fields, configured, done, remove }) {
             text(help),
             ...fields.map((f) => ({ id: `field:${f.key}`, field: true, t: f.hint, key: f.key })),
             nav("done", "Done", { ok: () => (fields.every((f) => (fieldValues[f.key] || "").trim()) ? (done(), back()) : toast(fields[0].invalid)) }),
-            nav("from_phone", "Send from phone", { ok: () => go("phone", "key") }),
+            nav("from_phone", "Send from Phone", { ok: () => go("phone", "key") }),
             configured && nav("remove", remove, { ok: () => { fields.forEach((f) => (fieldValues[f.key] = "")); configured && done(false); back(); } }),
         ].filter(Boolean),
     };
@@ -806,22 +806,22 @@ const fieldValues = {};
 
 const sectionPage = (key) => () => {
     const s = SECTIONS[key];
-    return { title: s.t, crumb: "Plume settings", rows: s.rows() };
+    return { title: s.t, crumb: "Plume Settings", rows: s.rows() };
 };
 
 const PAGES = {
     main: () => ({
-        title: "Plume settings", main: true,
+        title: "Plume Settings", main: true,
         rows: [
-            !E.home && !E.homeOff && nav("finish_setup", "Finish setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
-            header("Home screen"),
+            !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
+            header("Home Screen"),
             nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
             ...["clock", "apps", "shows", "cue", "style", "screensaver"].map(sectionRow),
             header("TV"),
             sectionRow("remote"),
             nav("backup", "Backup", { icon: "folder", chev: true, help: "Save or restore your display and layout settings.", ok: () => go("backup") }),
             nav("updates", "Updates", { icon: "system_update", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "The installed version and what changed in it.", ok: () => go("updates") }),
-            E.debug && nav("preview_home_setup", "Preview Home setup popups", { icon: "code", ok: () => closePanel("Closes the panel and previews the Home setup popups.") }),
+            E.debug && nav("preview_home_setup", "Preview Home Setup Popups", { icon: "code", ok: () => closePanel("Closes the panel and previews the Home setup popups.") }),
         ].filter(Boolean),
     }),
     clock: sectionPage("clock"),
@@ -836,10 +836,10 @@ const PAGES = {
     wallpaper: () => ({
         title: "Wallpaper",
         rows: [
-            { id: "in_use", t: "In use", sub: wallpaperName(), thumb: wallpaperLook(), chev: true, help: "Press OK to see this wallpaper's options.", ok: () => go("wpCurrent") },
-            header("Browse wallpapers"),
-            { id: "sent_from_phone", tile: true, t: "Sent from phone", icon: "smartphone", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpUploads") },
-            { id: "aerial_views", tile: true, t: "Live wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
+            { id: "in_use", t: "In Use", sub: wallpaperName(), thumb: wallpaperLook(), chev: true, help: "Press OK to see this wallpaper's options.", ok: () => go("wpCurrent") },
+            header("Browse Wallpapers"),
+            { id: "sent_from_phone", tile: true, t: "Sent from Phone", icon: "smartphone", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpUploads") },
+            { id: "aerial_views", tile: true, t: "Live Wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
             { id: "unsplash", tile: true, t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey") },
             { id: "bing_daily", tile: true, t: "Bing", sub: P.wallpaper === "bing" ? "In use" : null, pic: wallpaperLook("bing"), help: "Press OK to try it. Press any button to come back.", ok: () => setWallpaper("bing") },
         ],
@@ -847,27 +847,27 @@ const PAGES = {
     wpCurrent: () => ({
         title: wallpaperName(),
         rows: shuffles() ? [
-            nav("wall_edit_photos", "Edit photos", { ok: () => go("unsplashTopic", P.wallpaper.split(":")[1]) }),
-            nav("folder_photo_changes", "Change photo every", { value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often the next picture shows.", ok: () => go("photoEvery") }),
-            nav("wall_shuffle_now", "Shuffle now", { ok: () => toast("Next photo") }),
+            nav("wall_edit_photos", "Edit Photos", { ok: () => go("unsplashTopic", P.wallpaper.split(":")[1]) }),
+            nav("folder_photo_changes", "Change Photo Every", { value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often the next picture shows.", ok: () => go("photoEvery") }),
+            nav("wall_shuffle_now", "Shuffle Now", { ok: () => toast("Next photo") }),
         ] : [
             nav("wall_preview", "Preview", { help: "Press any button to go back to settings", ok: () => toast("Shows the wallpaper full screen until a key is pressed") }),
         ],
     }),
     photoEvery: () => ({
-        title: "Change photo every",
+        title: "Change Photo Every",
         rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); })),
     }),
     // Sent from phone: what you sent, with the way to send more on top.
     wpUploads: () => ({
-        title: "Sent from phone",
+        title: "Sent from Phone",
         rows: [
-            nav("add_from_phone", "Add from phone", { icon: "qr_code", sub: "Scan a QR code to send photos or videos", help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "photo") }),
+            nav("add_from_phone", "Add from Phone", { icon: "qr_code", sub: "Scan a QR code to send photos or videos", help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "photo") }),
             ...UPLOADS.map((u) => pick(`upload:${u}`, u, P.wallpaper === `photo:${u}`, () => setWallpaper(u.endsWith(".mp4") ? `video:${u}` : `photo:${u}`), { help: "Press OK to set this photo as wallpaper." })),
         ],
     }),
     phone: (kind) => ({
-        title: kind === "key" ? "Send from phone" : "Add from phone",
+        title: kind === "key" ? "Send from Phone" : "Add from Phone",
         rows: [
             { id: "qr", text: true, html: `<div id="qr"></div>` },
             text(kind === "key" ? "Use trusted Wi-Fi. Scan the code, fill in the form on your phone, then select Done on the TV." : "Scan with your phone's camera, or open this address. Phone and TV must be on the same Wi-Fi.\nhttp://192.168.1.42:8080", { small: true }),
@@ -875,15 +875,15 @@ const PAGES = {
         ],
     }),
     wpAerial: () => ({
-        title: "Live wallpapers",
+        title: "Live Wallpapers",
         rows: [
             text("Choose a moving scene for your home screen. Downloads start on selection.", { small: true }),
-            nav("surprise_me", "Surprise me", { help: "Plays a scene picked at random.", ok: () => setWallpaper("video:Random scene") }),
+            nav("surprise_me", "Surprise Me", { help: "Plays a scene picked at random.", ok: () => setWallpaper("video:Random scene") }),
             ...Object.entries(SCENE_GROUPS).map(([k, g]) => nav(`group:${k}`, g.name, { value: `${g.scenes.length}`, chev: true, ok: () => go("aerialGroup", k) })),
-            nav("add_from_phone", "Add from phone", { help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "video") }),
+            nav("add_from_phone", "Add from Phone", { help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "video") }),
             pick("video:beach.mp4", "beach", P.wallpaper === "video:beach", () => setWallpaper("video:beach"), { sub: "Your video" }),
-            toggle("video_keep_one", "Delete unused scenes", "video_keep_one", { sub: "Your own videos and screensaver scenes stay" }),
-            nav("remove_video", "Remove a video…", { ok: () => toast("Lists your videos; OK asks to delete one") }),
+            toggle("video_keep_one", "Delete Unused Scenes", "video_keep_one", { sub: "Your own videos and screensaver scenes stay" }),
+            nav("remove_video", "Remove a Video…", { ok: () => toast("Lists your videos; OK asks to delete one") }),
         ],
     }),
     aerialGroup: (k = "nasa") => ({
@@ -901,7 +901,7 @@ const PAGES = {
         title: "Unsplash", cols: 2,
         rows: [
             ...TOPICS.map(([id, name, g]) => ({ id: `topic:${id}`, tile: true, t: name, pic: g, help: "Press OK to see this topic's photos.", ok: () => go("unsplashTopic", id) })),
-            { id: "unsplash_access_key", tile: true, t: "Access key", icon: "key", pic: "linear-gradient(135deg,#5f6368,#3c4043)", help: "Change or remove your Unsplash access key.", ok: () => go("unsplashKey") },
+            { id: "unsplash_access_key", tile: true, t: "Access Key", icon: "key", pic: "linear-gradient(135deg,#5f6368,#3c4043)", help: "Change or remove your Unsplash access key.", ok: () => go("unsplashKey") },
         ],
     }),
     unsplashTopic: (id = "nature") => {
@@ -909,9 +909,9 @@ const PAGES = {
         return {
             title: name,
             rows: [
-                pick("unsplash_shuffle", "Shuffle this topic", P.wallpaper.startsWith(`unsplash:${id}:`), () => setWallpaper(`unsplash:${id}:${name}`), { help: "A new photo from this topic on the photo interval. Press OK to start it." }),
+                pick("unsplash_shuffle", "Shuffle This Topic", P.wallpaper.startsWith(`unsplash:${id}:`), () => setWallpaper(`unsplash:${id}:${name}`), { help: "A new photo from this topic on the photo interval. Press OK to start it." }),
                 ...[1, 2, 3, 4].map((n) => ({ id: `photo:${n}`, tile: true, t: `Photo by Ana Ruiz`, pic: g, help: "Press OK to set this photo as wallpaper.", ok: () => setWallpaper(`unsplash-photo:${id}${n}`) })),
-                nav("unsplash_more", "More photos", { help: "Press OK for the next page of photos.", ok: () => toast("Loading from Unsplash…") }),
+                nav("unsplash_more", "More Photos", { help: "Press OK for the next page of photos.", ok: () => toast("Loading from Unsplash…") }),
             ],
         };
     },
@@ -928,7 +928,7 @@ const PAGES = {
             title: "Location",
             rows: [
                 { id: "field:city", field: true, t: "Type a city, then Search", key: "city", enter: () => { searched = true; }, help: "OK searches." },
-                pick("automatic_ip", "Automatic (from your internet address)", !P.geo_city, () => { P.geo_city = null; back(); }),
+                pick("automatic_ip", "Automatic (From Your Internet Address)", !P.geo_city, () => { P.geo_city = null; back(); }),
                 ...results.map((r) => pick(`city:${r}`, r, P.geo_city === r.split(",")[0], () => { P.geo_city = r.split(",")[0]; back(); })),
                 searched && q && !results.length ? text(`No places called "${q}".`, { small: true }) : null,
             ].filter(Boolean),
@@ -937,24 +937,24 @@ const PAGES = {
 
     /* Apps row */
     chooseApps: () => ({
-        title: "Choose apps", full: true, cols: 6, hint: "OK adds an app to the row or takes it out. The others stay in All apps.",
+        title: "Choose Apps", full: true, cols: 6, hint: "OK adds an app to the row or takes it out. The others stay in All apps.",
         rows: APPS.map((a) => ({ id: `app:${a.pkg}`, tile: true, app: a, t: a.name, out: P.apps_off.includes(a.pkg), badge: !P.apps_off.includes(a.pkg), ok: () => { P.apps_off = toggleIn(P.apps_off, a.pkg); } })),
     }),
     iconPack: () => ({
-        title: "Icon pack",
+        title: "Icon Pack",
         rows: [null, ...ICON_PACKS].map((p) => pick(`pack:${p ?? "default"}`, p ?? "Default", P.icon_pack === p, () => { P.icon_pack = p; back(); })),
     }),
 
     /* Shows row */
     rowName: () => ({
-        title: "Row name",
+        title: "Row Name",
         rows: [
             { id: "field:row_name", field: true, t: "Continue Watching", key: "row_name", enter: () => { const v = (fieldValues.row_name || "").trim(); if (v) { P.row_name = v; back(); } } },
             pick("automatic", "Automatic", !P.row_name, () => { P.row_name = null; fieldValues.row_name = ""; back(); }),
         ],
     }),
     showSources: () => ({
-        title: "Apps and rows", full: true, cols: 6, hint: "OK on an app chooses what it adds: the shows you are watching, and its own rows.",
+        title: "Apps and Rows", full: true, cols: 6, hint: "OK on an app chooses what it adds: the shows you are watching, and its own rows.",
         rows: APPS.filter((a) => WATCH_NEXT_APPS.includes(a.pkg) || CHANNELS[a.pkg]).map((a) => {
             const on = (WATCH_NEXT_APPS.includes(a.pkg) && !P.cw_off.includes(a.pkg) ? 1 : 0) + (CHANNELS[a.pkg] || []).filter((c) => channelOn(a.pkg, c)).length;
             return { id: `src:${a.pkg}`, tile: true, app: a, t: a.name, sub: on ? `${on} on` : "Off", out: on === 0, ok: () => go("appShows", a.pkg) };
@@ -979,7 +979,7 @@ const PAGES = {
         ],
     }),
     seerrKey: () => credentialsPage({
-        title: "Rotten Tomatoes scores",
+        title: "Rotten Tomatoes Scores",
         help: "Plume asks your own Seerr (Overseerr or Jellyseerr) server for each show's Rotten Tomatoes score. Enter its address and API key (Seerr → Settings → General).",
         fields: [
             { key: "seerr_url", hint: "Seerr address, e.g. http://192.168.1.10:5055", invalid: "Check the address (starting http:// or https://) and the API key." },
@@ -995,20 +995,20 @@ const PAGES = {
         rows: [
             header("Timer"),
             ...TIMER_LENGTHS.map((m) => nav(`timer:${m}`, `${m} min`, { ok: () => toast(`${m} min timer started on Cue`) })),
-            nav("isl_custom", "Other length…", { ok: () => go("timerCustom") }),
+            nav("isl_custom", "Other Length…", { ok: () => go("timerCustom") }),
             header("Stopwatch"),
             nav("isl_stopwatch", "Stopwatch", { ok: () => toast("Stopwatch started on Cue") }),
         ],
     }),
     timerCustom: () => ({
-        title: "Other length…",
+        title: "Other Length…",
         rows: [
             { id: "field:minutes", field: true, t: "Minutes", key: "minutes", enter: startCustomTimer },
             nav("isl_start", "Start", { ok: startCustomTimer }),
         ],
     }),
     alertApps: () => ({
-        title: "Alert apps",
+        title: "Alert Apps",
         rows: ALERT_APPS.map((a) => ({ id: `alert:${a}`, t: a, value: P.isl_alert_off.includes(a) ? "Off" : "On", ok: () => { P.isl_alert_off = toggleIn(P.isl_alert_off, a); } })),
     }),
     games: () => ({
@@ -1019,12 +1019,12 @@ const PAGES = {
                 const [lg, i] = g.split(":");
                 return nav(`pinned:${g}`, LEAGUES[lg].games[i].split(" · ")[0], { sub: LEAGUES[lg].games[i].split(" · ")[1], help: "OK removes it from Cue.", ok: () => { P.pinned = P.pinned.filter((x) => x !== g); toast(`Removed ${LEAGUES[lg].games[i].split(" · ")[0]}`); } });
             }),
-            header("Live now"),
+            header("Live Now"),
             ...Object.entries(LEAGUES).map(([k, l]) => nav(`league:${k}`, l.name, { value: `${l.games.length} live`, chev: true, ok: () => go("league", k) })),
-            header("Your teams"),
+            header("Your Teams"),
             ...Object.entries(SPORT_GROUPS).map(([k, n]) => nav(`sport:${k}`, n, { chev: true, ok: () => go("sportGroup", k) })),
             header("Show on Cue"),
-            ...[1, 2, 3].map((n) => pick(`max:${n}`, plural(n, "%d game", "Up to %d games"), P.games_max === n, () => { P.games_max = n; })),
+            ...[1, 2, 3].map((n) => pick(`max:${n}`, plural(n, "%d Game", "Up to %d Games"), P.games_max === n, () => { P.games_max = n; })),
         ],
     }),
     league: (k = "nba") => ({
@@ -1047,12 +1047,12 @@ const PAGES = {
     ssPick: () => ({
         title: "Screensaver",
         rows: [
-            pick("gallery_paintings", "Gallery paintings", P.screensaver === "gallery", () => { P.screensaver = "gallery"; }, { sub: "4.7 MB" }),
+            pick("gallery_paintings", "Gallery Paintings", P.screensaver === "gallery", () => { P.screensaver = "gallery"; }, { sub: "4.7 MB" }),
             header("Aerial Views"),
             pick("use_aerial_views", "Use Aerial Views", P.screensaver === "aerial", () => (P.aerial_down.length ? (P.screensaver = "aerial") : toast("Download a scene first. Select a scene below."))),
             ...Object.entries(SCENE_GROUPS).map(([k, g]) => nav(`ssgroup:${k}`, g.name, { value: `${P.aerial_down.filter((d) => d.startsWith(k + ":")).length} of ${g.scenes.length}`, chev: true, ok: () => go("ssAerial", k) })),
-            header("Your photos"),
-            pick("ss_folder", "Choose a folder", P.screensaver === "folder", () => go("ssFolders"), { sub: P.screensaver === "folder" ? P.ss_folder : null }),
+            header("Your Photos"),
+            pick("ss_folder", "Choose a Folder", P.screensaver === "folder", () => go("ssFolders"), { sub: P.screensaver === "folder" ? P.ss_folder : null }),
             header("This TV"),
             pick("tv_screensaver", tvScreensaver(), P.screensaver === "tv", () => { P.screensaver = "tv"; }),
         ],
@@ -1071,32 +1071,32 @@ const PAGES = {
         }),
     }),
     ssFolders: () => ({
-        title: "Choose a folder",
+        title: "Choose a Folder",
         rows: FOLDERS.map((f) => pick(`ssf:${f}`, f, P.screensaver === "folder" && P.ss_folder === f, () => { P.screensaver = "folder"; P.ss_folder = f; back(); })),
     }),
     startAfter: () => ({
-        title: "Start after",
+        title: "Start After",
         rows: E.adb
             ? SS_DELAYS.map(([m, n]) => pick(`delay:${m}`, n, P.ss_delay === m, () => { P.ss_delay = m; back(); }))
             : [
                 { id: "grant", text: true, html: `To set the timeout here, grant Plume this permission once with ADB. You can also use Android settings.<code>adb shell pm grant dev.plume android.permission.WRITE_SECURE_SETTINGS</code>` },
-                nav("act_settings", "Android settings", { ext: true, ok: () => toast("Opens Android's screensaver settings") }),
+                nav("act_settings", "Android Settings", { ext: true, ok: () => toast("Opens Android's screensaver settings") }),
             ],
     }),
 
     /* Home & remote */
     keys: () => ({
-        title: "Remote keys",
+        title: "Remote Keys",
         rows: [
-            nav("key_add", "Add a key", { ok: () => go("keyAdd") }),
+            nav("key_add", "Add a Key", { ok: () => go("keyAdd") }),
             ...Object.entries(P.keys).map(([id, k]) => nav(`key:${id}`, KEY_SAMPLES.find((s) => s[0] === id)?.[1] ?? id, { value: actionName(k.short || k.long), ok: () => go("key", id) })),
         ],
     }),
     keyAdd: () => ({
-        title: "Add a key",
+        title: "Add a Key",
         rows: [
             text("Press the key to change on your remote. Back, OK and the arrows can't be changed. A key set here stops doing its usual job."),
-            header("Prototype: pick the key you pressed"),
+            header("Prototype: Pick the Key You Pressed"),
             ...KEY_SAMPLES.map(([id, n]) => nav(`press:${id}`, n, { ok: () => { P.keys[id] = P.keys[id] || { short: "", long: "" }; replace("key", id); } })),
         ],
     }),
@@ -1107,7 +1107,7 @@ const PAGES = {
             rows: [
                 nav("key_short", "Press", { value: actionName(k.short), ok: () => go("keyAction", `${id}:short`) }),
                 nav("key_long", "Hold", { value: actionName(k.long), ok: () => go("keyAction", `${id}:long`) }),
-                nav("key_remove", "Remove this key", { ok: () => { delete P.keys[id]; back(); } }),
+                nav("key_remove", "Remove This Key", { ok: () => { delete P.keys[id]; back(); } }),
             ],
         };
     },
@@ -1127,19 +1127,19 @@ const PAGES = {
         title: "Backup",
         rows: [
             text("Transfer display, layout, clock, weather, and app order settings. Media, remote buttons, and system settings stay on this TV.", { small: true }),
-            nav("save_settings", "Save backup", { ok: () => go("backupSaved") }),
-            nav("load_settings", "Restore backup", { ok: () => go("backupRestore") }),
+            nav("save_settings", "Save Backup", { ok: () => go("backupSaved") }),
+            nav("load_settings", "Restore Backup", { ok: () => go("backupRestore") }),
         ],
     }),
     backupSaved: () => ({
-        title: "Save backup",
+        title: "Save Backup",
         rows: [
             text("Saved to:\n/storage/emulated/0/Download/plume-settings.json\n\nCopy this file off the TV before you uninstall Plume."),
             nav("done", "Done", { ok: back }),
         ],
     }),
     backupRestore: () => ({
-        title: "Restore backup",
+        title: "Restore Backup",
         rows: [
             text("Load from:\n/storage/emulated/0/Download/plume-settings.json\n\nThis replaces supported settings. Missing settings return to their defaults. Media and system settings stay unchanged."),
             nav("restore", "Restore", { ok: () => { toast("Settings restored"); back(); } }),
@@ -1147,7 +1147,7 @@ const PAGES = {
         ],
     }),
     updates: () => ({
-        title: `What's new in ${VERSION}`,
+        title: `What's New in ${VERSION}`,
         rows: CHANGELOG.map((line, i) => ({ id: `log:${i}`, t: line, wrap: true, ok: () => {} })),
     }),
 };
@@ -1159,7 +1159,7 @@ function clockFormatPage(title, pref, presets, custom) {
         rows: [
             pick("default", "Default", !P[pref], () => { P[pref] = null; back(); }),
             ...presets.map((p) => pick(`fmt:${p}`, formatDate(p, EXAMPLE), P[pref] === p, () => { P[pref] = p; back(); }, {})),
-            pick("custom", "Custom format", isCustom, () => go(custom), {}),
+            pick("custom", "Custom Format", isCustom, () => go(custom), {}),
         ],
     };
 }
@@ -1174,7 +1174,7 @@ function customFormatPage(pref, hint, tokens) {
         back();
     };
     return {
-        title: "Custom format",
+        title: "Custom Format",
         rows: [
             { id: `field:${pref}`, field: true, t: hint, key: pref, live: true, enter: done },
             text(tokens, { small: true }),
@@ -1558,22 +1558,22 @@ const COMPONENTS = [
             {
                 id: "row", name: "Settings row",
                 specimens: [
-                    { label: "Action (no end)", r: { t: "Run setup again", icon: "restart_alt" } },
-                    { label: "Value", r: { t: "Choose apps", icon: "checklist", value: "6 of 9" } },
-                    { label: "Value and chevron", r: { t: "Remote keys", icon: "keyboard", value: "2 keys", chev: true } },
+                    { label: "Action (no end)", r: { t: "Run Setup Again", icon: "restart_alt" } },
+                    { label: "Value", r: { t: "Choose Apps", icon: "checklist", value: "6 of 9" } },
+                    { label: "Value and chevron", r: { t: "Remote Keys", icon: "keyboard", value: "2 keys", chev: true } },
                     { label: "Chevron only", r: { t: "Backup", icon: "folder", chev: true } },
-                    { label: "Second line and switch", r: { t: "Smooth volume", icon: "volume_up", sub: "Home opens slower", sw: true } },
-                    { label: "Opens Android's settings (↗)", r: { t: "Home opens Plume", icon: "home", sw: false, ext: true } },
+                    { label: "Second line and switch", r: { t: "Smooth Volume", icon: "volume_up", sub: "Home opens slower", sw: true } },
+                    { label: "Opens Android's settings (↗)", r: { t: "Home Opens Plume", icon: "home", sw: false, ext: true } },
                     { label: "Logo instead of icon (Games)", r: { t: "Pacers at 76ers", icon: "sports_basketball", sub: "Q2 9:00", value: "On Cue" } },
                 ],
             },
             {
                 id: "section", name: "Section row (main list)",
-                specimens: [{ label: "Section", r: { t: "Clock & weather", icon: "partly_cloudy_day", sub: "°C · Automatic", chev: true } }],
+                specimens: [{ label: "Section", r: { t: "Clock & Weather", icon: "partly_cloudy_day", sub: "°C · Automatic", chev: true } }],
             },
             {
                 id: "group", name: "Group title",
-                specimens: [{ label: "Group", rows: [{ header: true, t: "Home screen" }, { t: "Clock & weather", icon: "partly_cloudy_day", chev: true }] }],
+                specimens: [{ label: "Group", rows: [{ header: true, t: "Home Screen" }, { t: "Clock & Weather", icon: "partly_cloudy_day", chev: true }] }],
             },
         ],
     },
@@ -1591,8 +1591,8 @@ const COMPONENTS = [
                 id: "chips-under", name: "Choice chips, under the title",
                 specimens: [
                     { label: "With icons", r: { t: "Theme", icon: "contrast", opts: opts(["Light", "light_mode"], ["Dark", "dark_mode"], ["Wallpaper", "wallpaper"], ["Auto", "routine"]), picked: 0 } },
-                    { label: "Text", r: { t: "When to show", icon: "visibility", opts: opts("Always", "On Down", "Never"), picked: 0 } },
-                    { label: "Two options, pushed under by length", r: { t: "When hidden", icon: "vertical_align_bottom", opts: opts("Apps stay", "Apps move down"), picked: 0 } },
+                    { label: "Text", r: { t: "When to Show", icon: "visibility", opts: opts("Always", "On Down", "Never"), picked: 0 } },
+                    { label: "Two options, pushed under by length", r: { t: "When Hidden", icon: "vertical_align_bottom", opts: opts("Apps Stay", "Apps Move Down"), picked: 0 } },
                 ],
             },
             {
@@ -1601,7 +1601,7 @@ const COMPONENTS = [
             },
             {
                 id: "stepped", name: "Stepped value ‹ ›",
-                specimens: [{ label: "Icon style", r: { t: "Icon style", icon: "apps", value: "Monochrome", step: () => {} } }],
+                specimens: [{ label: "Icon style", r: { t: "Icon Style", icon: "apps", value: "Monochrome", step: () => {} } }],
             },
             {
                 id: "okcycle", name: "Value that OK cycles",
@@ -1609,8 +1609,8 @@ const COMPONENTS = [
             },
             {
                 id: "ticklist", name: "Tick list (a page of options)",
-                specimens: [{ label: "Rows", rows: [{ t: "Mixed", check: true }, { t: "By title" }, { t: "Per channel" }] }],
-                specimensExtra: [{ label: "✓ as text (Your photos)", r: { t: "Your photos", value: "Folder: Holidays ✓" } }],
+                specimens: [{ label: "Rows", rows: [{ t: "Mixed", check: true }, { t: "By Title" }, { t: "Per Channel" }] }],
+                specimensExtra: [{ label: "✓ as text (Your photos)", r: { t: "Your Photos", value: "Folder: Holidays ✓" } }],
             },
         ],
     },
@@ -1649,14 +1649,14 @@ const COMPONENTS = [
             {
                 id: "wtile", name: "Wallpaper tile",
                 specimens: [
-                    { label: "Category (cover + caption icon)", html: (lit) => wtile(lit, { name: "Sent from phone", pic: wall("folder:x"), caption: "smartphone" }) },
+                    { label: "Category (cover + caption icon)", html: (lit) => wtile(lit, { name: "Sent from Phone", pic: wall("folder:x"), caption: "smartphone" }) },
                     { label: "Chosen", html: (lit) => wtile(lit, { name: "Nature", pic: TOPICS[1][2], checked: true }) },
-                    { label: "Icon tile (Access key)", html: (lit) => wtile(lit, { name: "Access key", icon: "key" }) },
+                    { label: "Icon tile (Access key)", html: (lit) => wtile(lit, { name: "Access Key", icon: "key" }) },
                 ],
             },
             {
                 id: "thumb", name: "Row thumbnail",
-                specimens: [{ label: "Thumb", r: { t: "Light wallpaper", thumb: wall(), value: "" } }],
+                specimens: [{ label: "Thumb", r: { t: "Light Wallpaper", thumb: wall(), value: "" } }],
             },
             {
                 id: "preview", name: "Large preview",
@@ -1709,7 +1709,7 @@ const COMPONENTS = [
         items: [
             {
                 id: "popup", name: "Home popup",
-                specimens: [{ label: "Popup", html: (lit) => `<div class="pbox" style="width:480px;border-radius:16px;background:#F7F8FA;padding:24px 28px 20px;box-shadow:none"><div class="step">Step 1 of 2</div><div class="pt" style="font-weight:700">Turn on Plume's Home button</div><div class="pb" style="font-size:14px;color:rgba(17,18,20,.8);line-height:1.15;margin:10px 0 20px">Accessibility settings will open. Select "Plume: Home button", turn it on, then press Back to come back here.</div>${rowHtml({ t: "Open Accessibility" }, 0, lit)}${rowHtml({ t: "Not now" }, 1, false)}</div>` }],
+                specimens: [{ label: "Popup", html: (lit) => `<div class="pbox" style="width:480px;border-radius:16px;background:#F7F8FA;padding:24px 28px 20px;box-shadow:none"><div class="step">Step 1 of 2</div><div class="pt" style="font-weight:700">Turn on Plume's Home button</div><div class="pb" style="font-size:14px;color:rgba(17,18,20,.8);line-height:1.15;margin:10px 0 20px">Accessibility settings will open. Select "Plume: Home button", turn it on, then press Back to come back here.</div>${rowHtml({ t: "Open Accessibility" }, 0, lit)}${rowHtml({ t: "Not Now" }, 1, false)}</div>` }],
             },
             {
                 id: "confirmpage", name: "Confirmation page",

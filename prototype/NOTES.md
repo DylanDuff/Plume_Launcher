@@ -4,6 +4,11 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Title Case for every settings label**: row, page, group and tile titles, buttons and choice options
+  (e.g. Clock & Weather, Sent from Phone, Apps Move Down, Every 30 Min). Small words (a, and, from, of, to, with…)
+  stay lower case unless first or last. Help text, second lines and status values stay sentence case, as do
+  units (2 s, 5 min). Help text that names a setting uses its label ("Needs Home Opens Plume"). In Kotlin this is
+  strings.xml (and the translations' conventions need a decision).
 - 2026-11-29: The Photo of the day wallpaper tile is labelled **Bing**, naming the source like Unsplash. The
   wallpaper's own name (Wallpaper row, In use) is still "Photo of the day".
 - 2026-11-29: **Sent from phone** replaces Your photos as a top-level wallpaper tile and opens the uploads page
