@@ -208,13 +208,16 @@ internal fun <T> byWeight(rows: List<Triple<Long, Long, T>>) = rows.sortedByDesc
 /** A Jellyfin item id in one form: lower case, no hyphens (the server writes them bare, apps sometimes as a UUID). */
 internal fun jellyfinId(id: String?) = id?.trim()?.lowercase()?.replace("-", "")?.takeIf { it.length == 32 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
 
+/** What a card's detail line puts between its parts, the score included: one bullet throughout. */
+internal const val DETAIL_SEP = " • "
+
 /**
  * A movie's facts for its detail line, kept short so a score still fits after them: not started, its year and two
  * genres ("2021 · Action, Sci-Fi"); started, its first genre only, as the time left follows. Null with nothing to say.
  */
 internal fun movieFacts(year: Int?, genres: List<String>, started: Boolean): String? =
     listOfNotNull(year?.takeIf { !started }?.toString(), genres.take(if (started) 1 else 2).joinToString(", ").ifEmpty { null })
-        .joinToString(" · ").ifEmpty { null }
+        .joinToString(DETAIL_SEP).ifEmpty { null }
 
 /** A row name in Title Case ("Recently added" to "Recently Added"), small words kept small after the first. */
 internal fun titleCase(s: String): String {
@@ -226,7 +229,7 @@ internal fun titleCase(s: String): String {
 
 /** A show's facts for its detail line: its [seasons], then the year it started ("3 Seasons · 2019"). */
 internal fun showFacts(year: Int?, seasons: String?): String? =
-    listOfNotNull(seasons, year?.toString()).joinToString(" · ").ifEmpty { null }
+    listOfNotNull(seasons, year?.toString()).joinToString(DETAIL_SEP).ifEmpty { null }
 
 internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }
 
@@ -7011,9 +7014,9 @@ class MainActivity : Activity() {
         val facts = when {
             i.movie -> movieFacts(i.year, i.genres, left != null)
             episode == null -> showFacts(i.year, i.seasons?.let { resources.getQuantityString(R.plurals.jf_seasons, it, it) }) // a show itself
-            else -> listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }
+            else -> listOfNotNull(episode, i.episodeName).joinToString(DETAIL_SEP).ifEmpty { null }
         }
-        val sub = listOfNotNull(facts, left).joinToString(" · ")
+        val sub = listOfNotNull(facts, left).joinToString(DETAIL_SEP)
         val progress = if (i.runTicks > 0) (i.positionTicks * 100 / i.runTicks).toInt().coerceIn(0, 100) else 0
         // "ch:" so it reads as a row's card (Hide this show); the player's mark on it, as it opens there.
         return Prog(i.title, sub, progress, i.image, null, jellyfinPlayer(), "ch:jellyfin", if (i.movie) "movie" else "tv", i.year, jf = jellyfinId(i.id))
@@ -7110,7 +7113,7 @@ class MainActivity : Activity() {
                     Seerr.trending(config).map { t ->
                         // "ch:" so it reads as a row's card (Hide this show), not Continue Watching's.
                         Prog(t.title, listOfNotNull(t.year?.toString(), getString(if (t.kind == "movie") R.string.seerr_movie else R.string.seerr_tv),
-                            seerrStatusName(t.status)).joinToString(" · "), 0, t.backdrop, null, null, "ch:seerr", t.kind, t.year, t.id, t.status)
+                            seerrStatusName(t.status)).joinToString(DETAIL_SEP), 0, t.backdrop, null, null, "ch:seerr", t.kind, t.year, t.id, t.status)
                     }
                 } catch (e: Exception) {
                     android.util.Log.w("Plume", "Seerr trending failed ($e)")
@@ -7453,7 +7456,7 @@ class MainActivity : Activity() {
                     else (titleSeason ?: season)?.let { getString(R.string.season_only, it) },
                     // Under a second in means "not really started": no "time left", no bar.
                     if (duration > 0 && position in 1000 until duration) timeLeft(duration - position) else null,
-                ).joinToString(" · ")
+                ).joinToString(DETAIL_SEP)
                 val progress = if (duration > 0 && position >= 1000) (position * 100 / duration).toInt().coerceIn(0, 100) else 0
                 val pkg = str("package_name")
                 val thumbnail = str("thumbnail_uri")
@@ -7766,7 +7769,7 @@ class MainActivity : Activity() {
     private val rating = HashSet<String>()
 
     /**
-     * The focused card's detail line starts with its Rotten Tomatoes score ("🍅 94% · 1 hr left"),
+     * The focused card's detail line starts with its Rotten Tomatoes score ("🍅 94% • 1 hr left"),
      * when Seerr is set up and finds the title; other cards show their line as it is. A score not known yet is looked
      * up once and appears when it comes, if the card still has focus.
      */
@@ -7810,7 +7813,7 @@ class MainActivity : Activity() {
     private fun rtScore() = if (Seerr.config(this) == null) "off" else prefs.getString("rt_score", "critics")!!
 
     /**
-     * [p]'s detail line, with [score] at its start, then a middle dot as between its other parts: the critics' tomato or splat, or the audience's upright or
+     * [p]'s detail line, with [score] at its start, then the separator between its other parts: the critics' tomato or splat, or the audience's upright or
      * spilled bucket.
      */
     private fun scoreLine(sub: TextView, p: Prog, score: Seerr.Score?) {
@@ -7827,7 +7830,7 @@ class MainActivity : Activity() {
             setSpan(android.text.style.ImageSpan(icon, if (Build.VERSION.SDK_INT >= 29) android.text.style.DynamicDrawableSpan.ALIGN_CENTER
                 else android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), 0, 1, 0)
             append(" ${score.percent}%")
-            if (p.sub.isNotEmpty()) append(" · ${p.sub}") // the one separator the whole line uses
+            if (p.sub.isNotEmpty()) append("$DETAIL_SEP${p.sub}")
         }
     }
 

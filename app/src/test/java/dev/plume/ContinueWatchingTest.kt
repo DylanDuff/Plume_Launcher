@@ -130,7 +130,7 @@ class ContinueWatchingTest {
     }
 
     @Test fun aMovieShowsItsYearAndGenresUntilStarted() {
-        assertEquals("2021 · Action, Science Fiction", movieFacts(2021, listOf("Action", "Science Fiction", "Thriller"), started = false))
+        assertEquals("2021 • Action, Science Fiction", movieFacts(2021, listOf("Action", "Science Fiction", "Thriller"), started = false))
         assertEquals("Action", movieFacts(2021, listOf("Action", "Science Fiction"), started = true))
         assertEquals("2021", movieFacts(2021, emptyList(), started = false))
         assertEquals(null, movieFacts(2021, emptyList(), started = true))
@@ -142,7 +142,7 @@ class ContinueWatchingTest {
     }
 
     @Test fun aShowShowsItsYearAndSeasons() {
-        assertEquals("3 Seasons · 2019", showFacts(2019, "3 Seasons"))
+        assertEquals("3 Seasons • 2019", showFacts(2019, "3 Seasons"))
         assertEquals("2019", showFacts(2019, null))
         assertEquals(null, showFacts(null, null))
     }
