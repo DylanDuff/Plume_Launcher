@@ -59,8 +59,6 @@ on slow TVs). Do not add libraries.
 ## Shows sources and order
 
 - **Enabled Apps** (`pickShowSources`) is an `AppChoice` in the All apps grid; OK opens `appShowsMenu` for that
-  Jellyfin and Seerr are tiles there too (`serviceApps`, `SERVICE_*` pseudo-packages drawn like HDMI tiles): not set up,
-  OK opens their Key page (back to the grid); set up, `serviceMenu` holds their controls.
   app. Jellyfin and Seerr are tiles there too (`serviceApps`, `SERVICE_*` pseudo-packages, drawn like HDMI
   tiles): not set up, OK opens their Key page (back to the grid); set up, `serviceMenu` holds their controls. `cw_off` (packages) filters Watch Next items only; `ch_flip` holds channels flipped from `channelOn`'s default.
   `appChannels()` lists `TYPE_PREVIEW` channels only (TCL Live TV writes hundreds of broadcast channels).
