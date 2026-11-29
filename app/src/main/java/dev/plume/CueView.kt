@@ -276,7 +276,7 @@ internal class CueView(private val a: MainActivity) {
         cueList = cueAll(now)
         ui.removeCallbacks(cueTick)
         if (cueList.isEmpty()) {
-            if (cue.isFocused) controlButton.requestFocus()
+            if (cue.isFocused) topFocus().requestFocus()
             if (lastTop === cue) lastTop = null
             cue.visibility = View.GONE
             showPills(emptyList(), emptyList())
@@ -362,8 +362,33 @@ internal class CueView(private val a: MainActivity) {
      * The row of pills is centred in the top bar, but never over the clock column (the date, the weather, a photo's
      * credit): moved right just enough to clear it, as long as it stays clear of the control center's button too.
      */
+    private fun MainActivity.shadeButton(): View? = controlButton.takeIf { it.visibility == View.VISIBLE }
+
+    /**
+     * Cue Position: centred on the screen (moved aside for the clock, see [placeStack]), or at the right, ending 8dp
+     * (the gap between pills) before the shade button, or where the button would be when it is hidden.
+     */
+    fun MainActivity.placeCue() {
+        val stack = cue.parent as View
+        val lp = stack.layoutParams as FrameLayout.LayoutParams
+        val right = cueRight()
+        val gravity = Gravity.TOP or if (right) Gravity.END else Gravity.CENTER_HORIZONTAL
+        val end = if (right) shadeButton()?.let { it.layoutParams.width + dp(8) } ?: 0 else 0
+        if (lp.gravity != gravity || lp.marginEnd != end) {
+            lp.gravity = gravity
+            lp.marginEnd = end
+            stack.layoutParams = lp
+            glass.kick(300)
+        }
+        placeStack()
+    }
+
     fun MainActivity.placeStack() {
         val stack = cue.parent as View
+        if (cueRight()) { // pinned to the right: nothing to move aside for
+            if (stack.translationX != 0f) stack.animate().translationX(0f).setDuration(260).setInterpolator(CUE_EASE).start()
+            return
+        }
         stack.post {
             val at = IntArray(2)
             stack.getLocationInWindow(at)
@@ -411,6 +436,10 @@ internal class CueView(private val a: MainActivity) {
         if (bar.width == 0) return dp(400)
         val at = IntArray(2)
         bar.getLocationInWindow(at)
+        if (cueRight()) { // grows left from its right end, up to the clock column
+            val end = at[0] + bar.width - ((cue.parent as View).layoutParams as ViewGroup.MarginLayoutParams).marginEnd
+            return minOf(dp(400), end - clockRight() - dp(16))
+        }
         val mid = at[0] + bar.width / 2
         val left = clockRight()
         var right = Int.MAX_VALUE
@@ -549,7 +578,7 @@ internal class CueView(private val a: MainActivity) {
         val item = cueItem ?: return null
         if (!cueExpanded) return when (key) { // a lit pill: Left and Right go between pills, Down leaves
             KeyEvent.KEYCODE_DPAD_LEFT -> { switchCue(-1); cue }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (switchCue(1)) cue else controlButton
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (switchCue(1)) cue else shadeButton() ?: cue
             KeyEvent.KEYCODE_DPAD_DOWN -> below ?: cue
             KeyEvent.KEYCODE_DPAD_UP -> cue
             else -> null
@@ -568,7 +597,7 @@ internal class CueView(private val a: MainActivity) {
             KeyEvent.KEYCODE_DPAD_RIGHT -> when {
                 row == CueRow.BAR -> seekBy(1)
                 cueCol < size - 1 -> { cueCol++; cueMoved(row) }
-                !switchCue(1) -> return controlButton
+                !switchCue(1) -> return shadeButton() ?: cue
             }
             else -> return null
         }
@@ -784,6 +813,7 @@ internal class CueView(private val a: MainActivity) {
     fun show() = a.showCue()
     fun style() = a.styleCue()
     fun setUp() = a.setUpCue()
+    fun place() = a.placeCue()
     fun start() = a.cueStart()
     fun stop() = a.cueStop()
     fun key(key: Int, below: View?) = a.cueKey(key, below)

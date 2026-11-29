@@ -95,6 +95,9 @@ Started 2026-11-29, made in the app and the prototype together.
 - [x] Shade: no footer (the Plume label is gone); power joins the header: power, Plume Settings, Settings.
 - [x] Shade: what plays now sits at the top (under the header) while something plays (`ControlMedia`): blurred,
   darkened cover behind (no artwork thumbnail), title + artist, a progress line, and previous / play-pause / next as buttons.
+- [x] Appearance: Control Shade Button (hide it; only while Override Control Shade is on, so the shade and settings
+  stay reachable) and Cue Position (Centre / Right; Right ends 8dp before the button, or where it was when hidden).
+- [x] Shade: focused items stay outlined; only the player card's buttons are filled.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

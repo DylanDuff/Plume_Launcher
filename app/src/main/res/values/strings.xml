@@ -428,6 +428,13 @@
     <string name="help_theme">Auto is light from sunrise to sunset and dark at night.</string>
     <string name="help_glass">Off: solid tiles. Frosted: the wallpaper blurred behind the tiles.</string>
     <string name="help_app_animations">The app grows out of its tile when it opens.</string>
+    <string name="shade_button">Control Shade Button</string>
+    <string name="help_shade_button">The button at the top right that opens the Control Shade. To hide it, turn on Override Control Shade in Remotes.</string>
+    <string name="needs_settings_key">Needs Override Control Shade to hide</string>
+    <string name="cue_place">Cue Position</string>
+    <string name="cue_centre">Centre</string>
+    <string name="cue_right">Right</string>
+    <string name="help_cue_place">Where Cue\'s pills sit in the top bar: in the middle of the screen, or at the right, beside the Control Shade button.</string>
     <string name="help_wallpaper">Press OK to choose a wallpaper.</string>
     <string name="help_wp_tile">Press OK to try it. Press any button to come back.</string>
     <string name="wp_preview_hint">Press any button to go back to settings</string>

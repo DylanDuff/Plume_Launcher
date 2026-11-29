@@ -122,6 +122,9 @@ on slow TVs). Do not add libraries.
   dialog (`requestSeerr`, a `SeerrDraft` in the settings panel; reuse it from the coming detail page): seasons, quality
   profile (server default first), 4K when Seerr has a 4K server. `Seerr.requestInfo` reads seasons and the Radarr/Sonarr
   servers and profiles through Seerr's `/service` API.
+- **Top bar**: `applyTopBar` (on resume and every settings render) shows or hides the shade button (`shadeButtonShown`:
+  hidden only while the gear override works) and places Cue (`placeCue`: centred, or `cue_place` right). Focus that
+  would go to the button uses `topFocus()`.
 - **Settings button**: the remote's gear button sends `KEYCODE_NOTIFICATION` (not `SETTINGS`), which Google TV opens
   its panel with. `HomeOverride.settingsKey` takes it when `Remap.SETTINGS_KEY` is on (a Remote keys mapping wins) and
   toggles the control center: Plume's own (via `MainActivity.front`) when Plume is in front, else `ControlOverlay`.

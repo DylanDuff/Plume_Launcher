@@ -504,6 +504,26 @@ class MainActivity : Activity() {
     /** The user is unlocked now: rebuild the home screen, so it reads the now-available saved data. */
     private fun channelsAllOn() = prefs.getBoolean("ch_all_on", false)
 
+    /** The remote's gear button opens the shade (Override Control Shade, run by the Home service). */
+    private fun gearOpensShade() = prefs.getBoolean(Remap.SETTINGS_KEY, false) && homeServiceOn()
+
+    /**
+     * The shade button hides only while the gear button opens the shade: the shade is the way to Plume's settings, so
+     * it must stay reachable. Turning the override off brings the button back.
+     */
+    internal fun shadeButtonShown() = !(prefs.getBoolean("shade_hidden", false) && gearOpensShade())
+
+    internal fun cueRight() = prefs.getString("cue_place", "center") == "right"
+
+    /** The top bar as the settings say: the shade button shown or not, and Cue's pills placed to suit. */
+    internal fun applyTopBar() {
+        controlButton.visibility = if (shadeButtonShown()) View.VISIBLE else View.GONE
+        isl.place()
+    }
+
+    /** Where focus goes in the top bar: the shade button, or the apps when it is hidden. */
+    internal fun topFocus(): View = controlButton.takeIf { it.visibility == View.VISIBLE } ?: appRow.getChildAt(0) ?: controlButton
+
     private fun rebuildWhenUnlocked() {
         if (ready || recreating || isFinishing || isDestroyed) return
         recreating = true
@@ -652,6 +672,7 @@ class MainActivity : Activity() {
         resumed = true
         HomeOverride.running?.endStockVisit() // back in Plume: the TV's own home is covered again
         isl.start()
+        applyTopBar() // the override or the Home service may have changed while away
         CueOverlay.home(true)
         // Back from the TV's overlay screen without allowing it: the switch goes off, and says why. Some TVs (Hisense,
         // Android 12) list an app that was never asked as Allowed while Android still refuses it, so the toast says
@@ -3245,7 +3266,7 @@ class MainActivity : Activity() {
         // Scenes tried while settings were open stay until they close, so comparing them never downloads one twice.
         wallpaperDir()?.let { dir -> io.execute { cleanUnusedVideoWallpapers(dir) } }
         homeFocusable(allApps.visibility != View.VISIBLE) // the PIN can open over All apps
-        (panelFrom?.takeIf { it.isAttachedToWindow } ?: controlButton).requestFocus()
+        (panelFrom?.takeIf { it.isAttachedToWindow && it.isShown } ?: topFocus()).requestFocus()
         panelFrom = null
         if (updateTheme) recreate()
     }
@@ -3258,6 +3279,7 @@ class MainActivity : Activity() {
      * main list. Rows are found by name, so adding one never moves the others.
      */
     private fun renderSettings(at: Int = 0) {
+        applyTopBar()
         val theme = prefs.getString("theme", "light")!!
         val sort = prefs.getString("sort", "manual")!!
         val hidden = prefs.getStringSet("hidden_watch", emptySet())!!.size
@@ -3334,6 +3356,11 @@ class MainActivity : Activity() {
                 isl.show()
                 renderSettings(R.string.isl_privacy)
             },
+            R.string.cue_place to { _ ->
+                prefs.edit().putString("cue_place", if (cueRight()) "center" else "right").apply()
+                applyTopBar()
+                renderSettings(R.string.cue_place)
+            },
             R.string.glass to { d ->
                 prefs.edit().putString("glass_style", GLASS_STYLES.step(glassStyle(), d)?.key ?: "off").apply()
                 applyGlass()
@@ -3352,6 +3379,17 @@ class MainActivity : Activity() {
                 prefs.edit().putBoolean("inputs_live", !liveInputs()).apply()
                 renderApps()
                 renderSettings(R.string.live_inputs)
+            },
+            R.string.shade_button to Triple(getString(R.string.shade_button), toggle(shadeButtonShown())) {
+                if (shadeButtonShown() && !gearOpensShade()) toast(getString(R.string.needs_settings_key))
+                else {
+                    prefs.edit().putBoolean("shade_hidden", shadeButtonShown()).apply()
+                    applyTopBar()
+                    renderSettings(R.string.shade_button)
+                }
+            },
+            R.string.cue_place to Triple(getString(R.string.cue_place), getString(if (cueRight()) R.string.cue_right else R.string.cue_centre)) {
+                steps[R.string.cue_place]!!(1)
             },
             R.string.app_animations to Triple(getString(R.string.app_animations), toggle(animationsOn())) {
                 prefs.edit().putBoolean("app_anim", !animationsOn()).apply()
@@ -3564,6 +3602,7 @@ class MainActivity : Activity() {
                 !homeServiceOn() -> getString(R.string.needs_home)
                 else -> null
             }),
+            R.string.shade_button to getString(R.string.needs_settings_key).takeIf { !gearOpensShade() },
             R.string.perm_accessibility to getString(R.string.perm_accessibility_uses),
             R.string.isl_access to getString(R.string.perm_notifications_uses),
             R.string.isl_overlay_access to getString(R.string.perm_overlay_uses),
@@ -3586,7 +3625,7 @@ class MainActivity : Activity() {
         // In the order things sit on the home screen, top to bottom, then the TV itself.
         val sections = listOf(
             Triple(R.string.section_style, "${wallpaperName(wall)} · ${rows[R.string.theme]!!.second}",
-                listOf(WALLPAPER_CARD, R.string.theme, R.string.glass, R.string.section_clock_weather, R.string.app_animations)),
+                listOf(WALLPAPER_CARD, R.string.theme, R.string.glass, R.string.section_clock_weather, R.string.shade_button, R.string.cue_place, R.string.app_animations)),
             Triple(R.string.section_app_row, "${rows[R.string.apps_in_row]!!.second} · ${rows[R.string.row_position]!!.second}",
                 listOfNotNull(R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.app_names, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
@@ -3630,6 +3669,7 @@ class MainActivity : Activity() {
                 R.string.theme to listOf(R.string.theme_light to R.drawable.so_sun, R.string.theme_dark to R.drawable.so_moon,
                     R.string.theme_wallpaper to R.drawable.so_gallery_wide, R.string.theme_auto to R.drawable.so_sunset).map { (s, i) -> getString(s) to i },
                 R.string.glass to listOf(R.string.off, R.string.glass_frosted).map { getString(it) to null },
+                R.string.cue_place to listOf(R.string.cue_centre, R.string.cue_right).map { getString(it) to null },
                 R.string.sort_apps to listOf(R.string.manual, R.string.most_used).map { getString(it) to null },
                 R.string.icon_style to ICON_STYLES.values.map { getString(it) to null },
                 R.string.app_names to listOf(R.string.on_focus, R.string.always, R.string.never).map { getString(it) to null },
@@ -5180,9 +5220,10 @@ class MainActivity : Activity() {
         val apps = alive(lastApp)?.takeIf { it.parent === appRow } ?: appRow.getChildAt(0)
         val cards = if (watchScroll.visibility != View.VISIBLE) null
             else alive(shows.last) ?: (watchRow.getChildAt(0) as? ViewGroup)?.getChildAt(0)
-        val top = alive(lastTop) ?: controlButton
         val title = watchTitle.takeIf { it.isFocusable && it.visibility == View.VISIBLE }
         val isle = isl.cue.takeIf { it.visibility == View.VISIBLE }
+        // The shade button can be hidden: then Up goes to Cue, or nowhere.
+        val top = alive(lastTop)?.takeIf { it.visibility == View.VISIBLE } ?: controlButton.takeIf { it.visibility == View.VISIBLE } ?: isle ?: v
         return when {
             v === isl.cue -> isl.key(key, apps ?: cards) // its rows and cells (see cueKey)
             v === controlButton -> when (key) { // top bar
@@ -5477,7 +5518,7 @@ class MainActivity : Activity() {
         override fun opened() = homeFocusable(false)
         override fun closed() {
             homeFocusable(true)
-            controlButton.requestFocus()
+            topFocus().requestFocus()
         }
         override fun focused(panel: View): View? = currentFocus
     }
@@ -6165,7 +6206,7 @@ class MainActivity : Activity() {
         renderApps()
         // The row is rebuilt, so a tile is found again by its tag; the top icons stay the same views.
         val again = back?.second?.let { homeViewFor(it) } ?: back?.first?.get()?.takeIf { it.isAttachedToWindow }
-        (again ?: controlButton).requestFocus() // back where it was opened from
+        (again ?: topFocus()).requestFocus() // back where it was opened from
     }
 
     // ---------- screensaver ----------
@@ -8159,6 +8200,7 @@ class MainActivity : Activity() {
             R.string.perm_listings to R.drawable.so_tv, R.string.backup to R.drawable.so_folder, R.string.updates to R.drawable.so_refresh_circle,
             R.string.experiments to R.drawable.so_test_tube, R.string.preview_home_setup to R.drawable.so_code,
             R.string.theme to R.drawable.so_contrast, R.string.glass to R.drawable.so_radial_blur, R.string.app_animations to R.drawable.so_maximize_square_minimalistic,
+            R.string.shade_button to R.drawable.so_tuning_2, R.string.cue_place to R.drawable.so_align_right,
             R.string.apps_in_row to R.drawable.so_checklist, R.string.live_inputs to R.drawable.so_plug_circle, R.string.sort_apps to R.drawable.so_sort_vertical,
             R.string.icon_style to R.drawable.so_widget_2, R.string.icon_pack to R.drawable.so_layers, R.string.row_size to R.drawable.so_scaling, R.string.app_names to R.drawable.so_tag,
             R.string.row_position to R.drawable.so_align_left,
@@ -8196,6 +8238,7 @@ class MainActivity : Activity() {
             R.string.isl_alerts_page to R.string.help_isl_alerts, R.string.isl_music_page to R.string.help_isl_music, R.string.isl_sports_page to R.string.help_isl_sports,
             R.string.section_style to R.string.help_style, R.string.section_clock_weather to R.string.help_clock_weather,
             R.string.theme to R.string.help_theme, R.string.glass to R.string.help_glass, R.string.app_animations to R.string.help_app_animations,
+            R.string.shade_button to R.string.help_shade_button, R.string.cue_place to R.string.help_cue_place,
             R.string.app_names to R.string.help_app_names, R.string.row_position to R.string.help_row_position, R.string.show_row to R.string.help_show_row,
             R.string.clock_style to R.string.help_clock_style, R.string.clock_size to R.string.help_clock_size, R.string.weather to R.string.help_weather, R.string.weather_units to R.string.help_units, R.string.screensaver to R.string.help_screensaver_pick,
             R.string.test_screensaver to R.string.help_preview, R.string.folder_photo_changes to R.string.help_photo_every,
