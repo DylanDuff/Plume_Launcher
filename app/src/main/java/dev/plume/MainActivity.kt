@@ -7482,8 +7482,8 @@ class MainActivity : Activity() {
 
     /**
      * A card's title and details line: shown, or [hidden] (INVISIBLE or GONE). The progress bar stays on the poster.
-     * Per channel, as on Google TV, only the focused card shows its title; the others in its row show their details,
-     * moved up into the title's place.
+     * Per channel, as on Google TV, only the focused card shows its title. The details (time left, a price) show on the
+     * focused card only; the others keep their space where a title stands under them, so the row doesn't jump.
      */
     private fun cardText(col: ViewGroup, on: Boolean, hidden: Int) {
         val parts = CardParts(col)
@@ -7491,10 +7491,7 @@ class MainActivity : Activity() {
         val title = on && (cardsMode() != ShowRows.PER_CHANNEL || parts.frame.isFocused)
         rating(parts, on && parts.frame.isFocused)
         show(parts.title, if (title) View.VISIBLE else if (on) View.GONE else hidden, 1f)
-        // Seerr's cards have only facts there (year, kind, status): with the title, on the focused card. Other cards keep
-        // theirs on the whole row, as Google TV's do (time left, price).
-        val facts = (parts.frame.getTag(R.id.watchRow) as? Prog)?.tmdb != null
-        show(sub, if (on && (!facts || title)) detailsVisibility(sub) else if (on) View.GONE else hidden, 0.8f)
+        show(sub, if (on && parts.frame.isFocused) detailsVisibility(sub) else if (on && title) View.INVISIBLE else if (on) View.GONE else hidden, 0.8f)
     }
 
     /** Titles being looked up in Seerr now, so a card focused again doesn't ask twice. Main thread. */
@@ -7739,7 +7736,10 @@ class MainActivity : Activity() {
         }
         val frame = FrameLayout(this).apply { setPadding(pad, pad, pad, pad); clipChildren = false }
         // The poster fills the card, so frost under it would never show and would only cost work on every frame.
-        style(frame, radius + pad, card = false, lift = 1.09f, frost = false, ring = true) { focused ->
+        style(frame, radius + pad, card = false, lift = CARD_LIFT, frost = false, ring = true) { focused ->
+            // The lift grows the card (and its ring) down over the text: the text moves down with it, and a little more.
+            val drop = if (focused) frame.height * (CARD_LIFT - 1f) / 2f + dp(4) else 0f
+            for (i in 1 until col.childCount) col.getChildAt(i).animate().translationY(drop).setDuration(160).setInterpolator(DECELERATE).start()
             title.isSelected = focused
             title.ellipsize = if (focused) TextUtils.TruncateAt.MARQUEE else TextUtils.TruncateAt.END
             (listOf(shows) + stackRows).firstOrNull { it.row === col.parent }?.let { r ->
@@ -8345,6 +8345,7 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         // dp between show cards, as on Google TV: a focused card grows 9% and its ring sits RING_PAD outside it, which
         // reaches ~15dp past the poster; 20 leaves ~5dp clear of the next card.
         const val CARD_GAP = 20
+        const val CARD_LIFT = 1.09f // a focused show card's growth
         const val INK_MARK = "ink mark" // tag on a card's detail line whose source mark takes the text colour
         /** Shown names for the wallpaper keys saved in prefs (the keys stay English). */
         val WALLPAPER_NAMES = mapOf(
