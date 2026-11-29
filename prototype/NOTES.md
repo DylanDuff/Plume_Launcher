@@ -78,6 +78,9 @@ Started 2026-11-29, made in the app and the prototype together.
   tile below.
 - [x] Moving between pills: the content slides out the way you pressed and fades, the tile resizes while the pills
   glide and fade into place, and the new content slides in.
+- [x] Settings icons are Solar (480 Design, CC BY 4.0): Linear at rest, Bold on the focused row (`so_*` drawables,
+  converted from Iconify's SVGs; credited in the README). The home screen, Cue and the shade keep Material Symbols.
+  The prototype embeds the same icons.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

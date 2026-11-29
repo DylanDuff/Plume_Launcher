@@ -151,6 +151,8 @@ on slow TVs). Do not add libraries.
   comes from the TV. Size and Position keep picture choices (`ROW_ART`, Left/Right). OK never changes a choice.
 - Permissions has every access Plume asks for, each with what depends on it; a feature missing one says so in its
   second line (`subs`, `needs_*` strings) rather than offering the grant itself.
+- Settings icons are Solar (`so_*`, Linear; `so_*_fill`, Bold, used on the focused row by `filled()`), credited in the
+  README (CC BY 4.0). Other screens use Material Symbols (`ms_*`).
 - Panel header and footer: the title only, no crumb (`showPage`'s `crumb` only keys the page for the slide); panel padding 32dp top and sides, 10dp bottom; the help is
   always three lines; the list's ScrollView fades its edges (a fading edge, drawn only where there's more to scroll).
 - Design changes are discussed in `prototype/` first: `prototype/NOTES.md` holds decisions and the batch checklist.

@@ -1932,12 +1932,12 @@ class MainActivity : Activity() {
         val current = currentWallpaper(forDark)
         val scene = current.startsWith("video:") || current == SHUFFLE_SCENES
         val categories = listOf(
-            Tile(getString(R.string.wall_my_photos), cover = R.drawable.wall_cover_photos, captionIcon = R.drawable.ms_smartphone,
+            Tile(getString(R.string.wall_my_photos), cover = R.drawable.wall_cover_photos, captionIcon = R.drawable.so_smartphone,
                 checked = current.startsWith("file:") || current == SHUFFLE_PHOTOS) { pickUploads(forDark) },
-            Tile(getString(R.string.video_wallpapers), cover = R.drawable.wall_cover_aerial, captionIcon = R.drawable.ms_movie, checked = scene) { pickVideoWallpaper(forDark) },
-            Tile(getString(R.string.unsplash), cover = R.drawable.wall_cover_collection, captionIcon = R.drawable.ms_landscape,
+            Tile(getString(R.string.video_wallpapers), cover = R.drawable.wall_cover_aerial, captionIcon = R.drawable.so_videocamera_record, checked = scene) { pickVideoWallpaper(forDark) },
+            Tile(getString(R.string.unsplash), cover = R.drawable.wall_cover_collection, captionIcon = R.drawable.so_camera,
                 checked = Unsplash.isChoice(current)) { pickUnsplash(forDark) },
-            Tile(getString(R.string.bing_daily), cover = R.drawable.wall_cover_automatic, captionIcon = R.drawable.ms_public,
+            Tile(getString(R.string.bing_daily), cover = R.drawable.wall_cover_automatic, captionIcon = R.drawable.so_global,
                 checked = current == Bing.CHOICE) { pickBing(forDark) },
         )
         // How a shuffling wallpaper moves on, under the sources. Shuffle Now only while one shuffles.
@@ -1945,9 +1945,9 @@ class MainActivity : Activity() {
         val footer = listOf(
             "" to groupTitle(getString(R.string.wall_shuffle_group)),
             getString(R.string.folder_photo_changes) to settingsRow(getString(R.string.folder_photo_changes), getString(PHOTO_EVERY.getValue(photoEvery())),
-                style = RowStyle(R.drawable.ms_schedule, help = getString(R.string.help_photo_every))) { pickPhotoEvery() },
+                style = RowStyle(R.drawable.so_clock_circle, help = getString(R.string.help_photo_every))) { pickPhotoEvery() },
         ) + listOfNotNull(if (!current.startsWith(Unsplash.TOPIC) && !current.startsWith("shuffle:")) null else getString(R.string.wall_shuffle_now) to
-            settingsRow(getString(R.string.wall_shuffle_now), "", style = RowStyle(R.drawable.ms_shuffle, help = getString(R.string.wall_shuffle_now_help))) {
+            settingsRow(getString(R.string.wall_shuffle_now), "", style = RowStyle(R.drawable.so_shuffle, help = getString(R.string.wall_shuffle_now_help))) {
                 if (current.startsWith(Unsplash.TOPIC)) nextUnsplash() else nextShuffle()
                 again()
             })
@@ -2019,10 +2019,10 @@ class MainActivity : Activity() {
         val uploads = ownUploads(forDark, videoScenes(this)).filter { it.second == null }
         val photos = wallpaperChoices(forDark).filter { it.second.startsWith("file:") }
         var photoRequest = 0
-        val send = Tile(getString(R.string.add_from_phone), icon = R.drawable.ms_qr_code) {
+        val send = Tile(getString(R.string.add_from_phone), icon = R.drawable.so_qr_code) {
             uploadWallpaper(forDark, applyPhoto = false) { pickUploads(forDark, getString(R.string.add_from_phone)) }
         }
-        val shuffle = Tile(getString(R.string.shuffle_photos), icon = R.drawable.ms_shuffle, help = R.string.help_shuffle_photos, checked = current == SHUFFLE_PHOTOS) {
+        val shuffle = Tile(getString(R.string.shuffle_photos), icon = R.drawable.so_shuffle, help = R.string.help_shuffle_photos, checked = current == SHUFFLE_PHOTOS) {
             startPhotoShuffle(forDark)
             pickUploads(forDark, getString(R.string.shuffle_photos))
         }
@@ -2049,7 +2049,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-        } + listOfNotNull(if (photos.isEmpty()) null else Tile(getString(R.string.remove_photo_row), icon = R.drawable.ms_delete) { removeWallpaper(photos, forDark) })
+        } + listOfNotNull(if (photos.isEmpty()) null else Tile(getString(R.string.remove_photo_row), icon = R.drawable.so_trash_bin_minimalistic) { removeWallpaper(photos, forDark) })
         wallGrid(getString(R.string.wall_my_photos), listOf(null to tiles), forDark, current, focusOn, crumb = getString(R.string.wallpaper)) {
             pickWallpaper(forDark, getString(R.string.wall_my_photos))
         }
@@ -2071,7 +2071,7 @@ class MainActivity : Activity() {
             addView(pic, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             if (tile.hideLabel) alpha = .87f
             // The one in use: a white circle with a tick at the top right, as in the app picker.
-            if (chosen) addView(icon(R.drawable.ms_check, 16, 0xFF111214.toInt()).apply {
+            if (chosen) addView(icon(R.drawable.so_check, 16, 0xFF111214.toInt()).apply {
                 setPadding(dp(3), dp(3), dp(3), dp(3))
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
                 elevation = dp(1).toFloat()
@@ -2274,8 +2274,8 @@ class MainActivity : Activity() {
         }
         val styles = rows.map { (title) ->
             when (title) {
-                getString(R.string.uploaded) -> RowStyle(R.drawable.ms_smartphone, help = getString(R.string.help_uploaded))
-                getString(R.string.shuffle_scenes) -> RowStyle(R.drawable.ms_shuffle, help = getString(R.string.help_shuffle_scenes))
+                getString(R.string.uploaded) -> RowStyle(R.drawable.so_smartphone, help = getString(R.string.help_uploaded))
+                getString(R.string.shuffle_scenes) -> RowStyle(R.drawable.so_shuffle, help = getString(R.string.help_shuffle_scenes))
                 else -> null
             }
         }
@@ -2318,7 +2318,7 @@ class MainActivity : Activity() {
             } + listOfNotNull(if (own.isEmpty()) null else page(getString(R.string.remove_video)) {
                 removeVideo(forDark, own) { again(getString(R.string.remove_video)) }
             })
-        val styles = rows.map { (title) -> if (title == getString(R.string.add_from_phone)) RowStyle(R.drawable.ms_qr_code, getString(R.string.wall_phone_detail)) else null }
+        val styles = rows.map { (title) -> if (title == getString(R.string.add_from_phone)) RowStyle(R.drawable.so_qr_code, getString(R.string.wall_phone_detail)) else null }
         val focus = rows.indexOfFirst { it.first == (focusOn ?: wallpaperName(current)) }.coerceAtLeast(0)
         showPage(getString(R.string.uploaded), rows, focus, styles = styles, crumb = getString(R.string.video_wallpapers)) {
             pickVideoWallpaper(forDark, getString(R.string.uploaded))
@@ -2512,7 +2512,7 @@ class MainActivity : Activity() {
             val choice = Unsplash.topicChoice(t)
             t.cover?.let { unsplashThumbs[choice] = it }
             Tile(t.title, choice, help = R.string.help_unsplash_topic) { pickUnsplashTopic(forDark, t) }
-        } + Tile(getString(R.string.unsplash_access_key), icon = R.drawable.ms_edit, help = R.string.help_unsplash_key) {
+        } + Tile(getString(R.string.unsplash_access_key), icon = R.drawable.so_key_minimalistic, help = R.string.help_unsplash_key) {
             val again = { pickUnsplash(forDark, getString(R.string.unsplash_access_key)) }
             configureUnsplash(back = again, done = again)
         }
@@ -2531,13 +2531,13 @@ class MainActivity : Activity() {
         val topicChoice = Unsplash.topicChoice(topic)
         val current = currentWallpaper(forDark)
         val shuffle = getString(R.string.unsplash_shuffle)
-        val tiles = listOf(Tile(shuffle, icon = R.drawable.ms_shuffle, help = R.string.help_unsplash_shuffle, checked = current == topicChoice) {
+        val tiles = listOf(Tile(shuffle, icon = R.drawable.so_shuffle, help = R.string.help_unsplash_shuffle, checked = current == topicChoice) {
             useUnsplash(forDark, topicChoice, { Unsplash.random(it, topic.id) }) { pickUnsplashTopic(forDark, topic, page, shuffle) }
         }) + photos.map { p ->
             val choice = Unsplash.PHOTO + p.id
             unsplashThumbs[choice] = p.thumb
             Tile(p.author, choice) { useUnsplash(forDark, choice, { p }) { pickUnsplashTopic(forDark, topic, page, choice) } }
-        } + listOfNotNull(if (photos.size < 30) null else Tile(getString(R.string.unsplash_more), icon = R.drawable.ms_chevron_right, help = R.string.help_unsplash_more) {
+        } + listOfNotNull(if (photos.size < 30) null else Tile(getString(R.string.unsplash_more), icon = R.drawable.so_alt_arrow_right, help = R.string.help_unsplash_more) {
             pickUnsplashTopic(forDark, topic, page + 1)
         })
         wallGrid(topic.title, listOf(null to tiles), forDark, current, focusOn, crumb = getString(R.string.unsplash)) {
@@ -3615,8 +3615,8 @@ class MainActivity : Activity() {
             // A row with a few short choices opens a menu of them under itself; Size and Position draw theirs as pictures.
             // The row's value is the picked one's name.
             val choices = mapOf(
-                R.string.theme to listOf(R.string.theme_light to R.drawable.ms_light_mode, R.string.theme_dark to R.drawable.ms_dark_mode,
-                    R.string.theme_wallpaper to R.drawable.ms_wallpaper, R.string.theme_auto to R.drawable.ms_routine).map { (s, i) -> getString(s) to i },
+                R.string.theme to listOf(R.string.theme_light to R.drawable.so_sun, R.string.theme_dark to R.drawable.so_moon,
+                    R.string.theme_wallpaper to R.drawable.so_gallery_wide, R.string.theme_auto to R.drawable.so_sunset).map { (s, i) -> getString(s) to i },
                 R.string.glass to listOf(R.string.off, R.string.glass_frosted).map { getString(it) to null },
                 R.string.sort_apps to listOf(R.string.manual, R.string.most_used).map { getString(it) to null },
                 R.string.icon_style to ICON_STYLES.values.map { getString(it) to null },
@@ -3670,7 +3670,7 @@ class MainActivity : Activity() {
         // Until Home opens Plume one way or the other, a card on top leads to the setup; not after Home was turned off on purpose.
         val top = listOfNotNull(if (homeSetUp() || prefs.getBoolean("home_off", false)) null
                 else Triple(R.string.finish_setup, page(getString(R.string.finish_setup), "›") { closeLauncherSettings(); startHomeSetup() },
-                    RowStyle(R.drawable.ms_home, getString(R.string.finish_setup_value), help = getString(R.string.help_finish_setup)))) +
+                    RowStyle(R.drawable.so_home_2, getString(R.string.finish_setup_value), help = getString(R.string.help_finish_setup)))) +
             // The look (wallpaper first) and the screen's parts top to bottom, then the TV: one list, no groups.
             listOf(R.string.section_style, R.string.section_clock_weather, R.string.section_app_row, R.string.bottom_row, R.string.section_remote_home,
                 R.string.section_screensaver, R.string.isl_section, R.string.section_permissions, R.string.section_advanced).map(sectionRow)
@@ -4286,7 +4286,7 @@ class MainActivity : Activity() {
                 restyle += paint
                 end.addView(view, LinearLayout.LayoutParams(dp(44), dp(24)))
             }
-            value == CHOSEN -> endIcon(R.drawable.ms_check, 22)
+            value == CHOSEN -> endIcon(R.drawable.so_check, 22)
             else -> {
                 val opens = value.endsWith("›") // a row that opens a page ends in a chevron, not the "›" character
                 val text = value.removeSuffix("›").trim()
@@ -4296,15 +4296,15 @@ class MainActivity : Activity() {
                     restyle += { f ->
                         shown.setTextColor(valueInk(f))
                         // A row stepped with Left and Right shows its arrows while focused.
-                        if (step != null) shown.setCompoundDrawablesRelative(if (f) arrow(R.drawable.ms_chevron_left, valueInk(f)) else null, null,
-                            if (f) arrow(R.drawable.ms_chevron_right, valueInk(f)) else null, null)
+                        if (step != null) shown.setCompoundDrawablesRelative(if (f) arrow(R.drawable.so_alt_arrow_left, valueInk(f)) else null, null,
+                            if (f) arrow(R.drawable.so_alt_arrow_right, valueInk(f)) else null, null)
                     }
                 }
-                if (opens) endIcon(R.drawable.ms_chevron_right, 22)
-                if (style?.menu == true) endIcon(R.drawable.ms_unfold_more, 22)
+                if (opens) endIcon(R.drawable.so_alt_arrow_right, 22)
+                if (style?.menu == true) endIcon(R.drawable.so_alt_arrow_down, 22)
             }
         }
-        if (style?.ext == true) endIcon(R.drawable.ms_open_in_new, 18)
+        if (style?.ext == true) endIcon(R.drawable.so_square_arrow_right_up, 18)
         if (end.childCount > 0) line.addView(end, LinearLayout.LayoutParams(wrap, wrap).apply { marginStart = dp(12) })
         return LinearLayout(this).apply {
             id = View.generateViewId()
@@ -4373,7 +4373,7 @@ class MainActivity : Activity() {
             // A picture icon while it loads, and if it can't (Bing not downloaded yet, file gone).
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp(10), dp(6), dp(10), dp(6))
-            setImageResource(R.drawable.ms_wallpaper)
+            setImageResource(R.drawable.so_gallery_wide)
             setColorFilter(ink(.4f))
         }
         // Fixed pictures keep their small copy, so a grid opened again shows them at once; Bing and folders change.
@@ -8143,37 +8143,40 @@ class MainActivity : Activity() {
         val ROW_ART = mapOf(R.string.row_size to "size", R.string.row_position to "position")
         /** Menus whose choices each explain themselves in the help line (Theme's come from themeHelp()). */
         val MENU_HELP = mapOf(R.string.isl_privacy to listOf(R.string.isl_privacy_full_help, R.string.isl_privacy_app_help, R.string.isl_privacy_hidden_help))
+        // Settings icons are Solar (480 Design, CC BY 4.0): Linear at rest, Bold (the _fill twin) on the focused row.
         val ROW_ICONS = mapOf(
-            WALLPAPER_CARD to R.drawable.ms_wallpaper,
-            R.string.isl_alerts_page to R.drawable.ms_badge, R.string.isl_music_page to R.drawable.ic_music_note, R.string.isl_sports_page to R.drawable.ms_public,
-            R.string.perm_accessibility to R.drawable.ms_accessibility_new, R.string.perm_secure to R.drawable.ms_admin_panel_settings,
-            R.string.perm_listings to R.drawable.ms_live_tv, R.string.backup to R.drawable.ms_folder, R.string.updates to R.drawable.ms_system_update,
-            R.string.experiments to R.drawable.ms_science, R.string.preview_home_setup to R.drawable.ms_code,
-            R.string.theme to R.drawable.ms_contrast, R.string.glass to R.drawable.ms_blur_on, R.string.app_animations to R.drawable.ms_open_in_full,
-            R.string.apps_in_row to R.drawable.ms_checklist, R.string.live_inputs to R.drawable.ic_hdmi, R.string.sort_apps to R.drawable.ms_sort,
-            R.string.icon_style to R.drawable.ms_apps, R.string.icon_pack to R.drawable.ms_apps, R.string.row_size to R.drawable.ms_format_size, R.string.app_names to R.drawable.ms_label,
-            R.string.row_position to R.drawable.ms_format_align_left,
-            R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, 
-            R.string.show_icons to R.drawable.ms_badge, R.string.shows_from to R.drawable.ms_widgets, R.string.yt_opener to R.drawable.ms_play_circle,
-            R.string.restore_hidden to R.drawable.ms_visibility_off, R.string.seerr to R.drawable.ic_tomato, R.string.seerr_row to R.drawable.ms_view_carousel,
-            R.string.clock_style to R.drawable.ms_schedule, R.string.clock_size to R.drawable.ms_format_size,
-            R.string.date_format to R.drawable.ms_schedule, R.string.time_format to R.drawable.ms_schedule,
-            R.string.weather to R.drawable.ms_partly_cloudy_day, R.string.weather_units to R.drawable.ms_thermostat, R.string.weather_location to R.drawable.ms_location_on,
-            R.string.screensaver to R.drawable.ms_bedtime, R.string.test_screensaver to R.drawable.ms_play_circle, R.string.screensaver_timing to R.drawable.ms_timer,
-            R.string.home_button to R.drawable.ms_home, R.string.default_launcher to R.drawable.ms_home_app_logo, R.string.settings_key to R.drawable.ms_settings_remote, R.string.stock_home to R.drawable.ms_open_in_new, R.string.smooth_volume to R.drawable.ms_volume_up,
-            R.string.recent_previews to R.drawable.ms_view_carousel,
-            R.string.section_keys to R.drawable.ms_keyboard, R.string.setup_home to R.drawable.ms_restart_alt,
-            R.string.isl_on to R.drawable.ms_widgets, R.string.isl_access to R.drawable.ms_notifications, R.string.isl_overlay_access to R.drawable.ms_open_in_new, R.string.isl_overlay to R.drawable.ms_open_in_full, R.string.isl_alert_time to R.drawable.ms_timer, R.string.isl_timers to R.drawable.ms_timer,
-            R.string.isl_music to R.drawable.ic_music_note, R.string.isl_idle to R.drawable.ms_schedule, R.string.isl_alerts to R.drawable.ms_badge,
-            R.string.isl_privacy to R.drawable.ms_visibility_off, R.string.isl_alert_apps to R.drawable.ms_checklist, R.string.isl_sports to R.drawable.ms_public,
-            R.string.isl_games to R.drawable.ms_play_circle, R.string.isl_wx_rain_row to R.drawable.ms_water,
+            WALLPAPER_CARD to R.drawable.so_gallery_wide,
+            R.string.isl_alerts_page to R.drawable.so_bell, R.string.isl_music_page to R.drawable.so_music_note, R.string.isl_sports_page to R.drawable.so_cup_star,
+            R.string.perm_accessibility to R.drawable.so_accessibility, R.string.perm_secure to R.drawable.so_shield_keyhole,
+            R.string.perm_listings to R.drawable.so_tv, R.string.backup to R.drawable.so_folder, R.string.updates to R.drawable.so_refresh_circle,
+            R.string.experiments to R.drawable.so_test_tube, R.string.preview_home_setup to R.drawable.so_code,
+            R.string.theme to R.drawable.so_contrast, R.string.glass to R.drawable.so_radial_blur, R.string.app_animations to R.drawable.so_maximize_square_minimalistic,
+            R.string.apps_in_row to R.drawable.so_checklist, R.string.live_inputs to R.drawable.so_plug_circle, R.string.sort_apps to R.drawable.so_sort_vertical,
+            R.string.icon_style to R.drawable.so_widget_2, R.string.icon_pack to R.drawable.so_layers, R.string.row_size to R.drawable.so_scaling, R.string.app_names to R.drawable.so_tag,
+            R.string.row_position to R.drawable.so_align_left,
+            R.string.show_row to R.drawable.so_eye, R.string.apps_when_hidden to R.drawable.so_align_bottom,
+            R.string.show_icons to R.drawable.so_tag, R.string.shows_from to R.drawable.so_widget_4, R.string.yt_opener to R.drawable.so_play_circle,
+            R.string.restore_hidden to R.drawable.so_eye_closed, R.string.seerr to R.drawable.ic_tomato, R.string.seerr_row to R.drawable.so_posts_carousel_horizontal,
+            R.string.clock_style to R.drawable.so_clock_circle, R.string.clock_size to R.drawable.so_scaling,
+            R.string.date_format to R.drawable.so_calendar, R.string.time_format to R.drawable.so_clock_circle,
+            R.string.weather to R.drawable.so_cloud_sun, R.string.weather_units to R.drawable.so_thermometer, R.string.weather_location to R.drawable.so_map_point,
+            R.string.screensaver to R.drawable.so_moon_sleep, R.string.test_screensaver to R.drawable.so_play_circle, R.string.screensaver_timing to R.drawable.so_stopwatch,
+            R.string.home_button to R.drawable.so_home_2, R.string.default_launcher to R.drawable.so_home_smile, R.string.settings_key to R.drawable.so_remote_controller_minimalistic,
+            R.string.stock_home to R.drawable.so_square_arrow_right_up, R.string.smooth_volume to R.drawable.so_volume_loud,
+            R.string.recent_previews to R.drawable.so_posts_carousel_horizontal,
+            R.string.section_keys to R.drawable.so_keyboard, R.string.setup_home to R.drawable.so_restart,
+            R.string.isl_on to R.drawable.so_widget_4, R.string.isl_access to R.drawable.so_bell, R.string.isl_overlay_access to R.drawable.so_layers_minimalistic,
+            R.string.isl_overlay to R.drawable.so_layers_minimalistic, R.string.isl_alert_time to R.drawable.so_stopwatch, R.string.isl_timers to R.drawable.so_alarm,
+            R.string.isl_music to R.drawable.so_music_note, R.string.isl_idle to R.drawable.so_pause_circle, R.string.isl_alerts to R.drawable.so_bell,
+            R.string.isl_privacy to R.drawable.so_eye_closed, R.string.isl_alert_apps to R.drawable.so_checklist, R.string.isl_sports to R.drawable.so_cup_star,
+            R.string.isl_games to R.drawable.so_basketball, R.string.isl_wx_rain_row to R.drawable.so_cloud_rain,
         )
         val SECTION_ICONS = mapOf(
-            R.string.section_permissions to R.drawable.ms_verified_user, R.string.section_advanced to R.drawable.ms_tune,
-            R.string.section_style to R.drawable.ms_palette, R.string.section_clock_weather to R.drawable.ms_partly_cloudy_day,
-            R.string.section_app_row to R.drawable.ms_view_carousel, R.string.bottom_row to R.drawable.ms_video_library,
-            R.string.section_screensaver to R.drawable.ms_bedtime, R.string.section_remote_home to R.drawable.ms_settings_remote,
-            R.string.isl_section to R.drawable.ms_widgets,
+            R.string.section_permissions to R.drawable.so_shield_check, R.string.section_advanced to R.drawable.so_tuning_2,
+            R.string.section_style to R.drawable.so_palette, R.string.section_clock_weather to R.drawable.so_cloud_sun,
+            R.string.section_app_row to R.drawable.so_widget_2, R.string.bottom_row to R.drawable.so_clapperboard_play,
+            R.string.section_screensaver to R.drawable.so_moon_sleep, R.string.section_remote_home to R.drawable.so_remote_controller_minimalistic,
+            R.string.isl_section to R.drawable.so_widget_4,
         )
         /** The help line shown at the bottom of Plume settings while a row is selected. */
         val ROW_HELP = mapOf(

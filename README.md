@@ -348,7 +348,8 @@ Bug reports, design ideas, translations and pull requests are welcome. Plume sta
 - **Unsplash photos:** by their photographers, under the [Unsplash License](https://unsplash.com/license), credited on screen while in use.
 - **Aerial Views:** the Apple Aerial scene list comes from the [Aerial Views](https://github.com/theothernt/AerialViews) project (GPL-3.0). Plume's Aerial Views screensaver is not part of that app. NASA scenes: NASA Goddard Space Flight Center Scientific Visualization Studio and Earth Observatory.
 - **App logos:** [Simple Icons](https://simpleicons.org) (CC0). All trademarks belong to their respective owners.
-- **HDMI input and settings icons:** [Material Symbols](https://fonts.google.com/icons) by Google (Apache 2.0)
+- **Settings icons:** [Solar](https://www.figma.com/community/file/1166831539721848736) by 480 Design ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), converted to Android vector drawables
+- **Other icons:** [Material Symbols](https://fonts.google.com/icons) by Google (Apache 2.0)
 
 ## License
 
