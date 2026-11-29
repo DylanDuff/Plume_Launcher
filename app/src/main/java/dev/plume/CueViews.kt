@@ -29,13 +29,6 @@ private fun View.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
 /** Sizes and padding for [open] (the tile) or the pill at rest. [root] holds cue_body. */
 internal fun cueShape(root: ViewGroup, open: Boolean) = with(root) {
-    // The art is a cover: a soft square, a little rounder open.
-    findViewById<View>(R.id.cueArt).apply {
-        outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(if (v.width < dp(40)) 8 else 12).toFloat())
-        }
-        clipToOutline = true
-    }
     if (open) setPadding(dp(14), dp(14), dp(16), dp(14)) else setPadding(dp(4), dp(4), dp(14), dp(4))
     findViewById<View>(R.id.cueTop).layoutParams.width = if (open) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
     findViewById<View>(R.id.cueArt2).layoutParams.apply { width = dp(if (open) 48 else 28); height = width }
@@ -107,6 +100,17 @@ internal fun cueBind(
     // With a camera's snapshot above, the app's picture steps back to the pill's size.
     val size = dp(if (!open || item.photo != null) 28 else if (sports) 40 else if (music) 64 else 80)
     if (art.layoutParams.width != size) art.layoutParams = art.layoutParams.apply { width = size; height = size }
+    // In the pill the cover is round, concentric with the pill's ends (4dp in from an 18dp curve); open, a soft square.
+    // Set on every bind: a pill that never changed shape must be rounded too.
+    if (art.getTag(R.id.cueArt) == null) {
+        art.setTag(R.id.cueArt, true)
+        art.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, o: Outline) =
+                o.setRoundRect(0, 0, v.width, v.height, if (v.width <= v.dp(28)) v.width / 2f else v.dp(12).toFloat())
+        }
+        art.clipToOutline = true
+    }
+    art.invalidateOutline()
     when {
         picture != null -> { art.clearColorFilter(); art.setImageBitmap(picture); art.background = null; art.setPadding(0, 0, 0, 0) }
         item.icon != 0 -> {
@@ -242,33 +246,44 @@ internal class CueBar @JvmOverloads constructor(context: Context, attrs: Attribu
 }
 
 /**
- * Three still bars: tall and uneven while music plays, low while paused. They do not move, because a moving
- * pill made the launcher redraw about 30 times a second on a slow TV.
+ * Three bars: they move while music plays, low and still while paused. They move at about 8 frames a second, and only
+ * while on screen: a pill redrawn at 30 a second made the launcher redraw that often on a slow TV.
  */
 internal class EqBars @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
+    private var shown = false
     var color = 0xFFFFFFFF.toInt()
         set(v) { if (field != v) { field = v; invalidate() } }
     var playing = false
         set(v) { if (field != v) { field = v; invalidate() } }
 
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        shown = isVisible
+        if (isVisible) invalidate()
+    }
+
     override fun onDraw(c: Canvas) {
         paint.color = color
         val w = width / 6f
         val gap = (width - 3 * w) / 2
-        val heights = if (playing) PLAYING else PAUSED
+        val t = android.os.SystemClock.uptimeMillis() / 1000.0
         for (i in 0..2) {
-            // Paused bars stay uneven: three equal dots would read as a "more" menu.
-            val h = maxOf(w, height * heights[i])
+            // Each bar on its own slow wave, so they never move together. Paused bars stay uneven: three equal dots
+            // would read as a "more" menu.
+            val f = if (playing) 0.35f + 0.65f * (0.5f + 0.5f * Math.sin(t * SPEEDS[i] + i * 2.1).toFloat()) else PAUSED[i]
+            val h = maxOf(w, height * f)
             val x = i * (w + gap)
             rect.set(x, (height - h) / 2, x + w, (height + h) / 2)
             c.drawRoundRect(rect, w / 2, w / 2, paint)
         }
+        if (playing && shown && isAttachedToWindow) postInvalidateDelayed(FRAME_MS)
     }
 
     private companion object {
-        val PLAYING = floatArrayOf(0.6f, 1f, 0.75f)
+        const val FRAME_MS = 120L
+        val SPEEDS = doubleArrayOf(7.0, 9.5, 8.2)
         val PAUSED = floatArrayOf(0.3f, 0.5f, 0.4f)
     }
 }
