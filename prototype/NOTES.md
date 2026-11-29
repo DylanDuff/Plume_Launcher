@@ -4,6 +4,10 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Help text voice.** Short, and it doesn't name Plume (the TV is already showing Plume); it names
+  settings by their labels. Permission second lines are a few words (Home, Control Shade, remote keys / Cue, Now
+  Playing / Cue alerts over apps / Screensaver timing, Home / Shows row). Help now says "Control Shade" where it
+  said control center.
 - 2026-11-29: Home & Remote is renamed **Remotes** (`section_remote_home`); help that pointed to it says Remotes.
 - 2026-11-29: **Open Google TV Home** (the stock home link, `openStockHome`) moves from Home & Remote to Advanced,
   after Updates.

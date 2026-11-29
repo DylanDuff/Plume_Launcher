@@ -389,11 +389,11 @@ body.catalogue #catalogue { display: block; }
 const NEEDS = { listener: "Needs notification access", overlay: "Needs show over apps", home: "Needs accessibility" };
 function permissionRows() {
     return [
-        nav("perm_accessibility", "Accessibility", { icon: "accessibility_new", value: E.home ? "Allowed" : "Give access", sub: "Home button, Control Shade, remote keys", help: "Plume's Home button service: also Smooth Volume, App Window Previews and Cue alerts over apps. Turned on with Home Opens Plume in Remotes.", ok: () => toast("Opens Android's Accessibility screen") }),
-        nav("perm_notifications", "Notification Access", { icon: "notifications", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", sub: "Cue, Now Playing in the Control Shade", help: "Plume reads only what Cue and the Control Shade show, and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
-        nav("perm_overlay", "Show Over Apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", sub: "Cue alerts over other apps", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
-        nav("perm_secure", "Secure Settings", { icon: "admin_panel_settings", value: E.adb ? "Allowed" : "Needs ADB", sub: "Screensaver timing, Home Opens Plume", help: "Lets Plume change the screensaver timeout and switch its Home button service on itself.", ok: () => (E.adb ? toast("Allowed") : go("secureSettings")) }),
-        nav("perm_listings", "TV Listings", { icon: "live_tv", value: E.listings ? "Allowed" : "Give access", sub: "Shows row", help: "Lets Plume read Continue Watching and the rows your apps add.", ok: () => toast(E.listings ? "Allowed" : "Asks Android for the permission") }),
+        nav("perm_accessibility", "Accessibility", { icon: "accessibility_new", value: E.home ? "Allowed" : "Give access", sub: "Home, Control Shade, remote keys", help: "Also runs Smooth Volume, previews and Cue alerts over apps. Turn it on with Home Opens Plume in Remotes.", ok: () => toast("Opens Android's Accessibility screen") }),
+        nav("perm_notifications", "Notification Access", { icon: "notifications", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", sub: "Cue, Now Playing", help: "Only what Cue and the Control Shade show is read. Nothing leaves the TV.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
+        nav("perm_overlay", "Show Over Apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", sub: "Cue alerts over apps", help: "Shows Cue alerts on top of other apps without taking the remote.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
+        nav("perm_secure", "Secure Settings", { icon: "admin_panel_settings", value: E.adb ? "Allowed" : "Needs ADB", sub: "Screensaver timing, Home", help: "Sets the screensaver timeout, and turns the Home service on without Android's screen.", ok: () => (E.adb ? toast("Allowed") : go("secureSettings")) }),
+        nav("perm_listings", "TV Listings", { icon: "live_tv", value: E.listings ? "Allowed" : "Give access", sub: "Shows row", help: "Reads Continue Watching and the rows your apps add.", ok: () => toast(E.listings ? "Allowed" : "Asks Android for the permission") }),
     ];
 }
 
@@ -768,7 +768,7 @@ const SECTIONS = {
     // What Plume is allowed to do. Each row says what depends on it; OK opens Android's screen for it (or the adb steps).
     permissions: {
         t: "Permissions", icon: "verified_user",
-        help: "What Plume is allowed to do on this TV, and what each permission is for.",
+        help: "What's allowed on this TV, and what each permission is for.",
         summary: () => {
             const missing = permissionRows().filter((r) => r.value !== "Allowed").length;
             return missing === 0 ? "All allowed" : plural(missing, "%d needs access", "%d need access");
@@ -777,19 +777,19 @@ const SECTIONS = {
     },
     remote: {
         t: "Remotes", icon: "settings_remote",
-        help: "Make Home open Plume, and change what the buttons on your remote do.",
+        help: "What Home and the other buttons on your remote do.",
         summary: () => (E.home ? "Home opens Plume" : "Off"),
         rows: () => [
             toggle("home_button", "Home Opens Plume", "home", {
                 env: true, icon: "home", ext: !E.home && !E.adb,
-                help: fire() ? "Home opens Plume. For recent apps, hold OK on All apps." : "Home opens Plume. Press Home twice for recent apps. Hold Home to open the TV's own dashboard.",
+                help: fire() ? "For recent apps, hold OK on All apps." : "Press Home twice for recent apps. Hold Home for the TV's own dashboard.",
                 after: () => { if (!E.home) E.homeOff = true; if (E.home && !E.adb) toast("Without the adb permission this opens Android's Accessibility screen"); },
             }),
-            !fire() && toggle("settings_key", "Override Control Shade", "settings_key", { icon: "settings_remote", help: "The remote's gear button opens Plume's control center instead of Google TV's panel, from any app. Needs Home Opens Plume." }),
-            E.kind === "android" && nav("default_launcher", "Home App", { icon: "home_app_logo", value: E.home ? "Plume" : "Press to set", help: "On Android TV, Plume can be the home app. Google TV keeps its own: use Home opens Plume there.", ok: () => toast("Asks Android to make Plume the home app") }),
+            !fire() && toggle("settings_key", "Override Control Shade", "settings_key", { icon: "settings_remote", help: "The gear button on your remote opens the Control Shade instead of Google TV's panel, in any app. Needs Home Opens Plume." }),
+            E.kind === "android" && nav("default_launcher", "Home App", { icon: "home_app_logo", value: E.home ? "Plume" : "Press to set", help: "Sets the home app on Android TV. Google TV keeps its own; use Home Opens Plume there.", ok: () => toast("Asks Android to make Plume the home app") }),
             !fire() && toggle("smooth_volume", "Smooth Volume", "smooth_volume", {
                 icon: "volume_up", sub: P.smooth_volume ? (P.recent_previews && E.sdk30 ? "Paused for previews" : "Home opens slower") : null,
-                help: "Hold Volume to keep changing it. Home then shows the TV's own home screen for about a second before Plume opens. Off while remote keys are set.",
+                help: "Hold Volume to keep changing it. Home then shows the TV's own home screen for about a second first. Off while remote keys are set.",
             }),
             E.sdk30 && !fire() && toggle("recent_previews", "App Window Previews", "recent_previews", {
                 icon: "view_carousel", help: "Turn on Home Opens Plume. Open an app, then press Home twice to see its last screen in Recent apps. Previews pause Smooth Volume.",
@@ -833,7 +833,7 @@ const PAGES = {
     main: () => ({
         title: "Plume Settings", main: true,
         rows: [
-            !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
+            !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Finish setup to change that.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
             nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
             ...["style", "clock", "apps", "shows", "cue", "screensaver", "remote", "permissions"].map(sectionRow),
             nav("advanced", "Advanced", { icon: "tune", chev: true, help: "Backup, updates and experiments.", ok: () => go("advanced") }),
@@ -845,7 +845,7 @@ const PAGES = {
         rows: [
             nav("backup", "Backup", { icon: "folder", chev: true, help: "Save or restore your display and layout settings.", ok: () => go("backup") }),
             nav("updates", "Updates", { icon: "system_update", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "The installed version and what changed in it.", ok: () => go("updates") }),
-            E.stock && nav("stock_home", `Open ${stockHomeName()}`, { icon: "open_in_new", chev: true, help: "Shows the TV's own home screen. Press Home, or open an app from it, and Plume takes over again.", ok: () => toast(`Opens ${stockHomeName()} (HomeWatch.visiting)`) }),
+            E.stock && nav("stock_home", `Open ${stockHomeName()}`, { icon: "open_in_new", chev: true, help: "Shows the TV's own home screen. Press Home, or open an app from it, to come back.", ok: () => toast(`Opens ${stockHomeName()} (HomeWatch.visiting)`) }),
             toggle("experiments", "Experiments", "experiments", { icon: "science", help: "Features still being worked on. They may change or go away." }),
             E.debug && nav("preview_home_setup", "Preview Home Setup Popups", { icon: "code", ok: () => closePanel("Closes the panel and previews the Home setup popups.") }),
         ].filter(Boolean),
@@ -929,7 +929,7 @@ const PAGES = {
     }),
     unsplashKey: () => credentialsPage({
         title: "Unsplash",
-        help: "Plume doesn't include an Unsplash key. Create a free app at unsplash.com/developers and enter its Access Key.",
+        help: "Unsplash needs your own key. Create a free app at unsplash.com/developers and enter its Access Key.",
         fields: [{ key: "unsplash_key", hint: "Unsplash access key", invalid: "Unsplash didn't accept this access key." }],
         configured: E.unsplashKey, remove: "Remove key",
         done: (on = true) => { E.unsplashKey = on; if (on) setTimeout(() => go("unsplash"), 0); },
@@ -1026,7 +1026,7 @@ const PAGES = {
     }),
     seerrKey: () => credentialsPage({
         title: "Rotten Tomatoes Scores",
-        help: "Plume asks your own Seerr (Overseerr or Jellyseerr) server for each show's Rotten Tomatoes score. Enter its address and API key (Seerr → Settings → General).",
+        help: "Scores come from your own Seerr (Overseerr or Jellyseerr) server. Enter its address and API key (Seerr → Settings → General).",
         fields: [
             { key: "seerr_url", hint: "Seerr address, e.g. http://192.168.1.10:5055", invalid: "Check the address (starting http:// or https://) and the API key." },
             { key: "seerr_key", hint: "Seerr API key" },
@@ -1180,7 +1180,7 @@ const PAGES = {
     backupSaved: () => ({
         title: "Save Backup",
         rows: [
-            text("Saved to:\n/storage/emulated/0/Download/plume-settings.json\n\nCopy this file off the TV before you uninstall Plume."),
+            text("Saved to:\n/storage/emulated/0/Download/plume-settings.json\n\nCopy this file off the TV before uninstalling."),
             nav("done", "Done", { ok: back }),
         ],
     }),
