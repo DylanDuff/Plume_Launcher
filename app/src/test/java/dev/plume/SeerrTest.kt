@@ -41,4 +41,25 @@ class SeerrTest {
         for (s in listOf(Seerr.STATUS_PENDING, Seerr.STATUS_PROCESSING, Seerr.STATUS_PARTIAL, Seerr.STATUS_AVAILABLE, Seerr.STATUS_BLACKLISTED))
             org.junit.Assert.assertFalse(Seerr.requestable(s))
     }
+
+    @Test fun bothScoresAreSavedAndReadBack() {
+        val (scores, at) = Seerr.parseCached(Seerr.saved(Seerr.Scores(94, 71), 123L))!!
+        assertEquals(94, scores!!.critics)
+        assertEquals(71, scores.audience)
+        assertEquals(123L, at)
+        assertEquals(true, scores.pick(audience = false)!!.fresh)
+        assertEquals(71, scores.pick(audience = true)!!.percent)
+    }
+
+    @Test fun aMissingScoreStaysMissing() {
+        val (scores, _) = Seerr.parseCached(Seerr.saved(Seerr.Scores(null, 45), 1L))!!
+        assertNull(scores!!.pick(audience = false))
+        assertEquals(false, scores.pick(audience = true)!!.fresh)
+        assertNull(Seerr.parseCached(Seerr.saved(null, 7L))!!.first)
+    }
+
+    @Test fun anAnswerSavedBeforeAudienceScoresIsAskedAgain() {
+        assertNull(Seerr.parseCached("88,1700000000000"))
+        assertNull(Seerr.parseCached("garbage"))
+    }
 }

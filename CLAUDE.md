@@ -118,6 +118,8 @@ on slow TVs). Do not add libraries.
   `/{movie|tv}/{tmdbId}/ratings`. Only cards with a TvContract type of movie or TV (`Prog.kind`) and one clear match
   (`Seerr.match`, year when given) get a score; answers are cached in the `seerr` prefs (14 days found, 2 days none).
   The score goes on the focused card's detail line only (`rating`/`scoreLine`), as Google TV shows it.
+  Both scores are cached (`Seerr.Scores`, "critics;audience,time"); Rotten Tomatoes Score (`rt_score`) picks the
+  critics' tomato/splat or the audience's popcorn (`ic_popcorn`, `ic_popcorn_spilled`). All from Rotten Tomatoes' SVGs.
 - **Seerr trending row**: `seerrTrending` adds a `SEERR_TRENDING` source in `splitCards` (`title` / `stack` Grouping only),
   from `Seerr.trending` (released titles, TMDB backdrops). It never blocks the query: the last list is returned and a new
   one fetched in the background every `TREND_MS`, redrawing the rows. Its cards carry `tmdb`, so scores skip the search;

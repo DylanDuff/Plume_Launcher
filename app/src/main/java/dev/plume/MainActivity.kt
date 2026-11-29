@@ -3337,8 +3337,17 @@ class MainActivity : Activity() {
                 placeRow(animate = false)
                 renderSettings(R.string.apps_when_hidden)
             },
-            R.string.show_icons to { _ ->
-                prefs.edit().putBoolean("cw_colour", !cwColour()).apply()
+            R.string.rt_score to { _ ->
+                prefs.edit().putString("rt_score", if (audienceScore()) "critics" else "audience").apply()
+                redrawCards()
+                renderSettings(R.string.rt_score)
+            },
+            R.string.show_icons to { d ->
+                // Off, Monochrome, Colour: Off keeps the colour choice for when the mark comes back.
+                val at = (markChoice() + d).mod(3)
+                val edit = prefs.edit().putBoolean("cw_marks_off", at == 0)
+                if (at > 0) edit.putBoolean("cw_colour", at == 2)
+                edit.apply()
                 redrawCards() // with the new source icons
                 renderSettings(R.string.show_icons)
             },
@@ -3431,9 +3440,12 @@ class MainActivity : Activity() {
                 renderSettings(R.string.seerr_row)
             },
             R.string.seerr to Triple(getString(R.string.seerr), getString(if (Seerr.config(this) != null) R.string.on else R.string.off)) { configureSeerr() },
+            R.string.rt_score to Triple(getString(R.string.rt_score), getString(if (audienceScore()) R.string.rt_audience else R.string.rt_critics)) {
+                steps[R.string.rt_score]!!(1)
+            },
             R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { pickYtOpener() },
             R.string.shows_from to Triple(getString(R.string.shows_from), resources.getQuantityString(R.plurals.rows_on, channelsOn, channelsOn)) { pickShowSources() },
-            R.string.show_icons to Triple(getString(R.string.show_icons), getString(if (cwColour()) R.string.colour else R.string.monochrome)) {
+            R.string.show_icons to Triple(getString(R.string.show_icons), getString(listOf(R.string.off, R.string.monochrome, R.string.colour)[markChoice()])) {
                 steps[R.string.show_icons]!!(1)
             },
             R.string.show_row to Triple(getString(R.string.show_row), getString(ROW_SHOW.getValue(rowShow()))) { steps[R.string.show_row]!!(1) },
@@ -3631,7 +3643,7 @@ class MainActivity : Activity() {
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.shows_from, R.string.cards_rows, R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
                 R.string.show_icons, R.string.yt_opener.takeIf { ytOpeners().size > 1 },
-                R.string.seerr, R.string.seerr_row.takeIf { Seerr.config(this) != null && cardsMode() != ShowRows.MIXED }, R.string.restore_hidden)),
+                R.string.seerr, R.string.rt_score.takeIf { Seerr.config(this) != null }, R.string.seerr_row.takeIf { Seerr.config(this) != null && cardsMode() != ShowRows.MIXED }, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, clockValue,
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
@@ -3677,7 +3689,8 @@ class MainActivity : Activity() {
                 R.string.row_position to ROW_ALIGN.values.map { getString(it.first) to null },
                 R.string.show_row to ROW_SHOW.values.map { getString(it) to null },
                 R.string.apps_when_hidden to listOf(R.string.stays_put, R.string.moves_down).map { getString(it) to null },
-                R.string.show_icons to listOf(R.string.monochrome, R.string.colour).map { getString(it) to null },
+                R.string.show_icons to listOf(R.string.off, R.string.monochrome, R.string.colour).map { getString(it) to null },
+                R.string.rt_score to listOf(R.string.rt_critics, R.string.rt_audience).map { getString(it) to null },
                 R.string.weather_units to listOf("°C" to null, "°F" to null),
                 R.string.isl_idle to CUE_IDLE_NAMES.map { getString(it) to null },
                 R.string.isl_alert_time to CUE_ALERT_TIMES.map { getString(R.string.isl_seconds, it / 1000) to null },
@@ -7507,8 +7520,8 @@ class MainActivity : Activity() {
         val kind = p.kind
         val config = if (focused && kind != null) Seerr.config(this) else null
         if (config == null || kind == null) return scoreLine(parts.sub, p, null)
-        val (known, score) = Seerr.cached(this, kind, p.title, p.year, p.tmdb)
-        if (known) return scoreLine(parts.sub, p, score)
+        val (known, scores) = Seerr.cached(this, kind, p.title, p.year, p.tmdb)
+        if (known) return scoreLine(parts.sub, p, scores?.pick(audienceScore()))
         scoreLine(parts.sub, p, null)
         val key = Seerr.cacheKey(kind, p.title, p.year, p.tmdb)
         if (!rating.add(key)) return
@@ -7522,20 +7535,27 @@ class MainActivity : Activity() {
             ui.post {
                 rating.remove(key)
                 if (!isDestroyed && parts.frame.isFocused && parts.frame.getTag(R.id.watchRow) === p) {
-                    scoreLine(parts.sub, p, found)
+                    scoreLine(parts.sub, p, found?.pick(audienceScore()))
                     parts.sub.visibility = detailsVisibility(parts.sub)
                 }
             }
         }
     }
 
-    /** [p]'s detail line, with [score] at its end after a dot: a tomato when fresh, a splat when rotten. */
+    /** Rotten Tomatoes Score: the audience's Popcornmeter instead of the critics' Tomatometer. */
+    private fun audienceScore() = prefs.getString("rt_score", "critics") == "audience"
+
+    /**
+     * [p]'s detail line, with [score] at its end after a dot: the critics' tomato or splat, or the audience's upright or
+     * spilled bucket.
+     */
     private fun scoreLine(sub: TextView, p: Prog, score: Seerr.Score?) {
         if (score == null) {
             if (sub.text.toString() != p.sub) sub.text = p.sub
             return
         }
-        val icon = getDrawable(if (score.fresh) R.drawable.ic_tomato else R.drawable.ic_splat)!!.mutate()
+        val icon = getDrawable(if (audienceScore()) (if (score.fresh) R.drawable.ic_popcorn else R.drawable.ic_popcorn_spilled)
+            else if (score.fresh) R.drawable.ic_tomato else R.drawable.ic_splat)!!.mutate()
         val size = (sub.textSize * 1.05f).toInt()
         icon.setBounds(0, 0, size, size)
         sub.text = android.text.SpannableStringBuilder(p.sub).apply {
@@ -7652,6 +7672,9 @@ class MainActivity : Activity() {
 
     /** "Icons" in the shows row: source marks in colour (true) or monochrome, apart from the app row's icon style. */
     internal fun cwColour() = prefs.getBoolean("cw_colour", false)
+
+    /** App Mark on the show cards: 0 off, 1 monochrome, 2 colour. */
+    private fun markChoice() = if (prefs.getBoolean("cw_marks_off", false)) 0 else if (cwColour()) 2 else 1
 
     /**
      * Puts the bottom row and the app row where "Show row" wants them. Both rows are built once and only
@@ -7799,7 +7822,7 @@ class MainActivity : Activity() {
         frame.setTag(R.id.watchRow, p) // holding OK hides it (see onHold)
         frame.contentDescription = p.title
         // Over the art, a plain mark is white, whatever the wallpaper's ink.
-        val mark = if (marks) sourceMark(p.pkg, Color.WHITE) else null
+        val mark = if (marks && markChoice() > 0) sourceMark(p.pkg, Color.WHITE) else null
         parts.mark.setImageDrawable(mark?.first)
         parts.mark.visibility = if (mark != null) View.VISIBLE else View.GONE
         bar.setProgress(p.progress, fade && ValueAnimator.areAnimatorsEnabled())
@@ -8208,7 +8231,7 @@ class MainActivity : Activity() {
             R.string.row_position to R.drawable.so_align_left,
             R.string.show_row to R.drawable.so_eye, R.string.apps_when_hidden to R.drawable.so_align_bottom,
             R.string.show_icons to R.drawable.so_tag, R.string.shows_from to R.drawable.so_tv, R.string.yt_opener to R.drawable.so_play_circle,
-            R.string.restore_hidden to R.drawable.so_filter_close, R.string.seerr to R.drawable.so_tomato, R.string.cards_rows to R.drawable.so_library, R.string.seerr_row to R.drawable.so_eye,
+            R.string.restore_hidden to R.drawable.so_filter_close, R.string.seerr to R.drawable.so_tomato, R.string.rt_score to R.drawable.so_medal_star, R.string.cards_rows to R.drawable.so_library, R.string.seerr_row to R.drawable.so_eye,
             R.string.clock_style to R.drawable.so_text_circle, R.string.clock_size to R.drawable.so_paragraph_spacing,
             R.string.date_format to R.drawable.so_calendar, R.string.time_format to R.drawable.so_clock_circle,
             R.string.weather to R.drawable.so_cloud_sun, R.string.weather_units to R.drawable.so_thermometer, R.string.weather_location to R.drawable.so_map_point,
@@ -8255,7 +8278,7 @@ class MainActivity : Activity() {
 R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
             R.string.home_button to R.string.help_home_button,
             R.string.recent_previews to R.string.help_recent_previews,
-            R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.seerr_row to R.string.help_seerr_row, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
+            R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.rt_score to R.string.help_rt_score, R.string.seerr_row to R.string.help_seerr_row, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
             R.string.setup_home to R.string.help_run_setup, R.string.section_keys to R.string.help_remote_keys,
             R.string.isl_section to R.string.help_isl_section, R.string.isl_on to R.string.help_isl_on, R.string.isl_access to R.string.help_isl_access, R.string.isl_overlay_access to R.string.help_isl_overlay_access, R.string.isl_overlay to R.string.help_isl_overlay, R.string.isl_alert_time to R.string.help_isl_alert_time,
             R.string.isl_music to R.string.help_isl_music, R.string.isl_idle to R.string.help_isl_idle, R.string.isl_timers to R.string.help_isl_timers,

@@ -17,8 +17,13 @@ import java.net.URLEncoder
 internal object Seerr {
     class Config(val url: String, val key: String)
 
-    /** A Tomatometer score; [fresh] at 60% and over, as Rotten Tomatoes rates it. */
+    /** One score as shown: [fresh] at 60% and over (a tomato, or an upright bucket), as Rotten Tomatoes rates it. */
     class Score(val percent: Int, val fresh: Boolean)
+
+    /** A title's two scores: the critics' Tomatometer and the audience's Popcornmeter, each null when it has none. */
+    class Scores(val critics: Int?, val audience: Int?) {
+        fun pick(audience: Boolean) = (if (audience) this.audience else critics)?.let { Score(it, it >= 60) }
+    }
 
     /** One search result: its TMDB [id], "movie" or "tv", its names and release year. */
     class Hit(val id: Int, val kind: String, val title: String, val original: String, val year: Int?)
@@ -185,43 +190,57 @@ internal object Seerr {
 
     private const val FOUND_MS = 14 * 24 * 3_600_000L // a score is asked again after two weeks
     private const val NONE_MS = 2 * 24 * 3_600_000L // no match, or no score yet: after two days
-    private val memory: MutableMap<String, Score?> = java.util.Collections.synchronizedMap(HashMap()) // main and network threads
+    private val memory: MutableMap<String, Scores?> = java.util.Collections.synchronizedMap(HashMap()) // main and network threads
 
     private fun cache(c: Context) = c.getSharedPreferences("seerr", Context.MODE_PRIVATE)
 
     /** A title with a known TMDB id is kept by that id; any other by kind, year and name. */
     fun cacheKey(kind: String, title: String, year: Int?, tmdb: Int? = null) = tmdb?.let { "$kind#$it" } ?: "$kind|${year ?: ""}|${normal(title)}"
 
-    /** A score already known, without asking: (known, score). Main thread. */
-    fun cached(c: Context, kind: String, title: String, year: Int?, tmdb: Int? = null): Pair<Boolean, Score?> {
+    /** Scores already known, without asking: (known, scores). Main thread. */
+    fun cached(c: Context, kind: String, title: String, year: Int?, tmdb: Int? = null): Pair<Boolean, Scores?> {
         val key = cacheKey(kind, title, year, tmdb)
         if (key in memory) return true to memory[key]
-        val saved = cache(c).getString(key, null) ?: return false to null
-        val parts = saved.split(',')
-        val at = parts.last().toLongOrNull() ?: return false to null
-        val score = parts.first().toIntOrNull()?.let { Score(it, it >= 60) }
-        if (System.currentTimeMillis() - at > if (score != null) FOUND_MS else NONE_MS) return false to null
-        memory[key] = score
-        return true to score
+        val (scores, at) = parseCached(cache(c).getString(key, null) ?: return false to null) ?: return false to null
+        if (System.currentTimeMillis() - at > if (scores != null) FOUND_MS else NONE_MS) return false to null
+        memory[key] = scores
+        return true to scores
     }
+
+    /** A saved answer as "critics;audience,time" ("-" for none, "-,time" for no scores); null when unreadable or saved
+     *  before the audience score was kept (it is then asked again). */
+    internal fun parseCached(saved: String): Pair<Scores?, Long>? {
+        val at = saved.substringAfterLast(',').toLongOrNull() ?: return null
+        val value = saved.substringBeforeLast(',')
+        if (value == "-") return null to at
+        if (';' !in value) return null
+        val (c, a) = value.split(';', limit = 2)
+        return Scores(c.toIntOrNull(), a.toIntOrNull()) to at
+    }
+
+    internal fun saved(scores: Scores?, at: Long) =
+        if (scores == null) "-,$at" else "${scores.critics ?: "-"};${scores.audience ?: "-"},$at"
 
     /**
      * Asks the server (off the main thread): the title's score, or null when it has none or isn't clearly one title.
      * [tmdb]: its TMDB id when known (Seerr's own cards), so no search is needed.
      */
-    fun score(c: Context, config: Config, kind: String, title: String, year: Int?, tmdb: Int? = null): Score? {
+    fun score(c: Context, config: Config, kind: String, title: String, year: Int?, tmdb: Int? = null): Scores? {
         val id = tmdb ?: match(search(config, title), kind, title, year)
-        val score = id?.let {
+        val scores = id?.let {
             try {
-                get(config, "$kind/$it/ratings").let { r -> if (r.has("criticsScore") && !r.isNull("criticsScore")) r.getInt("criticsScore") else null }
+                get(config, "$kind/$it/ratings").let { r ->
+                    fun int(name: String) = if (r.has(name) && !r.isNull(name)) r.getInt(name).takeIf { v -> v in 0..100 } else null
+                    Scores(int("criticsScore"), int("audienceScore"))
+                }
             } catch (_: java.io.FileNotFoundException) {
                 null // Rotten Tomatoes has no page for it
             }
-        }?.takeIf { it in 0..100 }?.let { Score(it, it >= 60) }
+        }?.takeIf { it.critics != null || it.audience != null }
         val key = cacheKey(kind, title, year, tmdb)
-        memory[key] = score
-        cache(c).edit().putString(key, "${score?.percent ?: "-"},${System.currentTimeMillis()}").apply()
-        return score
+        memory[key] = scores
+        cache(c).edit().putString(key, saved(scores, System.currentTimeMillis())).apply()
+        return scores
     }
 
     private fun search(config: Config, title: String): List<Hit> {
