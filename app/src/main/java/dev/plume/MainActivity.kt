@@ -6563,7 +6563,7 @@ class MainActivity : Activity() {
             isSingleLine = true
             inputType = if (flags and InputType.TYPE_MASK_CLASS == 0) InputType.TYPE_CLASS_TEXT or flags else flags
             imeOptions = ime
-            setPadding(dp(14), 0, dp(14), 0)
+            setPadding(dp(16), 0, dp(16), 0) // the text starts 16dp in, in line with the title and the rows' content
             background = GradientDrawable().apply {
                 cornerRadius = dp(8).toFloat()
                 setStroke(dp(1), Color.argb(80, Color.red(fg), Color.green(fg), Color.blue(fg)))
