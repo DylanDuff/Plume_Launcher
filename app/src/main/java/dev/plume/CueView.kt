@@ -607,27 +607,10 @@ internal class CueView(private val a: MainActivity) {
         ui.postDelayed({ showCue() }, 150) // the source has changed its state by now
     }
 
-    /**
-     * The top bar's Timers icon: a custom timer, the stopwatch, recent timer lengths (hold OK to remove one), and live games.
-     */
-    fun MainActivity.timerMenu(anchor: View) {
-        val mins = { m: Int -> resources.getQuantityString(R.plurals.isl_minutes, m, m) }
-        val recent = recentTimers()
-        holdMenu(anchor, listOf(
-            getString(R.string.isl_timer) to { showPanel(); editTimer(R.string.isl_timer, ::closeLauncherSettings) },
-            getString(R.string.isl_stopwatch) to { CueTimers.startStopwatch(this); cueStarted("stopwatch") },
-        ) +
-            recent.map { m -> mins(m) to { startTimer(m) } } +
-            listOf(getString(R.string.isl_games_now) to { showPanel(); pickLiveNow() }), below = true,
-            holds = listOf(null, null) + recent.map { m -> { saveRecent(recentTimers() - m); timerMenu(anchor) } })
-    }
-
-    private val RECENT_PREF = "isl_recent_t" // the timer icon's lengths, newest first; "" when all were taken off
-
     fun MainActivity.recentTimers(): List<Int> =
-        prefs.getString(RECENT_PREF, null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: CUE_RECENT
+        prefs.getString(CUE_RECENT_PREF, null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: CUE_RECENT
 
-    private fun MainActivity.saveRecent(list: List<Int>) = prefs.edit().putString(RECENT_PREF, list.joinToString(",")).apply()
+    private fun MainActivity.saveRecent(list: List<Int>) = prefs.edit().putString(CUE_RECENT_PREF, list.joinToString(",")).apply()
 
     /** Starts a timer of [m] minutes from any menu, and puts it first in the timer icon's list. */
     fun MainActivity.startTimer(m: Int) {
@@ -711,7 +694,6 @@ internal class CueView(private val a: MainActivity) {
     fun stop() = a.cueStop()
     fun key(key: Int, below: View?) = a.cueKey(key, below)
     fun ok() = a.cueOk()
-    fun menu(anchor: View) = a.timerMenu(anchor)
     fun hold() = a.cueHoldMenu()
     fun started(key: String) = a.cueStarted(key)
     fun askAccess() = a.askCueAccess()

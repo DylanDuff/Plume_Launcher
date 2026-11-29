@@ -708,8 +708,15 @@ class MainActivity : Activity() {
             if (editing) endEdit()
             if (settingsScrim.visibility == View.VISIBLE) closeLauncherSettings()
             if (allApps.visibility == View.VISIBLE) closeAllApps()
-            controls.show(controlItem)
-            controls.press(controlItem)
+            // Timers' Other Length… and Live Now are Plume's own pages, not items.
+            when (controlItem) {
+                "timer-custom" -> homeActions.customTimer()
+                "games" -> homeActions.liveGames()
+                else -> {
+                    controls.show(controlItem)
+                    controls.press(controlItem)
+                }
+            }
         }
     }
 
@@ -5468,12 +5475,13 @@ class MainActivity : Activity() {
     }
 
     private val homeActions = object : ControlActions {
-        override val menusHere = true
         override fun settings(action: String, also: String?) = openSettings(action, also = also)
         override fun plumeSettings() = openLauncherSettings()
         override fun screensaver() = startScreensaver()
         override fun recents() = openAllApps(recent = true)
-        override fun timers(anchor: View) = isl.menu(anchor)
+        override fun timerStarted(key: String) = isl.started(key)
+        override fun customTimer() { showPanel(); isl.customTimer(::closeLauncherSettings) }
+        override fun liveGames() { showPanel(); pickLiveNow() }
         override fun power(anchor: View) = powerDialog(anchor)
         override fun media() = isl.media
         override fun plumeStatus() = this@MainActivity.plumeStatus()

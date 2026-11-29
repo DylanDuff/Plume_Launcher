@@ -99,7 +99,6 @@ internal class ControlOverlay(private val service: HomeOverride) : ControlHost, 
 
     // ---------- ControlActions ----------
 
-    override val menusHere = false
 
     override fun settings(action: String, also: String?) {
         for (a in listOfNotNull(action, also, Settings.ACTION_SETTINGS)) {
@@ -113,7 +112,9 @@ internal class ControlOverlay(private val service: HomeOverride) : ControlHost, 
     // Plume's own menus and screens: Plume opens with its control center, which runs the item there.
     override fun plumeSettings() = service.openPlume("plume")
     override fun screensaver() = service.openPlume("screensaver")
-    override fun timers(anchor: View) = service.openPlume("timer")
+    override fun timerStarted(key: String) {} // the timer shows on Cue over the app as it runs
+    override fun customTimer() = service.openPlume("timer-custom")
+    override fun liveGames() = service.openPlume("games")
 
     override fun recents() = service.openRecentApps()
     override fun power(anchor: View) = Remap.powerMenu(service)

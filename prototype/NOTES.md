@@ -63,6 +63,8 @@ Started 2026-11-29, made in the app and the prototype together.
   Size, Position).
 - [x] Control Shade header: Plume's settings first, the TV's settings (gear) at the edge; the TV's still opens
   focused (`ControlCenter.DEFAULT`).
+- [x] Control Shade: Timers opens inside the panel like Sources (recent lengths, hold OK to remove one; Other
+  Length…; Stopwatch; Live Now). Over an app, Other Length… and Live Now open Plume at that page. The popup menu goes.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

@@ -14,16 +14,18 @@ import android.view.View
 
 /**
  * What the control center's items do where it shows. On Plume's home screen everything runs there; over an app (the
- * Home service's overlay) Plume's own menus (timers) and screens open Plume first. [menusHere]: timers open their menu
- * in place, so the control center stays open for them. Sources opens inside the panel itself, in both.
+ * Home service's overlay) Plume's own screens open Plume first. Sources and Timers open inside the panel itself, in both.
  */
 internal interface ControlActions {
-    val menusHere: Boolean
     fun settings(action: String, also: String? = null)
     fun plumeSettings()
     fun screensaver()
     fun recents()
-    fun timers(anchor: View)
+    /** A timer or the stopwatch just started from the panel. */
+    fun timerStarted(key: String)
+    /** Timers' Other Length… and Live Now: Plume's own pages. */
+    fun customTimer()
+    fun liveGames()
     fun power(anchor: View)
     fun media(): MediaController?
     fun plumeStatus(): String?
@@ -56,7 +58,9 @@ internal fun controlItems(c: Context, x: ControlActions): List<ControlTile> = li
     },
     nowPlaying(c, x),
     // Cue → Timers off hides timers here too.
-    if (!c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("isl_timers", true)) null else ControlTile("timer", { R.drawable.ms_timer }, { c.getString(R.string.isl_timers) }, { timerStatus() }, leaves = !x.menusHere) { x.timers(it) },
+    if (!c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("isl_timers", true)) null
+    else ControlTile("timer", { R.drawable.ms_timer }, { c.getString(R.string.isl_timers) }, { timerStatus() }, leaves = false,
+        expand = { timerChoices(c, x) }) {},
     ControlTile("power", { R.drawable.ic_power }, { c.getString(R.string.act_power) }, leaves = false) { x.power(it) },
 )
 
@@ -75,6 +79,31 @@ private fun nowPlaying(c: Context, x: ControlActions): ControlTile? {
         val controls = x.media()?.transportControls
         if (playing()) controls?.pause() else controls?.play()
     }
+}
+
+/**
+ * Timers inside the panel, as Sources: the recent lengths first (hold OK on one to take it off, on Plume's home screen),
+ * then another length, the stopwatch and live games.
+ */
+private fun timerChoices(c: Context, x: ControlActions): List<ControlChoice> {
+    val prefs = c.getSharedPreferences("home", Context.MODE_PRIVATE)
+    fun recent() = prefs.getString(CUE_RECENT_PREF, null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: CUE_RECENT
+    fun save(list: List<Int>) = prefs.edit().putString(CUE_RECENT_PREF, list.joinToString(",")).apply()
+    return recent().map { m ->
+        ControlChoice(c.resources.getQuantityString(R.plurals.isl_minutes, m, m), c.getDrawable(R.drawable.ms_timer), null,
+            hold = { save(recent() - m) }) {
+            save(islRecent(recent(), m))
+            CueTimers.startTimer(c, m * 60_000L)
+            x.timerStarted("timer")
+        }
+    } + listOf(
+        ControlChoice(c.getString(R.string.isl_custom), c.getDrawable(R.drawable.ms_edit), null) { x.customTimer() },
+        ControlChoice(c.getString(R.string.isl_stopwatch), c.getDrawable(R.drawable.ms_timer), null) {
+            CueTimers.startStopwatch(c)
+            x.timerStarted("stopwatch")
+        },
+        ControlChoice(c.getString(R.string.isl_games_now), c.getDrawable(R.drawable.ms_play_circle), null) { x.liveGames() },
+    )
 }
 
 private fun timerStatus() = CueTimers.items(System.currentTimeMillis()).firstOrNull()?.let { listOfNotNull(it.title, it.sub).joinToString(" · ") }
