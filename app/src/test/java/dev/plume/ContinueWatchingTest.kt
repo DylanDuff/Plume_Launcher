@@ -135,4 +135,9 @@ class ContinueWatchingTest {
         assertEquals("2021", movieFacts(2021, emptyList(), started = false))
         assertEquals(null, movieFacts(2021, emptyList(), started = true))
     }
+
+    @Test fun rowNamesGoToTitleCase() {
+        assertEquals("Recently Added", titleCase("Recently added"))
+        assertEquals("Continue Watching in the Living Room", titleCase("continue watching in the living room"))
+    }
 }

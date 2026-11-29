@@ -216,6 +216,14 @@ internal fun movieFacts(year: Int?, genres: List<String>, started: Boolean): Str
     listOfNotNull(year?.takeIf { !started }?.toString(), genres.take(if (started) 1 else 2).joinToString(", ").ifEmpty { null })
         .joinToString(" · ").ifEmpty { null }
 
+/** A row name in Title Case ("Recently added" to "Recently Added"), small words kept small after the first. */
+internal fun titleCase(s: String): String {
+    val small = setOf("a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with")
+    return s.split(' ').mapIndexed { i, w ->
+        if (i > 0 && w.lowercase() in small) w.lowercase() else w.replaceFirstChar { it.uppercaseChar() }
+    }.joinToString(" ")
+}
+
 internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }
 
 private val SEASON_SUFFIX = Regex("""^(.*?\S)\s*(?:[-–—:|]\s*|\(\s*)?(?:season|series)\s+(\d{1,3})\s*\)?$""", RegexOption.IGNORE_CASE)
@@ -6875,7 +6883,8 @@ class MainActivity : Activity() {
     private fun queryWatchNext(): Cards {
         val hidden = prefs.getStringSet("hidden_watch", emptySet())!!
         val watchNextOn = WATCH_NEXT !in prefs.getStringSet("ch_flip", emptySet())!!
-        val watchNext = if (watchNextOn) readPrograms(TvContract.WatchNextPrograms.CONTENT_URI, hidden) else emptyList()
+        // Jellyfin's Next Up joins Watch Next, after its own items: an item Wholphin already put there shows once.
+        val watchNext = (if (watchNextOn) readPrograms(TvContract.WatchNextPrograms.CONTENT_URI, hidden) else emptyList()) + jellyfinNextUp(hidden)
         val on = continueChannels()
         autoRowName = if (watchNextOn) null
             else on.map { it.third }.distinct().singleOrNull()?.takeUnless { it.equals("Continue Watching", ignoreCase = true) }
@@ -6888,7 +6897,7 @@ class MainActivity : Activity() {
         val all = watchNext.filter { it.second.pkg !in off } + channels
         android.util.Log.i("Plume", "continue watching: ${watchNext.size} from Watch Next, ${channels.size} from ${on.size} channels")
         publishingPkgs = all.mapNotNull { it.second.pkg }.toSet()
-        return Cards(emptyList(), null, newestPerApp(all.distinctBy { it.second.intent ?: it.second.title }, PER_APP) { it.group }
+        return Cards(emptyList(), null, newestPerApp(all.distinctBy { it.second.jf ?: it.second.intent ?: it.second.title }, PER_APP) { it.group }
             .take(ROW_CARDS))
     }
 
@@ -6916,7 +6925,9 @@ class MainActivity : Activity() {
             val kind = if (n.equals("Continue Watching", ignoreCase = true)) ShowRows.Kind.CONTINUE else ShowRows.Kind.OTHER
             // The app list can still be empty on the first read after a start: ask the package manager, or the name loses its app.
             val app = appName(label, p)
-            add(channelKey(p, n), if (n == app || app.isNullOrBlank()) n else "$app · $n", kind,
+            // With Jellyfin connected, a Jellyfin app's rows are Jellyfin's own ("Recently Added", not "Wholphin · Recently added").
+            val jellyfinRow = p in JELLYFIN_PLAYERS && jellyfinOn()
+            add(channelKey(p, n), if (jellyfinRow) titleCase(n) else if (n == app || app.isNullOrBlank()) n else "$app · $n", kind,
                 readPrograms(TvContract.buildPreviewProgramsUriForChannel(id), hidden, "ch$id"))
         }
         publishingPkgs = seen
@@ -6966,11 +6977,6 @@ class MainActivity : Activity() {
             val device = jellyfinDevice()
             web.execute {
                 val got: Pair<List<Prog>, List<Prog>>? = try {
-                    // Details first, for the Jellyfin app's own cards: a new one redraws the rows with its genres.
-                    val wanted = jfWanted.filter { !jfInfo.containsKey(it) && it !in jfAsked }
-                    jfAsked = jfAsked + wanted
-                    val more = Jellyfin.details(config, device, wanted).count { i -> jellyfinId(i.id)?.let { jfInfo.put(it, i) } == null }
-                    if (more > 0) ui.post { if (!isDestroyed) { watchKey = null; refreshWatchNext() } }
                     // Each row only while it is on: with the Jellyfin app's own rows, only the details are wanted.
                     (if (next) Jellyfin.nextUp(config, device).map(::jellyfinCard) else emptyList()) to
                         (if (latest) Jellyfin.latest(config, device).map(::jellyfinCard) else emptyList())
@@ -6988,10 +6994,16 @@ class MainActivity : Activity() {
             }
         }
         fun shown(list: List<Prog>) = list.filter { hideKey(it.pkg, it.title) !in hidden }
-        return listOfNotNull(
-            Triple(JELLYFIN_NEXT, getString(R.string.jf_next_up), shown(jfNext)).takeIf { next && it.third.isNotEmpty() },
-            Triple(JELLYFIN_LATEST, getString(R.string.jf_latest), shown(jfLatest)).takeIf { latest && it.third.isNotEmpty() },
-        )
+        return listOfNotNull(Triple(JELLYFIN_LATEST, getString(R.string.jf_latest), shown(jfLatest)).takeIf { latest && it.third.isNotEmpty() })
+    }
+
+    /**
+     * Jellyfin's Next Up for the Watch Next row, as (sort key, card): after every Watch Next item, in Jellyfin's order
+     * (the show watched last first). Fetched with the rows (see [jellyfinRows]).
+     */
+    private fun jellyfinNextUp(hidden: Set<String>): List<Pair<Long, Prog>> {
+        if (Jellyfin.config(this) == null || !jfRowOn("jf_next")) return emptyList()
+        return jfNext.filter { hideKey(it.pkg, it.title) !in hidden }.mapIndexed { i, p -> (Long.MIN_VALUE / 2 - i) to p }
     }
 
     /**
@@ -7000,12 +7012,14 @@ class MainActivity : Activity() {
      */
     private fun withJellyfinFacts(p: Prog): Prog {
         val id = p.jf ?: return p
-        if (p.intent == null || p.kind == "tv") return p // Jellyfin's own cards have theirs; a show has its episode
+        // Jellyfin's own cards have theirs; a show has its episode; Watch Next is about carrying on, not what it is.
+        if (p.intent == null || p.kind == "tv" || p.group?.startsWith("ch") != true) return p
         val info = jfInfo[id] ?: run {
-            // A new one: fetch soon (with the rows), not at their next turn.
+            // A new one: its details are fetched in a moment, with any others the rows ask for now.
             if (Jellyfin.config(this) != null && id !in jfWanted && id !in jfAsked) {
                 jfWanted = jfWanted + id
-                if (!jfFetching) { jfAt = 0L; ui.post { if (!isDestroyed) refreshWatchNext() } }
+                ui.removeCallbacks(jellyfinDetails)
+                ui.postDelayed(jellyfinDetails, 300)
             }
             return p
         }
@@ -7013,6 +7027,28 @@ class MainActivity : Activity() {
         val facts = movieFacts(info.year, info.genres, p.progress > 0) ?: return p
         return Prog(p.title, listOfNotNull(facts, p.sub.ifEmpty { null }).joinToString(" - "), p.progress, p.image, p.intent, p.pkg, p.group,
             "movie", p.year ?: info.year, p.tmdb, p.status, p.jf)
+    }
+
+    /**
+     * Jellyfin's details for the items the rows asked for (see [withJellyfinFacts]), each asked once, found or not; the
+     * rows are drawn again when any came. Its own job, so a row fetch already under way can't make it wait ten minutes.
+     */
+    private val jellyfinDetails = Runnable {
+        val config = Jellyfin.config(this) ?: return@Runnable
+        val wanted = jfWanted.filter { !jfInfo.containsKey(it) && it !in jfAsked }
+        if (wanted.isEmpty()) return@Runnable
+        jfAsked = jfAsked + wanted
+        val device = jellyfinDevice()
+        web.execute {
+            val got = try {
+                Jellyfin.details(config, device, wanted).count { i -> jellyfinId(i.id)?.let { jfInfo.put(it, i) } == null }
+            } catch (e: Exception) {
+                android.util.Log.w("Plume", "Jellyfin details failed ($e)")
+                jfAsked = jfAsked - wanted.toSet() // asked again next time
+                0
+            }
+            if (got > 0) ui.post { if (!isDestroyed) { watchKey = null; refreshWatchNext() } }
+        }
     }
 
     /**
@@ -7108,11 +7144,10 @@ class MainActivity : Activity() {
     private fun jellyfinOn() = Jellyfin.config(this) != null
 
     /**
-     * Next Up ([key] "jf_next") or Recently Added ("jf_latest") on Home. Unless switched, it is off while a Jellyfin app
-     * already gives the TV its own rows (Wholphin's Watch Next and Recently Added): then Jellyfin only adds details to
-     * that app's cards, and each item shows once.
+     * Next Up in Watch Next ([key] "jf_next", on unless switched off) or the Recently Added row ("jf_latest"). Recently
+     * Added starts off while a Jellyfin app gives the TV its own (Wholphin's): Jellyfin then adds details to its cards.
      */
-    private fun jfRowOn(key: String) = prefs.getBoolean(key, publishingPkgs.none { it in JELLYFIN_PLAYERS })
+    private fun jfRowOn(key: String) = prefs.getBoolean(key, key == "jf_next" || publishingPkgs.none { it in JELLYFIN_PLAYERS })
 
     private fun seerrRowOn() = Seerr.config(this) != null && prefs.getBoolean("seerr_trending", true)
 
@@ -7771,7 +7806,7 @@ class MainActivity : Activity() {
     private fun audienceScore() = prefs.getString("rt_score", "critics") == "audience"
 
     /**
-     * [p]'s detail line, with [score] at its end after a dot: the critics' tomato or splat, or the audience's upright or
+     * [p]'s detail line, with [score] at its start before a dot: the critics' tomato or splat, or the audience's upright or
      * spilled bucket.
      */
     private fun scoreLine(sub: TextView, p: Prog, score: Seerr.Score?) {
@@ -7783,13 +7818,12 @@ class MainActivity : Activity() {
             else if (score.fresh) R.drawable.ic_tomato else R.drawable.ic_splat)!!.mutate()
         val size = (sub.textSize * 1.05f).toInt()
         icon.setBounds(0, 0, size, size)
-        sub.text = android.text.SpannableStringBuilder(p.sub).apply {
-            if (isNotEmpty()) append("  •  ")
-            val at = length
-            append(" ")
+        // The score first, then the rest, so a long line never cuts it off.
+        sub.text = android.text.SpannableStringBuilder(" ").apply {
             setSpan(android.text.style.ImageSpan(icon, if (Build.VERSION.SDK_INT >= 29) android.text.style.DynamicDrawableSpan.ALIGN_CENTER
-                else android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), at, at + 1, 0)
+                else android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), 0, 1, 0)
             append(" ${score.percent}%")
+            if (p.sub.isNotEmpty()) append("  •  ${p.sub}")
         }
     }
 

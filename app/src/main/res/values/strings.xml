@@ -195,8 +195,8 @@
     <string name="jellyfin_refused">Jellyfin didn\'t accept this user name and password.</string>
     <string name="jellyfin_unreachable">Could not reach Jellyfin at this address.</string>
     <string name="jellyfin_remove">Sign Out and Remove</string>
-    <string name="jf_next_up">Next Up</string>
-    <string name="help_jf_next_up">The next episode of each show you are watching. Off to begin with when your Jellyfin app shows its own rows.</string>
+    <string name="jf_next_up">Next Up in Watch Next</string>
+    <string name="help_jf_next_up">Adds the next episode of each show you are watching to the end of Watch Next.</string>
     <string name="jf_latest">Recently Added</string>
     <string name="help_jf_latest">The newest movies and episodes in your libraries. Off to begin with when your Jellyfin app shows its own rows.</string>
     <string name="jf_player">Jellyfin Player</string>
