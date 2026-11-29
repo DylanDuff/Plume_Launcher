@@ -5367,7 +5367,7 @@ class MainActivity : Activity() {
             allApps.visibility == View.VISIBLE && tag != null -> gridMenu(v, tag)
             controls.owns(v) -> controls.hold(v)
             v.parent === appRow && tag != ALL_APPS_TILE -> appMenu(v)
-            v.getTag(R.id.watchRow) is Prog -> watchMenu(v, v.getTag(R.id.watchRow) as Prog)
+            v.getTag(R.id.watchRow) is Prog -> (v.getTag(R.id.watchRow) as Prog).takeIf { it.group != SKELETON }?.let { watchMenu(v, it) }
             v === isl.cue -> isl.hold()
         }
     }
@@ -6871,6 +6871,7 @@ class MainActivity : Activity() {
     // ---------- continue watching (Android TV Watch Next) ----------
 
     private fun refreshWatchNext() {
+        if (watchKey == null && shows.list.isEmpty()) showSkeleton()
         if (checkSelfPermission(TV_LISTINGS) != PackageManager.PERMISSION_GRANTED) {
             android.util.Log.w("Plume", "continue watching: no $TV_LISTINGS")
             showWatchNext(Cards(emptyList(), null, emptyList()))
@@ -7718,6 +7719,7 @@ class MainActivity : Activity() {
             retryPosters()
             return
         }
+        if (list.firstOrNull()?.group != SKELETON) saveSkeleton(cards)
         // Another source of the same row: the title and the cards stay where they are and change their content.
         val inPlace = switching && watchRow.childCount > 0 && list.isNotEmpty() && cardCurrent != null
         switching = false
@@ -7749,6 +7751,37 @@ class MainActivity : Activity() {
             shows.fill(at) // the card may be past the first ones that are built
             ((watchRow.getChildAt(at) as? LinearLayout)?.getChildAt(0) ?: appRow.getChildAt(0))?.requestFocus()
         }
+    }
+
+    // ---------- skeleton rows, while the first rows load ----------
+
+    /**
+     * The rows Home showed last (the Rows choice, then each row's key and name), kept so the next start can lay them
+     * out at once with stand-in cards (see showSkeleton). Written only when it changed.
+     */
+    private fun saveSkeleton(cards: Cards) {
+        val rows = if (cardsMode() == ShowRows.MIXED || cards.sources.isEmpty()) listOf("" to rowName()) else cards.sources.map { it.key to it.title }
+        val value = (listOf(cardsMode()) + rows.map { (k, t) -> "$k\t$t" }).joinToString("\n")
+        if (rows.isNotEmpty() && cards.list.isNotEmpty() && prefs.getString("skeleton", null) != value) prefs.edit().putString("skeleton", value).apply()
+    }
+
+    /**
+     * Before the first rows come (a start, or Plume reopened after Android closed it), the rows it showed last, laid out
+     * with stand-in cards: the cards' plain ground, no pictures, no text, so nothing moves when the real ones take their
+     * places (layout shift). Still, not shimmering: an animation would redraw the window every frame.
+     */
+    private fun showSkeleton() {
+        val saved = prefs.getString("skeleton", null)?.split('\n') ?: return
+        if (saved.firstOrNull() != cardsMode()) return // laid out for another Rows choice
+        val rows = saved.drop(1).mapNotNull { line -> line.split('\t', limit = 2).takeIf { it.size == 2 }?.let { CardSource(it[0], it[1]) } }
+        if (rows.isEmpty()) return
+        fun stand() = List(SKELETON_CARDS) { Prog(" ", " ", 0, null, null, null, SKELETON) }
+        val cards = when (cardsMode()) {
+            ShowRows.MIXED -> Cards(emptyList(), null, stand())
+            ShowRows.PER_CHANNEL -> Cards(rows, rows.first(), stand(), below = rows.drop(1).map { it to stand() })
+            else -> Cards(rows, rows.first(), stand())
+        }
+        showWatchNext(cards)
     }
 
     // ---------- moving a Per channel row (hold OK on a card › Move row) ----------
@@ -8342,6 +8375,7 @@ class MainActivity : Activity() {
     }
 
     private fun open(p: Prog) {
+        if (p.group == SKELETON) return // a stand-in while the rows load
         if (p.intent == null) p.jf?.let { id -> // a Jellyfin app's own card keeps its own link
             if (!openJellyfin(id, currentFocus)) toast(getString(R.string.jf_no_player))
             return
@@ -8763,6 +8797,8 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         )
         /** Rotten Tomatoes Score's choices: none, the critics' Tomatometer, the audience's Popcornmeter. */
         val RT_SCORES = linkedMapOf("off" to R.string.off, "critics" to R.string.rt_critics, "audience" to R.string.rt_audience)
+        const val SKELETON = "skeleton" // a stand-in card's group, while the rows load (see showSkeleton)
+        const val SKELETON_CARDS = 5 // a screen's worth of stand-ins in each row
         const val SERVICE = "service:" // Enabled Apps' tiles for Jellyfin and Seerr, which aren't apps
         const val SERVICE_JELLYFIN = "service:jellyfin"
         const val SERVICE_SEERR = "service:seerr"

@@ -113,6 +113,9 @@ on slow TVs). Do not add libraries.
 - **Coming back**: `onTrimMemory` keeps the poster cache while Plume is only hidden (halves it under pressure, empties it
   at `TRIM_MEMORY_COMPLETE`). Jellyfin's and Seerr's last lists are kept in `cacheDir/lists.json` (`saveLists`/`loadLists`)
   so their rows show at once after Android closed Plume.
+- **Skeleton rows**: `saveSkeleton` keeps the last rows' keys and names (with the Rows choice) in the `skeleton` pref;
+  before the first rows come, `showSkeleton` lays them out with stand-in cards (`SKELETON` group, no picture or text, still,
+  no animation), so the real cards take their places without a layout shift. OK and hold do nothing on a stand-in.
 - **Picture cache**: `decode` reads network pictures through `ImageCache` (`cacheDir/images`, SHA-1 names): kept while
   used, gone after 48 h unused or past 150 MB (least recently used first), pruned on resume at most every 6 h. `content://`
   pictures aren't kept (local, and an app may change what is behind the address).
