@@ -728,17 +728,19 @@ const SECTIONS = {
         },
     },
     style: {
-        t: "Style", icon: "palette",
-        help: "Hold OK on a top-bar icon to edit the top bar.",
-        summary: () => `${THEMES.find((x) => x[0] === P.theme)[1]} · ${P.glass_style === "frosted" ? "Frosted" : "Off"}`,
+        t: "Appearance", icon: "palette",
+        help: "Wallpaper, theme, glass, and how apps open.",
+        summary: () => `${wallpaperName()} · ${THEMES.find((x) => x[0] === P.theme)[1]}`,
         rows: () => [
+            nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
             menuChoice("theme", "Theme", "theme", THEMES, {
+                optionHelp: { light: "Light tiles and dark text, all the time.", dark: "Dark tiles and light text, all the time.", wallpaper: "Light or dark to suit your wallpaper. Tiles take on its colours.", auto: autoNote() },
                 icon: "contrast",
-                help: P.theme === "auto" ? autoNote() : P.theme === "wallpaper" ? "Wallpaper picks light or dark from your picture, and the glass takes its colours." : "Auto is light from sunrise to sunset and dark at night.",
+                help: P.theme === "auto" ? autoNote() : P.theme === "wallpaper" ? "Light or dark to suit your wallpaper. Tiles take on its colours." : "Auto is light from sunrise to sunset and dark at night.",
                 after: restart,
             }),
             menuChoice("glass", "Glass", "glass_style", [["off", "Off"], ["frosted", "Frosted"]], {
-                icon: "blur_on", help: "Off: solid tiles. Frosted: the wallpaper blurred behind the tiles. Clear: the wallpaper sharp behind them.",
+                icon: "blur_on", help: "Off: solid tiles. Frosted: the wallpaper blurred behind the tiles.",
             }),
             toggle("app_animations", "Open from Tile", "app_anim", { icon: "open_in_full", help: "The app grows out of its tile when it opens." }),
         ],
@@ -822,8 +824,7 @@ const PAGES = {
         title: "Plume Settings", main: true,
         rows: [
             !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Finish setup to change that.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
-            nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
-            ...["style", "clock", "apps", "shows", "cue", "screensaver", "remote", "permissions"].map(sectionRow),
+            ...["style", "clock", "apps", "shows", "remote", "screensaver", "cue", "permissions"].map(sectionRow),
             nav("advanced", "Advanced", { icon: "tune", chev: true, help: "Backup, updates and experiments.", ok: () => go("advanced") }),
         ].filter(Boolean),
     }),
@@ -945,7 +946,7 @@ const PAGES = {
     bing: () => ({
         title: "Photo of the Day",
         rows: [
-            text("A new photo from Bing's home page every day.\nToday: Lofoten Islands, Norway", { small: true }),
+            text("A new photo from Bing's home page every day.", { small: true }),
             pick("set_bing", "Set as Wallpaper", P.wallpaper === "bing", () => setWallpaper("bing")),
         ],
     }),
@@ -1063,8 +1064,7 @@ const PAGES = {
             ...Object.entries(LEAGUES).map(([k, l]) => nav(`league:${k}`, l.name, { value: `${l.games.length} live`, chev: true, ok: () => go("league", k) })),
             header("Your Teams"),
             ...Object.entries(SPORT_GROUPS).map(([k, n]) => nav(`sport:${k}`, n, { chev: true, ok: () => go("sportGroup", k) })),
-            header("Show on Cue"),
-            ...[1, 2, 3].map((n) => pick(`max:${n}`, plural(n, "%d Game", "Up to %d Games"), P.games_max === n, () => { P.games_max = n; })),
+            menuChoice("games_max", "Show on Cue", "games_max", [[1, "1 Game"], [2, "Up to 2 Games"], [3, "Up to 3 Games"]], { help: "Pick a game to follow it, or add your teams to see all their games." }),
         ],
     }),
     league: (k = "nba") => ({

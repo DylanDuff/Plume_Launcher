@@ -34,7 +34,7 @@ on slow TVs). Do not add libraries.
 - Sources: Android TV Watch Next plus other apps' preview channels (`TvContract`), read with
   `READ_TV_LISTINGS`. `programColumns()` must list columns explicitly (some TVs lack `split_id`).
 - `cards_rows` pref: `mixed` (one row), `title` (one row, Left/Right on the title switches source),
-  `stack` (Per channel). See `ShowRows`.
+  `stack` (Per channel, the default). See `ShowRows`. The row's name always comes from its apps (no Row Name setting).
 - Per channel: the first source fills the shows row; every other source is a stacked row in `@id/stack`,
   inflated from `shows_row.xml` (ids cleared). `HomeScroll` wraps the one-screen `content` plus the stack,
   keeps `content` exactly one screen tall, and glides so the focused stacked row sits at `anchor`. Only the
@@ -70,9 +70,18 @@ on slow TVs). Do not add libraries.
 
 ## Wallpaper sources
 
-- Choices are prefixed strings in `wp_light`/`wp_dark` (always equal): `bing`, `plain:`, `file:`, `folder:`,
-  `photo:`, `video:`, `unsplash:<topic id>:<title>` (shuffles on `wp_every`), `unsplash-photo:<id>` (pinned).
-- Bing and Unsplash keep one JPEG each in `filesDir`, deleted when another wallpaper is chosen (`setWallpaper`).
+- Choices are prefixed strings in `wp_light`/`wp_dark` (always equal): `bing`, `plain:`, `file:`, `photo:`, `video:`,
+  `unsplash:<topic id>:<title>` (shuffles on `wp_every`), `unsplash-photo:<id>` (pinned), and the shuffles
+  `shuffle:photos` / `shuffle:scenes`. A shuffle shows a plain `file:`/`video:` choice: read the picture on screen
+  with `shownWallpaper()`, never `currentWallpaper()` (loading, video resume, thumbnails).
+- Shuffles and Unsplash topics keep "now and next": the next item is fetched straight after a change, and a change
+  only switches to something already on the TV (else the current one stays). Unsplash's next is `unsplash-next.jpg`,
+  reported to Unsplash when shown. Shuffle Scenes downloads the next scene on its own thread and deletes only scenes it
+  downloaded (`wp_scene_owned`). `ShufflePick` is the photo order (tested).
+- Unused catalogue scenes are always deleted, when the settings panel closes (`closeLauncherSettings`), so scenes
+  tried while comparing aren't downloaded twice. Own videos, the screensaver's scenes and a shuffle's now/next stay.
+- Bing keeps one JPEG in `filesDir`; Unsplash keeps its photo (and a topic's next); both go when another wallpaper is
+  chosen (`setWallpaper`). `folder:` slideshows were dropped (`retiredWallpaper` maps them to Bing).
 - Unsplash: the user's own key (`noBackupFilesDir/unsplash-key`), entered on the TV or via `KeyTransfer`. Keep to the
   API guidelines: use the returned image URLs, hit `download_location` for each photo set, credit the photographer
   (`updateCredit`, the `featured` line). Demo keys get 50 requests/hour, so topic pages are cached for the session
@@ -126,6 +135,21 @@ on slow TVs). Do not add libraries.
   children as apps (editing, saving the order, the hold menu) must stop at `appTileCount()`.
 - **Overlays**: `homeFocusable(false)` blocks focus behind All apps / settings; new home containers must be
   covered by it.
+
+## Settings panel conventions
+
+- The main list is one list (no groups): Appearance (Wallpaper first, a row with its picture at the end), Clock &
+  Weather, Apps Row, Shows Row, Remotes, Screensaver, Cue, Permissions, Advanced. Changes are made in the app and in
+  `prototype/settings.html` together, so the two stay in sync. A section is a `Triple` in `renderSettings`'s
+  `sections`; Cue's Alerts/Music/Sports are sections too, with Cue as their crumb (`cueGroups`, `groupRow`).
+- Labels are Title Case (English); help, second lines and status values are sentence case. Help text doesn't name
+  Plume and refers to settings by their labels. Spanish and the other translations keep their own casing.
+- Choosing: a row with a few short choices opens a menu under itself (`choiceMenu` → `popupMenu`; `MENU_HELP` or
+  `themeHelp()` give per-choice help). A page of ✓ rows when each choice needs explaining, the list is long, or it
+  comes from the TV. Size and Position keep picture choices (`ROW_ART`, Left/Right). OK never changes a choice.
+- Permissions has every access Plume asks for, each with what depends on it; a feature missing one says so in its
+  second line (`subs`, `needs_*` strings) rather than offering the grant itself.
+- Design changes are discussed in `prototype/` first: `prototype/NOTES.md` holds decisions and the batch checklist.
 
 ## Conventions
 

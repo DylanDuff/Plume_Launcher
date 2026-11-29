@@ -40,6 +40,16 @@ uploaded videos stay out of both shuffles.
   crossfade) rather than a minute ahead; a scene change uses the existing poster-frame crossfade. Left in the code,
   unreachable: the folder slideshow engine (folderPhoto, nextPhoto, photoKey…), to remove in a cleanup pass.
 
+## Implementation (batch 2)
+
+Started 2026-11-29, made in the app and the prototype together.
+- [x] Style is renamed **Appearance**, with Wallpaper as its first row (picture at the end). Its main-list line
+  reads "<wallpaper> · <theme>". The Wallpaper row is no longer on the main list.
+- [x] Main list order: Appearance, Clock & Weather, Apps Row, Shows Row, Remotes, Screensaver, Cue, Permissions,
+  Advanced (Remotes and Cue swapped).
+- [x] Prototype brought in line with batch 1 as built: Theme's per-choice help, Photo of the Day without a
+  "Today:" line, Show on Cue as a menu, Glass/Appearance/Theme help as in the app.
+
 ## Decisions
 
 - 2026-11-29: Cue's Rain and Snow Soon is labelled **Weather** (`isl_wx_rain_row`); its help still says it's rain or

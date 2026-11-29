@@ -3543,7 +3543,11 @@ class MainActivity : Activity() {
         val groupRow = cueGroups.associate { (group, first, _) -> first to group }
         // A feature that lacks a permission says so under its name.
         val needsListener = !listenerOn()
+        // Appearance's first row: the wallpaper, its name under it and its picture at the end.
+        val wall = currentWallpaper()
+        rows[WALLPAPER_CARD] = page(getString(R.string.wallpaper)) { pickWallpaper(dark) }
         val subs = mapOf(
+            WALLPAPER_CARD to wallpaperName(wall),
             R.string.isl_alerts_page to getString(R.string.needs_listener).takeIf { needsListener && isl.on("isl_alerts") },
             R.string.isl_alerts to getString(R.string.needs_listener).takeIf { needsListener && isl.on("isl_alerts") },
             R.string.isl_music_page to getString(R.string.needs_listener).takeIf { needsListener && isl.on("isl_music") },
@@ -3575,8 +3579,8 @@ class MainActivity : Activity() {
         if (at in WALLPAPER_KEYS) return pickWallpaper(dark)
         // In the order things sit on the home screen, top to bottom, then the TV itself.
         val sections = listOf(
-            Triple(R.string.section_style, "${rows[R.string.theme]!!.second} · ${getString(glassName())}",
-                listOf(R.string.theme, R.string.glass, R.string.app_animations)),
+            Triple(R.string.section_style, "${wallpaperName(wall)} · ${rows[R.string.theme]!!.second}",
+                listOf(WALLPAPER_CARD, R.string.theme, R.string.glass, R.string.app_animations)),
             Triple(R.string.section_app_row, "${rows[R.string.apps_in_row]!!.second} · ${rows[R.string.row_position]!!.second}",
                 listOfNotNull(R.string.edit_apps_row, R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
@@ -3639,7 +3643,7 @@ class MainActivity : Activity() {
                 val cost = k == R.string.smooth_volume && prefs.getBoolean("smooth_volume", false)
                 val volumeNote = if (prefs.getBoolean(HomeOverride.RECENT_PREVIEWS, false) && Build.VERSION.SDK_INT >= 30)
                     R.string.smooth_volume_preview_pause else R.string.smooth_volume_cost
-                RowStyle(ROW_ICONS[k], sub = if (cost) getString(volumeNote) else subs[k], choices = choices[k].takeIf { k in ROW_ART }, menu = k in choices && k !in ROW_ART,
+                RowStyle(ROW_ICONS[k], sub = if (cost) getString(volumeNote) else subs[k], choices = choices[k].takeIf { k in ROW_ART }, thumb = (wall to dark).takeIf { k == WALLPAPER_CARD }, menu = k in choices && k !in ROW_ART,
                     help = help(k), area = SECTION_AREAS[section.first], art = ROW_ART[k],
                     // Without the adb permission, Home opens Plume is switched on in Android's Accessibility screen.
                     ext = k == R.string.home_button && !homeServiceOn() && checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED)
@@ -3669,17 +3673,13 @@ class MainActivity : Activity() {
             Triple(k, page(getString(k), "›") { renderSettings(keys[0]) },
                 RowStyle(SECTION_ICONS[k], value.takeIf { it.isNotEmpty() }, help = ROW_HELP[k]?.let { getString(it) }, area = SECTION_AREAS[k]))
         }
-        val wall = currentWallpaper()
         // Until Home opens Plume one way or the other, a card on top leads to the setup; not after Home was turned off on purpose.
         val top = listOfNotNull(if (homeSetUp() || prefs.getBoolean("home_off", false)) null
                 else Triple(R.string.finish_setup, page(getString(R.string.finish_setup), "›") { closeLauncherSettings(); startHomeSetup() },
                     RowStyle(R.drawable.ms_home, getString(R.string.finish_setup_value), help = getString(R.string.help_finish_setup)))) +
-            // The wallpaper: a row like the others, its picture at the end where the chevron would be.
-            Triple(WALLPAPER_CARD, page(getString(R.string.wallpaper)) { pickWallpaper(dark) },
-                RowStyle(R.drawable.ms_wallpaper, wallpaperName(wall), thumb = wall to dark, help = getString(R.string.help_wallpaper), area = AREA_ALL)) +
-            // The look first, then the screen's parts top to bottom, then the TV: one list, no groups.
-            listOf(R.string.section_style, R.string.section_clock_weather, R.string.section_app_row, R.string.bottom_row, R.string.isl_section,
-                R.string.section_screensaver, R.string.section_remote_home, R.string.section_permissions, R.string.section_advanced).map(sectionRow)
+            // The look (wallpaper first) and the screen's parts top to bottom, then the TV: one list, no groups.
+            listOf(R.string.section_style, R.string.section_clock_weather, R.string.section_app_row, R.string.bottom_row, R.string.section_remote_home,
+                R.string.section_screensaver, R.string.isl_section, R.string.section_permissions, R.string.section_advanced).map(sectionRow)
         lastSettings = 0
         showPage(getString(R.string.plume_settings), top.map { it.second }, maxOf(0, top.indexOfFirst { it.first == at }), styles = top.map { it.third }, back = null)
     }
@@ -8085,7 +8085,7 @@ class MainActivity : Activity() {
             R.string.section_style to AREA_ALL, R.string.section_clock_weather to AREA_CLOCK,
             R.string.section_app_row to AREA_APPS, R.string.bottom_row to AREA_SHOWS,
         )
-        /** Main-list key of the wallpaper card; the keys that open the wallpaper page. */
+        /** Key of the Wallpaper row (first in Appearance); the keys that open the wallpaper page. */
         const val WALLPAPER_CARD = -2
         /** The shuffles: what they show now is shownWallpaper(). */
         const val SHUFFLE_PHOTOS = "shuffle:photos"
@@ -8096,6 +8096,7 @@ class MainActivity : Activity() {
         /** Menus whose choices each explain themselves in the help line (Theme's come from themeHelp()). */
         val MENU_HELP = mapOf(R.string.isl_privacy to listOf(R.string.isl_privacy_full_help, R.string.isl_privacy_app_help, R.string.isl_privacy_hidden_help))
         val ROW_ICONS = mapOf(
+            WALLPAPER_CARD to R.drawable.ms_wallpaper,
             R.string.isl_alerts_page to R.drawable.ms_badge, R.string.isl_music_page to R.drawable.ic_music_note, R.string.isl_sports_page to R.drawable.ms_public,
             R.string.perm_accessibility to R.drawable.ms_accessibility_new, R.string.perm_secure to R.drawable.ms_admin_panel_settings,
             R.string.perm_listings to R.drawable.ms_live_tv, R.string.backup to R.drawable.ms_folder, R.string.updates to R.drawable.ms_system_update,
@@ -8128,6 +8129,7 @@ class MainActivity : Activity() {
         )
         /** The help line shown at the bottom of Plume settings while a row is selected. */
         val ROW_HELP = mapOf(
+            WALLPAPER_CARD to R.string.help_wallpaper,
             R.string.section_permissions to R.string.help_permissions, R.string.section_advanced to R.string.help_advanced,
             R.string.perm_accessibility to R.string.help_perm_accessibility, R.string.perm_secure to R.string.help_perm_secure,
             R.string.perm_listings to R.string.help_perm_listings, R.string.experiments to R.string.help_experiments,

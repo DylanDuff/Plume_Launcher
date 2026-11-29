@@ -430,8 +430,8 @@
         <item quantity="other">%d keys</item>
     </plurals>
     <string name="fire_os_no_input">Fire TV didn\'t let Plume switch to this input. Hold Home and pick Inputs.</string>
-    <string name="section_style">Style</string>
-    <string name="help_style">Theme, glass, and how apps open.</string>
+    <string name="section_style">Appearance</string>
+    <string name="help_style">Wallpaper, theme, glass, and how apps open.</string>
     <string name="help_theme">Auto is light from sunrise to sunset and dark at night.</string>
     <string name="help_glass">Off: solid tiles. Frosted: the wallpaper blurred behind the tiles.</string>
     <string name="help_app_animations">The app grows out of its tile when it opens.</string>
