@@ -7477,7 +7477,7 @@ class MainActivity : Activity() {
 
     /** Split by source, a card without details keeps their space, or the row would change height with the source. */
     private fun detailsVisibility(sub: TextView) =
-        if (sub.text.isNotEmpty() || sub.compoundDrawablesRelative[0] != null) View.VISIBLE
+        if (sub.text.isNotEmpty()) View.VISIBLE
         else if (cardsMode() == ShowRows.MIXED) View.GONE else View.INVISIBLE
 
     /**
@@ -7721,6 +7721,15 @@ class MainActivity : Activity() {
                 max = 100
                 progressDrawable = progressBarDrawable(Color.WHITE)
             }, FrameLayout.LayoutParams(MATCH_PARENT, dp(3), Gravity.BOTTOM).apply { setMargins(dp(10), 0, dp(10), dp(8)) })
+            // The app it's from, in the top right corner over the art, on a soft dark plate so it reads on any picture.
+            addView(ImageView(this@MainActivity).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = true
+                setPadding(dp(6), dp(4), dp(6), dp(4))
+                maxWidth = dp(MARK_H * 4 + 12) // a wordmark keeps its shape, at most four times as wide as tall
+                background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(0x66000000) }
+                visibility = View.GONE
+            }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(MARK_H + 8), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(8), 0) })
         }
         // Long titles scroll while their poster is focused instead of staying cut off.
         val title = TextView(this).apply {
@@ -7774,6 +7783,7 @@ class MainActivity : Activity() {
         val poster = frame.getChildAt(0) as ViewGroup
         val img = poster.getChildAt(0) as ImageView
         val bar = poster.getChildAt(1) as ProgressBar
+        val mark = poster.getChildAt(2) as ImageView
         val title = col.getChildAt(1) as TextView
         val sub = col.getChildAt(2) as TextView
     }
@@ -7790,8 +7800,10 @@ class MainActivity : Activity() {
         val sub = parts.sub
         frame.setTag(R.id.watchRow, p) // holding OK hides it (see onHold)
         frame.contentDescription = p.title
-        val mark = if (marks) sourceMark(p.pkg, colour) else null
-        val icon = mark?.first
+        // Over the art, a plain mark is white, whatever the wallpaper's ink.
+        val mark = if (marks) sourceMark(p.pkg, Color.WHITE) else null
+        parts.mark.setImageDrawable(mark?.first)
+        parts.mark.visibility = if (mark != null) View.VISIBLE else View.GONE
         bar.setProgress(p.progress, fade && ValueAnimator.areAnimatorsEnabled())
         bar.visibility = if (p.progress > 0) View.VISIBLE else View.INVISIBLE
         val slide = fade && ValueAnimator.areAnimatorsEnabled()
@@ -7800,15 +7812,6 @@ class MainActivity : Activity() {
         swap(title, 1f, 0) { title.text = p.title }
         swap(sub, 0.8f, 20) {
             sub.text = p.sub
-            // As tall as the text; a wordmark keeps its shape, so it runs wider (at most four times).
-            icon?.let { d ->
-                val h = dp(12)
-                val w = if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) (h * d.intrinsicWidth / d.intrinsicHeight).coerceIn(h, h * 4) else h
-                d.setBounds(0, 0, w, h)
-            }
-            sub.setCompoundDrawablesRelative(icon, null, null, null)
-            // A plain mark (not the app's own icon, not in brand colour) follows the text, as fitInk tints it.
-            sub.tag = if (mark?.second == true) INK_MARK else null
             sub.visibility = detailsVisibility(sub)
         }
         if (!slide || img.getTag(R.id.poster_loaded) == p.image) loadPoster(img, p.image)
@@ -8346,6 +8349,7 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         // reaches ~15dp past the poster; 20 leaves ~5dp clear of the next card.
         const val CARD_GAP = 20
         const val CARD_LIFT = 1.09f // a focused show card's growth
+        const val MARK_H = 12 // dp, the app's mark in a show card's corner (a wordmark runs wider)
         const val INK_MARK = "ink mark" // tag on a card's detail line whose source mark takes the text colour
         /** Shown names for the wallpaper keys saved in prefs (the keys stay English). */
         val WALLPAPER_NAMES = mapOf(

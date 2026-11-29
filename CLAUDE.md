@@ -39,6 +39,8 @@ on slow TVs). Do not add libraries.
   inflated from `shows_row.xml` (ids cleared). `HomeScroll` wraps the one-screen `content` plus the stack,
   keeps `content` exactly one screen tall, and glides so the focused stacked row sits at `anchor`. Only the
   focused row shows card titles (`labelRows`); app channel rows leave out the app mark.
+- A card's app mark sits over its poster's top right corner on a dark plate (`CardParts.mark`, white when plain);
+  the detail line under it is text only, shown on the focused card only.
 - `CardRow` is the one abstraction for a row of cards (shows row = `shows`, stacked = `stackRows`): lazy
   building (`fill`, `CARDS_AHEAD`; every card costs draw time each frame on slow TVs), last focus, posters, ink.
 
