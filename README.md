@@ -185,6 +185,7 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 | Open the Google TV dashboard | Hold **Home** |
 | Show Rotten Tomatoes scores on show cards | **Plume settings → Shows row → Rotten Tomatoes scores**: enter your Seerr (Overseerr / Jellyseerr) address and API key, on the TV or from your phone. The score shows on the selected card. |
 | Add a row of what's trending on your Seerr | **Plume settings → Shows row → Trending from Seerr** (By title or Per channel; released titles only) |
+| Add Next Up and Recently Added rows from your Jellyfin | **Plume settings → Shows Row → Jellyfin**: enter your server's address, user name and password (on the TV or from your phone). Cards open in Wholphin or Jellyfin for Android TV (**Jellyfin Player** when both are installed). Shows in One Row, Switch Source and A Row per Source. |
 | Open Plume's control center with the remote's gear button, also over apps | **Plume settings → Home & remote → Settings button opens control center** (needs Home opens Plume) |
 | Use the TV's own home screen for a while | **Plume settings → Home & remote → Open Google TV Home** (or Android TV's). Press **Home**, or open an app from it, and Plume takes over again. |
 
@@ -294,6 +295,7 @@ Plume has no analytics, no ads and no account. It only connects to the internet 
 - fetch game scores and team logos from ESPN when you browse Cue games, pin a game, or follow a team. Plume polls your picks only while Cue is on and Home is open.
 - fetch precipitation from Open-Meteo when you enable Cue rain alerts. Plume uses your saved weather coordinates and stops requesting forecasts when Cue is off.
 - browse and download photos from [Unsplash](https://unsplash.com) **only if you add your own access key**. Unsplash receives the key with each request, the topics and photos you open, and a download report for each photo you set. Plume stores the key on the TV and excludes it from backups. The QR form sends it over unencrypted HTTP on your local network. Select **Remove key** to stop requests.
+- read Next Up and Recently Added from **your own Jellyfin server, only if you sign in to it**. Plume keeps the sign-in token Jellyfin gives back (on the TV, out of backups), never your password, and asks the server again every ten minutes while Home is open.
 - look up Rotten Tomatoes scores on **your own Seerr server, only if you set it up**. Plume sends it the title (and year) of the show card you select; Seerr then asks TMDB and Rotten Tomatoes itself. The address and API key stay on the TV, out of backups, and Plume keeps the scores it gets for up to two weeks.
 - download one NASA Earth video from [svs.gsfc.nasa.gov](https://svs.gsfc.nasa.gov/4019), **only when you select that scene**. NASA sees the TV's IP address.
 - download an Apple Aerial video from [sylvan.apple.com](https://sylvan.apple.com) or an Amazon Fire TV video from [Amazon's Fire TV CDN](https://aebcs-cdn-prod-na.services.firetv.amazon.dev), **only when you select that scene**. The source sees the TV's IP address.

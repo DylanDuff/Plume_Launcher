@@ -100,6 +100,10 @@ Started 2026-11-29, made in the app and the prototype together.
 - [x] Shade: focused items stay outlined; only the player card's buttons are filled.
 - [x] Shows Row: App Mark has Off; Rotten Tomatoes Score (Critics / Audience) under Rotten Tomatoes Scores.
 - [x] Rotten Tomatoes' spilled popcorn SVG (`ic_popcorn_spilled`).
+- [x] Jellyfin: Shows Row → Jellyfin (sign-in), Next Up, Recently Added, Jellyfin Player (when 2+ apps); Advanced →
+  Refresh Home Screen.
+- [ ] Jellyfin next: a Continue Watching row de-duplicated against Wholphin's Watch Next, Jellyfin's own ratings,
+  clear-logo cards.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

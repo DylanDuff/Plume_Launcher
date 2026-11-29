@@ -120,6 +120,10 @@ on slow TVs). Do not add libraries.
   The score goes on the focused card's detail line only (`rating`/`scoreLine`), as Google TV shows it.
   Both scores are cached (`Seerr.Scores`, "critics;audience,time"); Rotten Tomatoes Score (`rt_score`) picks the
   critics' tomato/splat or the audience's popcorn (`ic_popcorn`, `ic_popcorn_spilled`). All from Rotten Tomatoes' SVGs.
+- **Jellyfin rows** (`Jellyfin.kt`, `jellyfinRows`): Next Up and Recently Added as `JELLYFIN_NEXT`/`JELLYFIN_LATEST`
+  sources in `splitCards` (not in the mixed row), fetched every `JF_MS` in the background like Seerr's trending. Sign-in by
+  user name and password; only the token is kept (`noBackupFilesDir/jellyfin`). Cards carry `Prog.jf` (the item id) and open
+  in `jellyfinPlayer()`: `JELLYFIN_PLAYERS` lists the apps that open an item by id (Wholphin, Jellyfin for Android TV).
 - **Seerr trending row**: `seerrTrending` adds a `SEERR_TRENDING` source in `splitCards` (`title` / `stack` Grouping only),
   from `Seerr.trending` (released titles, TMDB backdrops). It never blocks the query: the last list is returned and a new
   one fetched in the background every `TREND_MS`, redrawing the rows. Its cards carry `tmdb`, so scores skip the search;

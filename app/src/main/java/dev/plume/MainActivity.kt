@@ -324,7 +324,7 @@ class MainActivity : Activity() {
     /** [kind]: "movie" or "tv" when the app says which (for its Rotten Tomatoes score, see Seerr); [year]: its release year. */
     private class Prog(val title: String, val sub: String, val progress: Int, val image: String?, val intent: String?, val pkg: String?,
                        val group: String? = pkg, val kind: String? = null, val year: Int? = null, val tmdb: Int? = null,
-                       val status: Int = Seerr.STATUS_NONE)
+                       val status: Int = Seerr.STATUS_NONE, val jf: String? = null)
     /** One row of cards you can switch to: Watch Next, or one app channel that is on. */
     private class CardSource(val key: String, val title: String)
     /**
@@ -3441,6 +3441,19 @@ class MainActivity : Activity() {
                 refreshWatchNext()
                 renderSettings(R.string.restore_hidden)
             },
+            R.string.jellyfin to Triple(getString(R.string.jellyfin), Jellyfin.config(this)?.user ?: getString(R.string.off)) { configureJellyfin() },
+            R.string.jf_player to Triple(getString(R.string.jf_player), jellyfinPlayer()?.let { appLabel(this, it) ?: it } ?: getString(R.string.jf_none)) { pickJellyfinPlayer() },
+            R.string.jf_next_up to Triple(getString(R.string.jf_next_up), toggle(prefs.getBoolean("jf_next", true))) {
+                prefs.edit().putBoolean("jf_next", !prefs.getBoolean("jf_next", true)).apply()
+                refreshWatchNext()
+                renderSettings(R.string.jf_next_up)
+            },
+            R.string.jf_latest to Triple(getString(R.string.jf_latest), toggle(prefs.getBoolean("jf_latest", true))) {
+                prefs.edit().putBoolean("jf_latest", !prefs.getBoolean("jf_latest", true)).apply()
+                refreshWatchNext()
+                renderSettings(R.string.jf_latest)
+            },
+            R.string.refresh_home to Triple(getString(R.string.refresh_home), "") { refreshHome() },
             R.string.seerr_row to Triple(getString(R.string.seerr_row), toggle(prefs.getBoolean("seerr_trending", true))) {
                 prefs.edit().putBoolean("seerr_trending", !prefs.getBoolean("seerr_trending", true)).apply()
                 trendAt = 0L
@@ -3652,6 +3665,8 @@ class MainActivity : Activity() {
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.shows_from, R.string.cards_rows, R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
                 R.string.show_icons, R.string.yt_opener.takeIf { ytOpeners().size > 1 },
+                R.string.jellyfin, R.string.jf_next_up.takeIf { jellyfinOn() }, R.string.jf_latest.takeIf { jellyfinOn() },
+                R.string.jf_player.takeIf { jellyfinOn() && jellyfinPlayers().size > 1 },
                 R.string.seerr, R.string.rt_score.takeIf { Seerr.config(this) != null }, R.string.seerr_row.takeIf { Seerr.config(this) != null && cardsMode() != ShowRows.MIXED }, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, clockValue,
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
@@ -3666,7 +3681,7 @@ class MainActivity : Activity() {
                     R.string.section_keys, R.string.setup_home)),
             Triple(R.string.section_permissions, if (missing == 0) getString(R.string.perm_all) else resources.getQuantityString(R.plurals.perm_missing, missing, missing),
                 permissionKeys),
-            Triple(R.string.section_advanced, "", listOfNotNull(R.string.backup, R.string.updates, R.string.stock_home.takeIf { stockHome() != null },
+            Triple(R.string.section_advanced, "", listOfNotNull(R.string.refresh_home, R.string.backup, R.string.updates, R.string.stock_home.takeIf { stockHome() != null },
                 R.string.experiments, R.string.preview_home_setup.takeIf { debug })),
         ) + cueGroups.map { (_, first, keys) -> Triple(first, "", keys) }
         val section = sections.firstOrNull { at in it.third }
@@ -6879,6 +6894,7 @@ class MainActivity : Activity() {
         seerrTrending(hidden).takeIf { it.isNotEmpty() }?.let {
             found += ShowRows.Source(SEERR_TRENDING, getString(R.string.seerr_trending), ShowRows.Kind.OTHER) to it
         }
+        jellyfinRows(hidden).forEach { (key, title, list) -> found += ShowRows.Source(key, title, ShowRows.Kind.OTHER) to list }
         for ((id, p, n) in on.distinctBy { (_, p, n) -> channelKey(p, n) }) {
             val kind = if (n.equals("Continue Watching", ignoreCase = true)) ShowRows.Kind.CONTINUE else ShowRows.Kind.OTHER
             // The app list can still be empty on the first read after a start: ask the package manager, or the name loses its app.
@@ -6901,12 +6917,133 @@ class MainActivity : Activity() {
         return Cards(rows.map { CardSource(it.first.key, it.first.title) }, current?.let { CardSource(it.first.key, it.first.title) }, current?.second ?: emptyList(), ahead)
     }
 
+    // ---------- Jellyfin's rows ----------
+
+    /** Next Up and Recently Added as last fetched, and when; refreshed in the background (see jellyfinRows). */
+    @Volatile private var jfNext: List<Prog> = emptyList()
+    @Volatile private var jfLatest: List<Prog> = emptyList()
+    @Volatile private var jfAt = 0L
+    @Volatile private var jfFetching = false
+
+    /** Jellyfin's own name for this TV, so the server lists it as one device. */
+    private fun jellyfinDevice() = "plume-" + (Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "tv")
+
+    /**
+     * Jellyfin's rows (By title and Per channel), each on its own switch: (key, title, cards). Off the main thread it
+     * gives the last lists at once and fetches new ones when they are [JF_MS] old (sooner after a card was opened, as
+     * Next Up moves on); new lists redraw the rows. Hidden titles stay out, as on any row.
+     */
+    private fun jellyfinRows(hidden: Set<String>): List<Triple<String, String, List<Prog>>> {
+        val config = Jellyfin.config(this) ?: return emptyList()
+        val next = prefs.getBoolean("jf_next", true)
+        val latest = prefs.getBoolean("jf_latest", true)
+        if (!next && !latest) return emptyList()
+        if (System.currentTimeMillis() - jfAt > JF_MS && !jfFetching) {
+            jfFetching = true
+            val device = jellyfinDevice()
+            web.execute {
+                val got = try {
+                    Jellyfin.nextUp(config, device).map(::jellyfinCard) to Jellyfin.latest(config, device).map(::jellyfinCard)
+                } catch (e: Exception) {
+                    android.util.Log.w("Plume", "Jellyfin rows failed ($e)")
+                    null
+                }
+                jfAt = System.currentTimeMillis() - if (got == null) JF_MS - 5 * 60_000L else 0L
+                jfFetching = false
+                if (got != null && (got.first.map { it.jf to it.sub } != jfNext.map { it.jf to it.sub } || got.second.map { it.jf } != jfLatest.map { it.jf })) {
+                    jfNext = got.first
+                    jfLatest = got.second
+                    ui.post { if (!isDestroyed) refreshWatchNext() }
+                }
+            }
+        }
+        fun shown(list: List<Prog>) = list.filter { hideKey(it.pkg, it.title) !in hidden }
+        return listOfNotNull(
+            Triple(JELLYFIN_NEXT, getString(R.string.jf_next_up), shown(jfNext)).takeIf { next && it.third.isNotEmpty() },
+            Triple(JELLYFIN_LATEST, getString(R.string.jf_latest), shown(jfLatest)).takeIf { latest && it.third.isNotEmpty() },
+        )
+    }
+
+    /** A Jellyfin item as a card: the show's name, then the episode ("S2 E4 - Its Name") and the time left. */
+    private fun jellyfinCard(i: Jellyfin.Item): Prog {
+        val left = if (i.runTicks > 0 && i.positionTicks > 10_000_000L && i.positionTicks < i.runTicks) timeLeft((i.runTicks - i.positionTicks) / 10_000) else null
+        val episode = if (i.season != null && i.episode != null) getString(R.string.season_episode, i.season.toString(), i.episode.toString()) else null
+        val sub = listOfNotNull(listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }, left).joinToString(" - ")
+        val progress = if (i.runTicks > 0) (i.positionTicks * 100 / i.runTicks).toInt().coerceIn(0, 100) else 0
+        // "ch:" so it reads as a row's card (Hide this show); the player's mark on it, as it opens there.
+        return Prog(i.title, sub, progress, i.image, null, jellyfinPlayer(), "ch:jellyfin", if (i.movie) "movie" else "tv", i.year, jf = i.id)
+    }
+
+    /** The Jellyfin apps installed that open an item by its id, in [JELLYFIN_PLAYERS]' order. */
+    private fun jellyfinPlayers() = JELLYFIN_PLAYERS.keys.filter { pkg ->
+        try { packageManager.getPackageInfo(pkg, 0); true } catch (_: Exception) { false }
+    }
+
+    /** The app Jellyfin cards open in: the one picked while it is installed, else the first installed. */
+    private fun jellyfinPlayer() = jellyfinPlayers().let { all -> prefs.getString("jf_player", null)?.takeIf { it in all } ?: all.firstOrNull() }
+
+    /** Opens Jellyfin item [id] on its page in the chosen player; false when no player is installed. */
+    private fun openJellyfin(id: String, from: View?): Boolean {
+        val pkg = jellyfinPlayer() ?: return false
+        val (activity, extra) = JELLYFIN_PLAYERS.getValue(pkg)
+        jfAt = System.currentTimeMillis() - JF_MS + 60_000L // Next Up moves on once it is watched: look again soon
+        startApp(Intent(Intent.ACTION_VIEW).setClassName(pkg, activity).putExtra(extra, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), from)
+        return true
+    }
+
+    /** The Jellyfin apps that open an item: a page, as the list comes from the TV. */
+    private fun pickJellyfinPlayer() {
+        val now = jellyfinPlayer()
+        val apps = jellyfinPlayers()
+        showPage(getString(R.string.jf_player), apps.map { pkg ->
+            page(appLabel(this, pkg) ?: pkg, if (pkg == now) CHOSEN else "") {
+                prefs.edit().putString("jf_player", pkg).apply()
+                jfAt = 0L // the cards carry the player's mark
+                refreshWatchNext()
+                renderSettings(R.string.jf_player)
+            }
+        }, apps.indexOf(now).coerceAtLeast(0), crumb = getString(R.string.bottom_row)) { renderSettings(R.string.jf_player) }
+    }
+
+    /** Jellyfin's address and sign-in, for its rows on Home (see Jellyfin). */
+    private fun configureJellyfin() = credentials(Credentials(
+        getString(R.string.jellyfin), getString(R.string.jellyfin_help), getString(R.string.bottom_row), Jellyfin.form,
+        listOf(getString(R.string.jellyfin_url), getString(R.string.jellyfin_user), getString(R.string.jellyfin_password)),
+        getString(R.string.jellyfin_invalid), getString(R.string.jellyfin_remove),
+        // The password is never kept: the page shows the address and the user, and asks for the password again.
+        saved = { Jellyfin.config(this)?.let { mapOf("url" to it.url, "user" to it.user, "password" to "") } },
+        apply = { values ->
+            try {
+                val config = values?.let { Jellyfin.signIn(it.getValue("url"), it.getValue("user"), it.getValue("password"), jellyfinDevice()) }
+                Jellyfin.save(this, config)
+                ui.post { jfNext = emptyList(); jfLatest = emptyList(); jfAt = 0L; refreshWatchNext() }
+                null
+            } catch (_: Jellyfin.Refused) {
+                getString(R.string.jellyfin_refused)
+            } catch (_: Exception) {
+                getString(R.string.jellyfin_unreachable)
+            }
+        },
+        removed = { renderSettings(R.string.jellyfin) },
+    ), back = { renderSettings(R.string.jellyfin) })
+
+    /** Refresh Home Screen: the apps, the rows and every server's lists read again now, not at their next turn. */
+    private fun refreshHome() {
+        closeLauncherSettings()
+        trendAt = 0L
+        jfAt = 0L
+        refreshApps()
+        refreshWatchNext()
+    }
+
     // ---------- Seerr's trending row ----------
 
     /** The trending list last fetched, as cards, and when; refreshed in the background (see seerrTrending). */
     @Volatile private var trend: List<Prog> = emptyList()
     @Volatile private var trendAt = 0L
     @Volatile private var trendFetching = false
+
+    private fun jellyfinOn() = Jellyfin.config(this) != null
 
     private fun seerrRowOn() = Seerr.config(this) != null && prefs.getBoolean("seerr_trending", true)
 
@@ -7912,6 +8049,10 @@ class MainActivity : Activity() {
     }
 
     private fun open(p: Prog) {
+        p.jf?.let { id ->
+            if (!openJellyfin(id, currentFocus)) toast(getString(R.string.jf_no_player))
+            return
+        }
         if (p.intent == null && p.pkg == null) return // Seerr's cards: their own page comes later
         prefs.edit().putLong("t_${p.pkg}", System.currentTimeMillis()).apply()
         val from = currentFocus?.takeIf { it.getTag(R.id.watchRow) is Prog }
@@ -8243,7 +8384,9 @@ class MainActivity : Activity() {
             R.string.row_position to R.drawable.so_align_left,
             R.string.show_row to R.drawable.so_eye, R.string.apps_when_hidden to R.drawable.so_align_bottom,
             R.string.show_icons to R.drawable.so_tag, R.string.shows_from to R.drawable.so_tv, R.string.yt_opener to R.drawable.so_play_circle,
-            R.string.restore_hidden to R.drawable.so_filter_close, R.string.seerr to R.drawable.so_tomato, R.string.rt_score to R.drawable.so_medal_star, R.string.cards_rows to R.drawable.so_library, R.string.seerr_row to R.drawable.so_eye,
+            R.string.restore_hidden to R.drawable.so_filter_close, R.string.seerr to R.drawable.so_tomato, R.string.jellyfin to R.drawable.so_server_minimalistic,
+            R.string.jf_player to R.drawable.so_play_circle, R.string.jf_next_up to R.drawable.so_skip_next, R.string.jf_latest to R.drawable.so_clock_circle,
+            R.string.refresh_home to R.drawable.so_restart, R.string.rt_score to R.drawable.so_medal_star, R.string.cards_rows to R.drawable.so_library, R.string.seerr_row to R.drawable.so_eye,
             R.string.clock_style to R.drawable.so_text_circle, R.string.clock_size to R.drawable.so_paragraph_spacing,
             R.string.date_format to R.drawable.so_calendar, R.string.time_format to R.drawable.so_clock_circle,
             R.string.weather to R.drawable.so_cloud_sun, R.string.weather_units to R.drawable.so_thermometer, R.string.weather_location to R.drawable.so_map_point,
@@ -8290,7 +8433,8 @@ class MainActivity : Activity() {
 R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,
             R.string.home_button to R.string.help_home_button,
             R.string.recent_previews to R.string.help_recent_previews,
-            R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.rt_score to R.string.help_rt_score, R.string.seerr_row to R.string.help_seerr_row, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
+            R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.jellyfin to R.string.help_jellyfin, R.string.jf_player to R.string.help_jf_player,
+            R.string.jf_next_up to R.string.help_jf_next_up, R.string.jf_latest to R.string.help_jf_latest, R.string.refresh_home to R.string.help_refresh_home, R.string.rt_score to R.string.help_rt_score, R.string.seerr_row to R.string.help_seerr_row, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
             R.string.setup_home to R.string.help_run_setup, R.string.section_keys to R.string.help_remote_keys,
             R.string.isl_section to R.string.help_isl_section, R.string.isl_on to R.string.help_isl_on, R.string.isl_access to R.string.help_isl_access, R.string.isl_overlay_access to R.string.help_isl_overlay_access, R.string.isl_overlay to R.string.help_isl_overlay, R.string.isl_alert_time to R.string.help_isl_alert_time,
             R.string.isl_music to R.string.help_isl_music, R.string.isl_idle to R.string.help_isl_idle, R.string.isl_timers to R.string.help_isl_timers,
@@ -8314,6 +8458,18 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         const val WATCH_NEXT = "watchnext"
         const val SEERR_TRENDING = "seerr:trending" // its row's key, for the rows' order
         const val TREND_MS = 30 * 60_000L // Seerr's trending list is fetched again after half an hour
+        const val JELLYFIN_NEXT = "jellyfin:next" // Jellyfin's rows' keys, for the rows' order
+        const val JELLYFIN_LATEST = "jellyfin:latest"
+        const val JF_MS = 10 * 60_000L // Jellyfin's rows are fetched again after ten minutes
+        /**
+         * Jellyfin apps that open an item by its id, on its page: (activity, the id's extra). Others (Findroid, Jellyfin
+         * for Android) have no way in, so they can't be picked. See each app's source: Wholphin's Intents.md, Jellyfin
+         * for Android TV's StartupActivity.EXTRA_ITEM_ID.
+         */
+        val JELLYFIN_PLAYERS = linkedMapOf(
+            "com.github.damontecres.wholphin" to ("com.github.damontecres.wholphin.MainActivity" to "itemId"),
+            "org.jellyfin.androidtv" to ("org.jellyfin.androidtv.ui.startup.StartupActivity" to "ItemId"),
+        )
         val DARK_CARD = intArrayOf(0xE60B0B0B.toInt(), 0xE6040404.toInt())
         val DARK_CARD_LIT = intArrayOf(0xF2141414.toInt(), 0xF2070707.toInt())
         const val RIM_TOP = 0x17FFFFFF // white 9%
