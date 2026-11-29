@@ -7,7 +7,7 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 - 2026-11-29: Photo cycling settings sit on the Wallpaper page under the tiles, in a **Changing Photos** group:
   Change Photo Every (always) and Shuffle Now (only while an Unsplash topic shuffles). They are no longer on the
   topic's page.
-- 2026-11-29: **Bing has its own page**: the tile opens it instead of setting the wallpaper. A short note (a new
+- 2026-11-29: **Photo of the Day has its own page**: the tile opens it instead of setting the wallpaper. A short note (a new
   photo from Bing every day, today's place) and a Set as Wallpaper row, ticked once Bing is in use.
 - 2026-11-29: **No In Use row** on the Wallpaper page. The source in use (and, inside Unsplash, the topic or photo
   in use) has a tick badge at the top right of its picture: a white 22dp circle with a check, the same badge as
@@ -18,8 +18,8 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
   stay lower case unless first or last. Help text, second lines and status values stay sentence case, as do
   units (2 s, 5 min). Help text that names a setting uses its label ("Needs Home Opens Plume"). In Kotlin this is
   strings.xml (and the translations' conventions need a decision).
-- 2026-11-29: The Photo of the day wallpaper tile is labelled **Bing**, naming the source like Unsplash. The
-  wallpaper's own name (Wallpaper row, In use) is still "Photo of the day".
+- 2026-11-29: The Bing wallpaper is **Photo of the Day** everywhere (tile, its page, the Wallpaper row). Briefly
+  labelled Bing, then changed back.
 - 2026-11-29: **Sent from phone** replaces Your photos as a top-level wallpaper tile and opens the uploads page
   directly; Add from phone is the first row on that page (no separate page in between). **TV and USB photos is
   dropped** from wallpapers, so folder slideshows go: Edit photos now only exists for an Unsplash topic. The
