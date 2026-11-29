@@ -389,7 +389,7 @@ body.catalogue #catalogue { display: block; }
 const NEEDS = { listener: "Needs notification access", overlay: "Needs show over apps", home: "Needs accessibility" };
 function permissionRows() {
     return [
-        nav("perm_accessibility", "Accessibility", { icon: "accessibility_new", value: E.home ? "Allowed" : "Give access", sub: "Home button, Control Shade, remote keys", help: "Plume's Home button service: also Smooth Volume, App Window Previews and Cue alerts over apps. Turned on with Home Opens Plume in Home & Remote.", ok: () => toast("Opens Android's Accessibility screen") }),
+        nav("perm_accessibility", "Accessibility", { icon: "accessibility_new", value: E.home ? "Allowed" : "Give access", sub: "Home button, Control Shade, remote keys", help: "Plume's Home button service: also Smooth Volume, App Window Previews and Cue alerts over apps. Turned on with Home Opens Plume in Remotes.", ok: () => toast("Opens Android's Accessibility screen") }),
         nav("perm_notifications", "Notification Access", { icon: "notifications", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", sub: "Cue, Now Playing in the Control Shade", help: "Plume reads only what Cue and the Control Shade show, and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
         nav("perm_overlay", "Show Over Apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", sub: "Cue alerts over other apps", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
         nav("perm_secure", "Secure Settings", { icon: "admin_panel_settings", value: E.adb ? "Allowed" : "Needs ADB", sub: "Screensaver timing, Home Opens Plume", help: "Lets Plume change the screensaver timeout and switch its Home button service on itself.", ok: () => (E.adb ? toast("Allowed") : go("secureSettings")) }),
@@ -776,7 +776,7 @@ const SECTIONS = {
         rows: () => permissionRows(),
     },
     remote: {
-        t: "Home & Remote", icon: "settings_remote",
+        t: "Remotes", icon: "settings_remote",
         help: "Make Home open Plume, and change what the buttons on your remote do.",
         summary: () => (E.home ? "Home opens Plume" : "Off"),
         rows: () => [

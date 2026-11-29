@@ -4,6 +4,7 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: Home & Remote is renamed **Remotes** (`section_remote_home`); help that pointed to it says Remotes.
 - 2026-11-29: **Open Google TV Home** (the stock home link, `openStockHome`) moves from Home & Remote to Advanced,
   after Updates.
 - 2026-11-29: **Permissions** is a top-level page (after Home & Remote): Accessibility, Notification Access, Show
