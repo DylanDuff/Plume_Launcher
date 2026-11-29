@@ -142,7 +142,7 @@ class ContinueWatchingTest {
     }
 
     @Test fun aShowShowsItsYearAndSeasons() {
-        assertEquals("2019 · 3 Seasons", showFacts(2019, "3 Seasons"))
+        assertEquals("3 Seasons · 2019", showFacts(2019, "3 Seasons"))
         assertEquals("2019", showFacts(2019, null))
         assertEquals(null, showFacts(null, null))
     }

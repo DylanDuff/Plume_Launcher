@@ -224,9 +224,9 @@ internal fun titleCase(s: String): String {
     }.joinToString(" ")
 }
 
-/** A show's facts for its detail line: the year it started and its [seasons] ("2019 · 3 Seasons"). */
+/** A show's facts for its detail line: its [seasons], then the year it started ("3 Seasons · 2019"). */
 internal fun showFacts(year: Int?, seasons: String?): String? =
-    listOfNotNull(year?.toString(), seasons).joinToString(" · ").ifEmpty { null }
+    listOfNotNull(seasons, year?.toString()).joinToString(" · ").ifEmpty { null }
 
 internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }
 
