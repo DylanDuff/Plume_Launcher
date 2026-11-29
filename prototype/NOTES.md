@@ -4,6 +4,10 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Live Wallpapers groups scenes by provider** (NASA Earth, Apple Aerial, Amazon Fire TV), as the
+  prototype shows, not by category (Nature, Space…) as the app does today. In Kotlin: `pickVideoWallpaper` groups
+  `videoScenes()` by `VideoScene.source` instead of `category` (the `nasa_earth`, `apple_aerial` and
+  `amazon_fire_tv` strings already exist for the names).
 - 2026-11-29: Live Wallpapers groups your own videos under one **Uploaded** row (value "N videos") that opens an
   Uploaded page: Add from Phone first, then your videos, then Remove a Video…. They were three separate rows on
   Live Wallpapers.
