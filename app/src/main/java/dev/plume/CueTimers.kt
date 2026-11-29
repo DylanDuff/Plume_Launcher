@@ -149,12 +149,13 @@ internal object CueTimers {
                     sub = c.getString(if (running) R.string.isl_timer_sub else R.string.isl_timer_sub_paused, length),
                     icon = R.drawable.ms_timer, progress = islFraction(left, total), tick = if (running) 1000L else 0L,
                     since = p.getLong(T_START, 0L),
+                    // As iOS: pause (or resume) first, then cancel; adding a minute after them.
                     actions = listOf(
+                        pauseOrResume(c, running, { pauseTimer(c) }, { resumeTimer(c) }),
+                        stop,
                         CueAction(label = c.getString(R.string.isl_timer_plus1), description = c.getString(R.string.isl_timer_add_minute)) {
                             addTimer(c, MINUTE)
                         },
-                        pauseOrResume(c, running, { pauseTimer(c) }, { resumeTimer(c) }),
-                        stop,
                     ),
                 )
             }

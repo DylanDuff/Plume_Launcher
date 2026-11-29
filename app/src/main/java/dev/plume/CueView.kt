@@ -318,7 +318,9 @@ internal class CueView(private val a: MainActivity) {
     fun MainActivity.shapeCue(open: Boolean) {
         if (cueWant == open) return
         cueWant = open
-        for (v in listOf(cueTop, cueMore)) v.animate().cancel()
+        val timerForm = cue.findViewById<View>(R.id.cueTimer)
+        for (v in listOf(cueTop, cueMore, timerForm)) v.animate().cancel()
+        timerForm.animate().alpha(0f).setStartDelay(0).setDuration(70).start()
         cueMore.animate().alpha(0f).setStartDelay(0).setDuration(70).start()
         cueTop.animate().alpha(0f).setStartDelay(0).setDuration(70).withEndAction {
             val want = cueWant ?: return@withEndAction
@@ -346,6 +348,7 @@ internal class CueView(private val a: MainActivity) {
         cue.requestLayout()
         glass.kick(500) // the glass under it follows the new size
         cueTop.animate().alpha(1f).setStartDelay(140).setDuration(150).withEndAction(null).start()
+        cue.findViewById<View>(R.id.cueTimer).animate().alpha(1f).setStartDelay(140).setDuration(150).start()
         cueMore.animate().alpha(1f).setStartDelay(170).setDuration(150).start()
     }
 

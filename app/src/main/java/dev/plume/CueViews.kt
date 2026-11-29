@@ -59,6 +59,11 @@ internal fun cueBind(
     root: ViewGroup, item: CueItem, open: Boolean, ink: Int, inked: (TextView) -> Unit,
     picture: Bitmap?, picture2: Bitmap?, picked: Int, pickInk: Int,
 ) = with(root) {
+    // An open timer has its own form (cueTimer), in place of the usual one.
+    val timer = open && item.kind == CueKind.TIMER
+    findViewById<View>(R.id.cueTimer).visibility = if (timer) View.VISIBLE else View.GONE
+    findViewById<View>(R.id.cueTop).visibility = if (timer) View.GONE else View.VISIBLE
+    if (timer) return@with bindTimer(item, ink, inked, picked)
     val sports = item.kind == CueKind.SPORTS || item.kind == CueKind.SPORTS_LIVE
     val music = item.kind == CueKind.MEDIA || item.kind == CueKind.MEDIA_PAUSED
     // At rest a song or an alert is one line: the title, then the artist or the detail a little dimmer.
@@ -146,6 +151,61 @@ internal fun cueBind(
             setColor(pickInk)
         } else null
         v.alpha = if (on || picked < 0) 1f else 0.75f
+    }
+}
+
+/** A timer's colour, as iOS gives its timers: orange, whatever the theme. */
+private const val TIMER_ACCENT = 0xFFFF9F0A.toInt()
+
+/**
+ * An open timer, as iOS shows one in a Live Activity: the buttons as circles (the first, pause or resume, in the
+ * timer's orange; the others in the ink), then on the right its name and the time left, large and orange. [picked] is
+ * the selected button: its circle is stronger and a little larger.
+ */
+private fun ViewGroup.bindTimer(item: CueItem, ink: Int, inked: (TextView) -> Unit, picked: Int) {
+    contentDescription = item.description ?: listOfNotNull(item.title, item.sub).joinToString(", ")
+    val paused = item.actions.firstOrNull()?.icon == R.drawable.ic_play
+    findViewById<TextView>(R.id.cueTimerName).apply { text = item.sub.orEmpty(); inked(this) }
+    findViewById<TextView>(R.id.cueTimerTime).apply {
+        text = item.title
+        textSize = if (item.title.length > 5) 36f else 44f // "1:02:03" a little smaller, so it stays in the tile
+        inked(this)
+        setTextColor(TIMER_ACCENT)
+        alpha = if (paused) 0.6f else 1f // paused, the time rests
+    }
+    val box = findViewById<LinearLayout>(R.id.cueTimerButtons)
+    val tag = "timer" + item.actions.joinToString { "${it.icon}${it.label}" }
+    if (box.tag != tag) {
+        box.removeAllViews()
+        box.tag = tag
+        item.actions.forEachIndexed { i, a ->
+            val v: View = if (a.icon != 0) ImageView(context).apply {
+                setImageResource(a.icon)
+                val p = dp(13)
+                setPadding(p, p, p, p)
+            } else TextView(context).apply {
+                text = a.label
+                textSize = 15f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.CENTER
+            }
+            v.contentDescription = a.description ?: a.label
+            box.addView(v, LinearLayout.LayoutParams(dp(48), dp(48)).apply { if (i > 0) marginStart = dp(10) })
+        }
+    }
+    for (i in 0 until box.childCount) {
+        val v = box.getChildAt(i)
+        val on = i == picked
+        val colour = if (i == 0) TIMER_ACCENT else ink
+        (v as? ImageView)?.setColorFilter(colour)
+        (v as? TextView)?.setTextColor(colour)
+        v.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(colour and 0xFFFFFF or (if (on) 0x59000000 else 0x29000000))
+        }
+        val scale = if (on) 1.08f else 1f
+        v.scaleX = scale
+        v.scaleY = scale
     }
 }
 

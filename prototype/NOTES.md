@@ -69,6 +69,9 @@ Started 2026-11-29, made in the app and the prototype together.
   when the room beside the clock is short (it keeps 300dp and may reach over the clock column's edge).
 - [x] Cue shows each thing as its own pill, side by side, newest first (up to 3 in view). The selected one opens;
   Right past its last button (Left past its first) opens the pill beside. The marks row inside the open tile is gone.
+- [x] An open timer looks like iOS's timer Live Activity: round buttons on the left (pause/resume in orange, then
+  cancel and +1 in the ink), its name and the time left large in orange on the right; paused, the time dims.
+  Same over apps (the overlay draws with cueBind too).
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).
