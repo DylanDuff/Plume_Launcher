@@ -204,7 +204,7 @@
     <string name="seerr_request_sent">Requested %1$s</string>
     <string name="seerr_request_refused">Seerr didn\'t accept the request. Check the API key\'s permissions.</string>
     <string name="seerr_request_failed">Could not request it from Seerr. Try again.</string>
-    <string name="cc_all_settings">All settings</string>
+    <string name="cc_all_settings">System Settings</string>
     <string name="cc_display">Display</string>
     <string name="cc_sound">Sound</string>
     <string name="cc_bluetooth">Bluetooth</string>
