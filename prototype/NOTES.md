@@ -87,6 +87,8 @@ Started 2026-11-29, made in the app and the prototype together.
   a tomato drawn for Plume in Solar's Linear/Bold manner (`so_tomato`).
 - [x] Control center icons are Solar too, Bold on the focused tile (`filledIcon`). Wired network uses wi-fi-router
   (Solar has no Ethernet); Plume's own logo stays.
+- [x] Cue: selecting it only lights the pill; OK opens it, Back closes it, Left/Right move between pills.
+- [x] Shade: the now-playing card uses Solar's play-circle / pause-circle at the circle's size, no circle behind.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

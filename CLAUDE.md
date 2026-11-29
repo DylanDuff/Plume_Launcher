@@ -163,7 +163,8 @@ on slow TVs). Do not add libraries.
 - One pill per item, side by side in `cueStack`, newest first (`cueArrange`). `@id/cue` is the selected item and the
   only focusable view; the others are reused copies of `cue_body` in `cueBefore`/`cueAfter` (`showPills`). Ids repeat
   across pills, so look up Cue's parts inside `cue`, never on the activity. Left/Right past the buttons' ends call
-  `switchCue`.
+  `switchCue`. Selecting Cue only lights the pill (`cueExpanded` false): Left/Right go between pills;
+  OK opens it (`expandCue`), Back closes it back to the lit pill (`CueView.back`, first in `onBackPressed`).
 
 ## Conventions
 

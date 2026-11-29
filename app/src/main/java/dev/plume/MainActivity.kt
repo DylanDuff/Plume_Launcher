@@ -1258,6 +1258,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (!ready) return
         when {
+            isl.back() -> {}
             photoPreview != null -> finishPhotoPreview(false)
             settingsScrim.visibility == View.VISIBLE -> pageBack?.invoke() ?: closeLauncherSettings()
             allApps.visibility == View.VISIBLE && recentAppsOpen && animationsOn() && ValueAnimator.areAnimatorsEnabled() ->

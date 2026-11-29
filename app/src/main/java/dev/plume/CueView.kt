@@ -67,6 +67,8 @@ internal class CueView(private val a: MainActivity) {
     enum class CueRow { BAR, ACTIONS }
 
     var cueOpen = false // the shape the tile has now; the wanted shape can be ahead of it while content fades
+    // Selecting Cue only lights its pill, so Left and Right move between pills quickly; OK opens it, Back closes it.
+    var cueExpanded = false
     var cueWant: Boolean? = null // the shape the running fade is heading for
     var accent = 0 // the music art's colour (else the ink): its bars, its progress and its picked button
     var cueList: List<CueItem> = emptyList() // everything on Cue, in order, as last shown
@@ -121,7 +123,7 @@ internal class CueView(private val a: MainActivity) {
 
     fun MainActivity.setUpCue() {
         styleCue()
-        cue.setOnClickListener { cueOk() }
+        cue.setOnClickListener { if (cueExpanded) cueOk() else expandCue(true) }
     }
 
     /** A glass tile like the app row's, open or not: the same Glass style, theme, tint and focus light. */
@@ -130,6 +132,7 @@ internal class CueView(private val a: MainActivity) {
         style(cue, dp(CUE_ROUND), card = true, lift = 1f, rise = false, sheen = false) { focused ->
             // An alert selected stays while Cue is selected, then goes if its time is over.
             CueAlerts.held = if (focused) cueItem?.key else null
+            cueExpanded = false // selected or left, it rests as a pill until OK
             if (focused) {
                 lastTop = cue
                 peekKey?.let { peeksShown += it } // selected while it peeked: it has been seen
@@ -290,7 +293,7 @@ internal class CueView(private val a: MainActivity) {
         val focused = cue.isFocused
         val item = peek ?: (if (focused) cueList.firstOrNull { it.key == cuePick } else null) ?: cueList[0]
         cueItem = item
-        val open = focused
+        val open = focused && cueExpanded
         val rows = cueRows(item)
         if (focused) {
             if (cueRowAt >= rows.size) { // just opened: the buttons, on the middle one (Play for music)
@@ -459,7 +462,7 @@ internal class CueView(private val a: MainActivity) {
         val ink = fg // Match the monochrome app tiles on the same themed surface.
         val music = item.kind == CueKind.MEDIA || item.kind == CueKind.MEDIA_PAUSED
         val rows = cueRows(item)
-        val selRow = if (cue.isFocused) rows.getOrNull(cueRowAt) else null
+        val selRow = if (cue.isFocused && cueExpanded) rows.getOrNull(cueRowAt) else null
         // The bars move with the music, in the art's colour: pale on a light ink and deep on a dark one.
         accent = item.image?.takeIf { music }?.let { artTone(it) }?.let { cueAccent(it, Color.luminance(ink) > 0.5f) } ?: ink
         val (picture, picture2) = cuePictures(item)
@@ -544,6 +547,13 @@ internal class CueView(private val a: MainActivity) {
     /** The remote's arrows while Cue is selected: rows with Up and Down, cells with Left and Right. */
     fun MainActivity.cueKey(key: Int, below: View?): View? {
         val item = cueItem ?: return null
+        if (!cueExpanded) return when (key) { // a lit pill: Left and Right go between pills, Down leaves
+            KeyEvent.KEYCODE_DPAD_LEFT -> { switchCue(-1); cue }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (switchCue(1)) cue else controlButton
+            KeyEvent.KEYCODE_DPAD_DOWN -> below ?: cue
+            KeyEvent.KEYCODE_DPAD_UP -> cue
+            else -> null
+        }
         val rows = cueRows(item)
         val row = rows.getOrNull(cueRowAt)
         val size = when (row) { CueRow.BAR -> 1; CueRow.ACTIONS -> item.actions.size; null -> 0 }
@@ -617,6 +627,14 @@ internal class CueView(private val a: MainActivity) {
     }
 
     private var cueSwitch = Runnable {}
+
+    /** OK on the lit pill opens it, on its buttons (Play for music); Back closes it again, keeping it selected. */
+    fun MainActivity.expandCue(open: Boolean) {
+        if (cueExpanded == open) return
+        cueExpanded = open
+        cueRowAt = Int.MAX_VALUE
+        showCue()
+    }
 
     /** The other things' pills, [before] and [after] the selected one, at rest: reused, never focusable. */
     fun MainActivity.showPills(before: List<CueItem>, after: List<CueItem>) {
@@ -770,6 +788,8 @@ internal class CueView(private val a: MainActivity) {
     fun stop() = a.cueStop()
     fun key(key: Int, below: View?) = a.cueKey(key, below)
     fun ok() = a.cueOk()
+    /** Back on open Cue closes it to its pill; false when there is nothing to close. */
+    fun back(): Boolean = (cue.isFocused && cueExpanded).also { if (it) a.expandCue(false) }
     fun hold() = a.cueHoldMenu()
     fun started(key: String) = a.cueStarted(key)
     fun askAccess() = a.askCueAccess()
