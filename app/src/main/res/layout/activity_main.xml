@@ -344,9 +344,9 @@
             android:layout_gravity="end"
             android:orientation="vertical"
             android:paddingStart="32dp"
-            android:paddingTop="40dp"
+            android:paddingTop="28dp"
             android:paddingEnd="32dp"
-            android:paddingBottom="32dp">
+            android:paddingBottom="24dp">
 
             <!-- "Plume settings ›" above a section's title, so you know where Back goes. Its line stays (empty on the
                  main list), so the title sits at the same height on every page. Header and help start 16dp in, where
