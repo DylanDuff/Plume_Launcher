@@ -6921,7 +6921,12 @@ class MainActivity : Activity() {
             found += ShowRows.Source(SEERR_TRENDING, getString(R.string.seerr_trending), ShowRows.Kind.OTHER) to it
         }
         jellyfinRows(hidden).forEach { (key, title, list) -> found += ShowRows.Source(key, title, ShowRows.Kind.OTHER) to list }
+        // Jellyfin's Recently Added takes the place of a Jellyfin app's own (Wholphin's): built from the server's data,
+        // opening in that app all the same. It keeps the replaced row's place in the order.
+        val replacing = jellyfinOn() && jfRowOn("jf_latest")
+        var replaced: String? = null
         for ((id, p, n) in on.distinctBy { (_, p, n) -> channelKey(p, n) }) {
+            if (replacing && p in JELLYFIN_PLAYERS && n.contains("recent", ignoreCase = true)) { replaced = channelKey(p, n); continue }
             val kind = if (n.equals("Continue Watching", ignoreCase = true)) ShowRows.Kind.CONTINUE else ShowRows.Kind.OTHER
             // The app list can still be empty on the first read after a start: ask the package manager, or the name loses its app.
             val app = appName(label, p)
@@ -6933,8 +6938,9 @@ class MainActivity : Activity() {
         publishingPkgs = seen
         // A Jellyfin item shows once: in the first row that has it (Wholphin's Watch Next before Jellyfin's own rows).
         val shownItems = HashSet<String>()
-        val rows = ShowRows.ordered(found.map { it.first }, rowsOrder()).map { s -> found.first { it.first === s } }
-            .map { (s, list) -> s to list.filter { it.jf == null || shownItems.add(it.jf) }.map(::withJellyfinFacts) }.filter { it.second.isNotEmpty() }
+        val order = rowsOrder().let { o -> if (replaced != null && JELLYFIN_LATEST !in o) o.map { if (it == replaced) JELLYFIN_LATEST else it } else o }
+        val rows = ShowRows.ordered(found.map { it.first }, order).map { s -> found.first { it.first === s } }
+            .map { (s, list) -> s to list.filter { it.jf == null || shownItems.add(it.jf) } }.filter { it.second.isNotEmpty() }
         // Per channel: the first source fills the shows row and every other one gets a row under it.
         if (cardsMode() == ShowRows.PER_CHANNEL) {
             val sources = rows.map { CardSource(it.first.key, it.first.title) }
@@ -6955,10 +6961,6 @@ class MainActivity : Activity() {
     @Volatile private var jfLatest: List<Prog> = emptyList()
     @Volatile private var jfAt = 0L
     @Volatile private var jfFetching = false
-    /** Jellyfin's details for items on a Jellyfin app's own cards (its Watch Next), by item id; and the ids still wanted. */
-    private val jfInfo = java.util.concurrent.ConcurrentHashMap<String, Jellyfin.Item>()
-    @Volatile private var jfWanted: Set<String> = emptySet()
-    @Volatile private var jfAsked: Set<String> = emptySet() // asked once already: not again, found or not
 
     /** Jellyfin's own name for this TV, so the server lists it as one device. */
     private fun jellyfinDevice() = "plume-" + (Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "tv")
@@ -7004,51 +7006,6 @@ class MainActivity : Activity() {
     private fun jellyfinNextUp(hidden: Set<String>): List<Pair<Long, Prog>> {
         if (Jellyfin.config(this) == null || !jfRowOn("jf_next")) return emptyList()
         return jfNext.filter { hideKey(it.pkg, it.title) !in hidden }.mapIndexed { i, p -> (Long.MIN_VALUE / 2 - i) to p }
-    }
-
-    /**
-     * A Jellyfin app's own movie card with Jellyfin's facts (year, genres) at the start of its detail line, once they
-     * are known; asks for them otherwise (fetched with the rows). Anything else as it is.
-     */
-    private fun withJellyfinFacts(p: Prog): Prog {
-        val id = p.jf ?: return p
-        // Jellyfin's own cards have theirs; a show has its episode; Watch Next is about carrying on, not what it is.
-        if (p.intent == null || p.kind == "tv" || p.group?.startsWith("ch") != true) return p
-        val info = jfInfo[id] ?: run {
-            // A new one: its details are fetched in a moment, with any others the rows ask for now.
-            if (Jellyfin.config(this) != null && id !in jfWanted && id !in jfAsked) {
-                jfWanted = jfWanted + id
-                ui.removeCallbacks(jellyfinDetails)
-                ui.postDelayed(jellyfinDetails, 300)
-            }
-            return p
-        }
-        if (!info.movie) return p
-        val facts = movieFacts(info.year, info.genres, p.progress > 0) ?: return p
-        return Prog(p.title, listOfNotNull(facts, p.sub.ifEmpty { null }).joinToString(" - "), p.progress, p.image, p.intent, p.pkg, p.group,
-            "movie", p.year ?: info.year, p.tmdb, p.status, p.jf)
-    }
-
-    /**
-     * Jellyfin's details for the items the rows asked for (see [withJellyfinFacts]), each asked once, found or not; the
-     * rows are drawn again when any came. Its own job, so a row fetch already under way can't make it wait ten minutes.
-     */
-    private val jellyfinDetails = Runnable {
-        val config = Jellyfin.config(this) ?: return@Runnable
-        val wanted = jfWanted.filter { !jfInfo.containsKey(it) && it !in jfAsked }
-        if (wanted.isEmpty()) return@Runnable
-        jfAsked = jfAsked + wanted
-        val device = jellyfinDevice()
-        web.execute {
-            val got = try {
-                Jellyfin.details(config, device, wanted).count { i -> jellyfinId(i.id)?.let { jfInfo.put(it, i) } == null }
-            } catch (e: Exception) {
-                android.util.Log.w("Plume", "Jellyfin details failed ($e)")
-                jfAsked = jfAsked - wanted.toSet() // asked again next time
-                0
-            }
-            if (got > 0) ui.post { if (!isDestroyed) { watchKey = null; refreshWatchNext() } }
-        }
     }
 
     /**
@@ -7143,11 +7100,8 @@ class MainActivity : Activity() {
 
     private fun jellyfinOn() = Jellyfin.config(this) != null
 
-    /**
-     * Next Up in Watch Next ([key] "jf_next", on unless switched off) or the Recently Added row ("jf_latest"). Recently
-     * Added starts off while a Jellyfin app gives the TV its own (Wholphin's): Jellyfin then adds details to its cards.
-     */
-    private fun jfRowOn(key: String) = prefs.getBoolean(key, key == "jf_next" || publishingPkgs.none { it in JELLYFIN_PLAYERS })
+    /** Next Up in Watch Next ([key] "jf_next") or the Recently Added row ("jf_latest"): on unless switched off. */
+    private fun jfRowOn(key: String) = prefs.getBoolean(key, true)
 
     private fun seerrRowOn() = Seerr.config(this) != null && prefs.getBoolean("seerr_trending", true)
 

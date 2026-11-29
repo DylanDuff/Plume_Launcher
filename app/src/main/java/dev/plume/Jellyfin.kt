@@ -89,14 +89,6 @@ internal object Jellyfin {
     fun latest(config: Config, device: String, max: Int = 20): List<Item> =
         items(config, JSONArray(request(config.url, "Users/${config.userId}/Items/Latest?limit=$max&includeItemTypes=Movie,Episode&enableUserData=true$FIELDS", config.token, device)))
 
-    /**
-     * Items by id, for the details a Jellyfin app's own cards don't carry (genres, year). At most [max] at a time, as
-     * they go in the address.
-     */
-    fun details(config: Config, device: String, ids: Collection<String>, max: Int = 40): List<Item> =
-        if (ids.isEmpty()) emptyList()
-        else items(config, JSONObject(request(config.url, "Users/${config.userId}/Items?ids=${ids.take(max).joinToString(",")}&enableUserData=true$FIELDS", config.token, device)).optJSONArray("Items"))
-
     private const val FIELDS = "&fields=PrimaryImageAspectRatio,Genres&enableImageTypes=Primary,Backdrop,Thumb&imageTypeLimit=1"
 
     private fun items(config: Config, list: JSONArray?): List<Item> =

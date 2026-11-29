@@ -127,10 +127,9 @@ on slow TVs). Do not add libraries.
   in `jellyfinPlayer()`: `JELLYFIN_PLAYERS` lists the apps that open an item by id (Wholphin, Jellyfin for Android TV).
   A Jellyfin app's own cards get `Prog.jf` from the item id in their link (`jellyfinItem`); `splitCards` shows each item
   once, in the first row in order (Watch Next before Jellyfin's rows). Ids compare via `jellyfinId` (no hyphens).
-  Jellyfin's Next Up joins the Watch Next row at its end (`jellyfinNextUp`, on by default). Plume's Recently Added row
-  defaults off (`jfRowOn`) while a Jellyfin app publishes rows itself (`publishingPkgs`); that app's rows then lose their
-  app prefix (Title Case names) and its Recently Added movie cards get year and genres (`withJellyfinFacts`, fetched by
-  the `jellyfinDetails` job, `movieFacts`; not Watch Next). A score goes first on the detail line.
+  Jellyfin's Next Up joins the Watch Next row at its end (`jellyfinNextUp`). Jellyfin's Recently Added (built from the
+  server's data, `movieFacts` for year/genres) replaces a Jellyfin app's own "recent" channel in `splitCards` and takes its
+  place in `rows_order`. A Jellyfin app's other rows lose their app prefix (Title Case). A score goes first on the detail line.
 - **Seerr trending row**: `seerrTrending` adds a `SEERR_TRENDING` source in `splitCards` (`title` / `stack` Grouping only),
   from `Seerr.trending` (released titles, TMDB backdrops). It never blocks the query: the last list is returned and a new
   one fetched in the background every `TREND_MS`, redrawing the rows. Its cards carry `tmdb`, so scores skip the search;
