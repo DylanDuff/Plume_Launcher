@@ -157,27 +157,7 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .16s; }
 .switch.on::after { left: 23px; }
 
-/* Choices (choices()) */
-.chips { display: flex; align-items: center; gap: 4px; }
-.chips.below { margin-top: 10px; }
-.chips.below.indent { margin-left: 40px; }
-.chip {
-    font-size: 14px;
-    padding: 5px 10px;
-    border-radius: 9px;
-    color: var(--value);
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    border: 1.5px solid transparent;
-    white-space: nowrap;
-}
-.lit .chip { color: var(--value-lit); }
-.chip .ms { font-size: 16px; }
-.chips.below .chip { flex: 1; justify-content: center; padding: 6px 4px; flex-direction: column; gap: 4px; white-space: normal; text-align: center; line-height: 1.15; }
-.chips.below .chip .ms { font-size: 20px; }
-.chip.on { font-weight: 500; color: var(--rest); background: rgba(var(--fg), .09); border-color: rgba(var(--fg), .45); }
-.lit .chip.on { color: var(--focus); background: rgba(var(--fg), .16); border-color: rgba(var(--fg), .85); }
+/* Picture choices (artChoices) */
 .arts { display: flex; margin-top: 10px; margin-left: 40px; }
 .art { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--value); }
 .art.on { color: var(--rest); font-weight: 500; }
@@ -648,7 +628,7 @@ function choice(id, t, pref, opts, extra = {}) {
     };
     return {
         id, t, pref, step, ok: () => {}, // only Left and Right change a choice; OK does nothing
-        opts: extra.plain ? null : opts.map((o) => ({ v: o[0], l: o[1], icon: typeof o[2] === "string" ? o[2] : null })),
+        opts: opts.map((o) => ({ v: o[0], l: o[1], icon: typeof o[2] === "string" ? o[2] : null })),
         picked: P[pref], value: opts[index()][1], ...extra,
     };
 }
@@ -690,12 +670,12 @@ const SECTIONS = {
         help: "The weather under the clock, and the place it is for.",
         summary: () => (P.weather ? weatherSummary() : "Off"),
         rows: () => [
-            choice("clock_style", "Clock Style", "clock_style", CLOCK_STYLES, { icon: "schedule", help: "The look of the clock’s numbers." }),
-            choice("clock_size", "Clock Size", "clock_size", CLOCK_SIZES, { icon: "format_size", help: "How big the clock is on Home." }),
+            menuChoice("clock_style", "Clock Style", "clock_style", CLOCK_STYLES, { icon: "schedule", help: "The look of the clock’s numbers." }),
+            menuChoice("clock_size", "Clock Size", "clock_size", CLOCK_SIZES, { icon: "format_size", help: "How big the clock is on Home." }),
             nav("date_format", "Date Format", { icon: "schedule", value: P.date_fmt ? formatDate(P.date_fmt, new Date()) : "Default", ok: () => go("dateFormat") }),
             nav("time_format", "Time Format", { icon: "schedule", value: P.time_fmt ? formatDate(P.time_fmt, new Date()) : "Default", ok: () => go("timeFormat") }),
             toggle("weather", "Weather", "weather", { icon: "partly_cloudy_day", help: "Shows the weather under the clock." }),
-            choice("weather_units", "Units", "wx_unit", [["c", "°C"], ["f", "°F"]], { icon: "thermostat", help: "Celsius or Fahrenheit." }),
+            menuChoice("weather_units", "Units", "wx_unit", [["c", "°C"], ["f", "°F"]], { icon: "thermostat", help: "Celsius or Fahrenheit." }),
             nav("weather_location", "Location", { icon: "location_on", value: P.geo_city || "Automatic", ok: () => go("location"), help: "For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address." }),
         ],
     },
@@ -707,11 +687,11 @@ const SECTIONS = {
             nav("edit_apps_row", "Rearrange Apps", { icon: "swap_horiz", help: "Move the apps in the row. You can also hold OK on an app.", ok: () => closePanel("Closes the panel and starts editing the row (startEdit).") }),
             nav("apps_in_row", "Choose Apps", { icon: "checklist", value: P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`, help: "Choose the apps in the row. The others stay in All apps.", ok: () => go("chooseApps") }),
             E.hdmi && toggle("live_inputs", "Show Inputs with a Signal", "inputs_live", { icon: "settings_input_hdmi", help: "An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show." }),
-            choice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most Used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start." }),
-            choice("icon_style", "Icon Style", "icon_style", ICON_STYLES, { plain: true, icon: "apps", help: "Press Left or Right to try each style. The row changes while you press." }),
+            menuChoice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most Used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start." }),
+            menuChoice("icon_style", "Icon Style", "icon_style", ICON_STYLES, { icon: "apps", help: "Press Left or Right to try each style. The row changes while you press." }),
             nav("icon_pack", "Icon Pack", { icon: "apps", value: P.icon_pack ?? "Default", help: "Select an installed icon pack. Apps without a matching icon keep their current artwork.", ok: () => go("iconPack") }),
             choice("row_size", "Size", "row_size", ROW_SIZES, { icon: "format_size", art: "size", help: "Bigger apps, and fewer across the screen. Press Left or Right to try each size." }),
-            choice("app_names", "App Names", "names", [["focus", "On Focus"], ["always", "Always"], ["never", "Never"]], { icon: "label", help: "When the app names show under the tiles." }),
+            menuChoice("app_names", "App Names", "names", [["focus", "On Focus"], ["always", "Always"], ["never", "Never"]], { icon: "label", help: "When the app names show under the tiles." }),
             choice("row_position", "Position", "row_align", ROW_ALIGN, { icon: "format_align_left", art: "position", help: "Where the apps row sits on the screen." }),
         ],
     },
@@ -720,12 +700,12 @@ const SECTIONS = {
         help: "The row under your apps: Continue Watching and the channels your apps add.",
         summary: () => `${rowName()} · ${ROW_SHOW.find((r) => r[0] === P.row_show)[1]}`,
         rows: () => [
-            choice("show_row", "When to Show", "row_show", ROW_SHOW, { icon: "visibility", help: "On Down hides the row until you press Down on the remote." }),
-            P.row_show !== "always" && choice("apps_when_hidden", "When Hidden", "row_drop", [[false, "Apps Stay"], [true, "Apps Move Down"]], { icon: "vertical_align_bottom", help: "When the shows row hides, the apps stay in place or move down." }),
+            menuChoice("show_row", "When to Show", "row_show", ROW_SHOW, { icon: "visibility", help: "On Down hides the row until you press Down on the remote." }),
+            P.row_show !== "always" && menuChoice("apps_when_hidden", "When Hidden", "row_drop", [[false, "Apps Stay"], [true, "Apps Move Down"]], { icon: "vertical_align_bottom", help: "When the shows row hides, the apps stay in place or move down." }),
             nav("row_name", "Row Name", { icon: "edit", value: rowName(), help: "The name above the row. Automatic uses the name your apps give it.", ok: () => go("rowName") }),
-            choice("show_icons", "App Mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "badge", help: "The small app icon on each card. Colour shows it in the app's own colour." }),
+            menuChoice("show_icons", "App Mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "badge", help: "The small app icon on each card. Colour shows it in the app's own colour." }),
             nav("shows_from", "Apps and Rows", { icon: "widgets", value: plural(channelsOn(), "%d row on", "%d rows on"), help: "Choose each app's shows: what you are watching in it, and the rows it offers, like Recommended.", ok: () => go("showSources") }),
-            E.multiYt && choice("yt_opener", "Open YouTube With", "yt_opener", YT_OPENERS, { icon: "play_circle", help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would." }),
+            E.multiYt && menuChoice("yt_opener", "Open YouTube With", "yt_opener", YT_OPENERS, { icon: "play_circle", help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would." }),
             nav("cards_rows", "Rows", { icon: null, value: CARDS_ROWS.find((c) => c[0] === P.cards_rows)[1], help: "How the shows are grouped. Select it to see the choices and the buttons that each one uses.", ok: () => go("cardsRows") }),
             nav("seerr", "Rotten Tomatoes Scores", { icon: "nutrition", value: E.seerr ? "On" : "Off", help: "Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.", ok: () => go("seerrKey") }),
             E.seerr && P.cards_rows !== "mixed" && toggle("seerr_row", "Trending from Seerr", "seerr_trending", { icon: "view_carousel", help: "A row of what's trending this week on your Seerr server, released titles only. Shows in By title and Per channel." }),
@@ -744,12 +724,12 @@ const SECTIONS = {
             return [
                 cue, timers,
                 toggle("isl_music", "Music", "isl_music", { icon: "music_note", sub: P.isl_music && !E.listener ? NEEDS.listener : null, help: "Music that plays in other apps, with its controls." }),
-                P.isl_music && choice("isl_idle", "Hide Music When Paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
+                P.isl_music && menuChoice("isl_idle", "Hide Music When Paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
                 toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", sub: P.isl_alerts && !E.listener ? NEEDS.listener : null, help: "Calls, doorbells and other alerts from apps." }),
-                alerts && choice("isl_privacy", "Alert Privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App Only"], ["hidden", "Calls Only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert." }),
+                alerts && menuChoice("isl_privacy", "Alert Privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App Only"], ["hidden", "Calls Only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert." }),
                 alerts && nav("isl_alert_apps", "Alert Apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps") }),
                 alerts && toggle("isl_overlay", "Alerts Over Apps", "isl_overlay", { icon: "open_in_full", sub: P.isl_overlay ? (E.overlayBlocked ? "Not on this TV" : !E.overlay ? NEEDS.overlay : !E.home ? NEEDS.home : null) : null, help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
-                alerts && choice("isl_alert_time", "Alert Time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
+                alerts && menuChoice("isl_alert_time", "Alert Time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
                 toggle("isl_sports", "Sports", "isl_sports", { icon: "public", help: "Live scores of your games and teams, from ESPN." }),
                 P.isl_sports && nav("isl_games", "Games", { icon: "play_circle", value: P.pinned.length ? `${P.pinned.length} on Cue` : "", chev: P.pinned.length === 0, help: "Pick a game to follow it, or add your teams to see all their games.", ok: () => go("games") }),
                 toggle("isl_wx_rain_row", "Rain and Snow Soon", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & Weather)." }),
@@ -766,7 +746,7 @@ const SECTIONS = {
                 help: P.theme === "auto" ? autoNote() : P.theme === "wallpaper" ? "Wallpaper picks light or dark from your picture, and the glass takes its colours." : "Auto is light from sunrise to sunset and dark at night.",
                 after: restart,
             }),
-            choice("glass", "Glass", "glass_style", [["off", "Off"], ["frosted", "Frosted"]], {
+            menuChoice("glass", "Glass", "glass_style", [["off", "Off"], ["frosted", "Frosted"]], {
                 icon: "blur_on", help: "Off: solid tiles. Frosted: the wallpaper blurred behind the tiles. Clear: the wallpaper sharp behind them.",
             }),
             toggle("app_animations", "Open from Tile", "app_anim", { icon: "open_in_full", help: "The app grows out of its tile when it opens." }),
@@ -1416,27 +1396,19 @@ function rowHtml(r, i, lit) {
         return `<div class="row field${lit ? " lit" : ""}" data-i="${i}"><input data-key="${r.key}" value="${esc(v)}" placeholder="${esc(r.t)}" spellcheck="false"></div>`;
     }
     const opts = r.opts;
-    const stacked = !!r.art || (opts && (opts.length > 2 || r.t.length + opts.reduce((n, o) => n + o.l.length, 0) > 26));
+    const stacked = !!r.art;
     let end = "";
     if (r.thumb) end += `<div class="thumb" style="background:${r.thumb}"></div>`;
     let below = "";
     if (r.art) {
         below = `<div class="arts">${opts.map((o, k) => `<div class="art${o.v === r.picked ? " on" : ""}" data-opt="${k}">${artSvg(r.art, k, o.v === r.picked, lit)}<span>${esc(o.l)}</span></div>`).join("")}</div>`;
-    } else if (opts) {
-        const chips = opts.map((o, k) => {
-            const on = o.v === r.picked;
-            return `<span class="chip${on ? " on" : ""}" data-opt="${k}">${o.icon ? ms(o.icon, on) : ""}${esc(o.l)}</span>`;
-        }).join("");
-        if (stacked) below = `<div class="chips below${r.icon ? " indent" : ""}">${chips}</div>`;
-        else end += `<div class="chips">${chips}</div>`;
     } else if (r.sw !== undefined) {
         end += `<div class="switch ${r.sw ? "on" : "off"}"></div>`;
     } else if (r.check) {
         end += ms("check");
     } else if (r.value || r.chev) {
         if (r.value) {
-            const arrows = lit && r.step;
-            end += `<span class="val">${arrows ? ms("chevron_left") : ""}${esc(r.value)}${arrows ? ms("chevron_right") : ""}</span>`;
+            end += `<span class="val">${esc(r.value)}</span>`;
         }
         if (r.chev) end += ms("chevron_right");
         if (r.menu) end += ms("unfold_more");
@@ -1687,31 +1659,12 @@ const COMPONENTS = [
         group: "Choosing one of several",
         items: [
             {
-                id: "chips", name: "Choice chips, beside the title",
-                specimens: [
-                    { label: "Two options", r: { t: "Glass", icon: "blur_on", opts: opts("Off", "Frosted"), picked: 1 } },
-                    { label: "Two options", r: { t: "Units", icon: "thermostat", opts: opts("°C", "°F"), picked: 0 } },
-                ],
-            },
-            {
-                id: "chips-under", name: "Choice chips, under the title",
-                specimens: [
-                    { label: "With icons", r: { t: "Theme", icon: "contrast", opts: opts(["Light", "light_mode"], ["Dark", "dark_mode"], ["Wallpaper", "wallpaper"], ["Auto", "routine"]), picked: 0 } },
-                    { label: "Text", r: { t: "When to Show", icon: "visibility", opts: opts("Always", "On Down", "Never"), picked: 0 } },
-                    { label: "Two options, pushed under by length", r: { t: "When Hidden", icon: "vertical_align_bottom", opts: opts("Apps Stay", "Apps Move Down"), picked: 0 } },
-                ],
-            },
-            {
                 id: "art", name: "Picture choices",
                 specimens: [{ label: "Size", r: { t: "Size", icon: "format_size", art: "size", opts: opts("Standard", "Large", "Largest"), picked: 0 } }],
             },
             {
                 id: "menu", name: "Menu under a row",
                 specimens: [{ label: "Theme", html: (lit) => `<div style="width:384px">${rowHtml({ t: "Theme", icon: "contrast", value: "Light", menu: true }, 0, !lit)}<div class="menu" style="position:static;margin-top:8px">${THEMES.map(([v, l, icon], k) => rowHtml({ t: l, icon, check: k === 0 }, k, lit && k === 1)).join("")}</div></div>` }],
-            },
-            {
-                id: "stepped", name: "Stepped value ‹ ›",
-                specimens: [{ label: "Icon style", r: { t: "Icon Style", icon: "apps", value: "Monochrome", step: () => {} } }],
             },
             {
                 id: "okcycle", name: "Value that OK cycles",

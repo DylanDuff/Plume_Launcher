@@ -4,6 +4,11 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Every chip choice is a menu now** (same as Theme): Glass, Clock Style, Clock Size, Units, Order,
+  Icon Style, App Names, When to Show, When Hidden, App Mark, Open YouTube With, Hide Music When Paused, Alert
+  Privacy, Alert Time. The chips (beside and under the title) and the ‹ › stepped value are gone; Left/Right do
+  nothing on these rows. Size and Position keep their picture choices for now. In Kotlin: `choices()` goes; the
+  rows in the `choices` map and Icon Style open `popupMenu` from the row.
 - 2026-11-29: **Theme is picked from a menu**, the control shade's Timers menu (`popupMenu`/`holdMenu`): the row
   shows the theme with an up-down mark; OK opens a card under the row (#F7F8FA, radius 12, 6dp padding, rows
   40dp+, icon per theme, ✓ on the one in use, focus starts there); Up/Down move, OK picks and closes, Back
@@ -118,7 +123,7 @@ the network, and a failed fetch keeps the current picture and retries later (no 
 
 From the Components page. Nothing decided yet.
 
-- **Pick one of several** has six forms: chips beside the title, chips under it, picture choices (Size,
+- **Pick one of several** (now: menu, picture choices, tick page; chips and ‹ › gone) had six forms: chips beside the title, chips under it, picture choices (Size,
   Position), a ‹ › stepped text value (only Icon style), a value that OK cycles (only Games → Show on Cue), and a
   page with a ✓ on the chosen option. Some ✓ pages go back after a pick, some stay.
 - **On/off**: the switch, and the words On/Off as a value (Alert apps, an app's shows menu).
