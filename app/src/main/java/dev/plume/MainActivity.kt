@@ -7664,14 +7664,20 @@ class MainActivity : Activity() {
      * when Seerr is set up and finds the title; other cards show their line as it is. A score not known yet is looked
      * up once and appears when it comes, if the card still has focus.
      */
+    /**
+     * Whether a card is worth a Rotten Tomatoes lookup: Seerr's and Jellyfin's own cards, and the streaming apps and media
+     * servers in [RT_APPS]. Not YouTube, live TV or anything else whose "movies" are clips, so no lookup is wasted.
+     */
+    private fun scored(p: Prog) = p.tmdb != null || p.jf != null || p.pkg in RT_APPS || p.pkg in JELLYFIN_PLAYERS
+
     private fun rating(parts: CardParts, focused: Boolean) {
         val p = parts.frame.getTag(R.id.watchRow) as? Prog ?: return
         val kind = p.kind
-        val config = if (focused && kind != null) Seerr.config(this) else null
-        if (config == null || kind == null) return scoreLine(parts.sub, p, null)
+        val config = if (focused && kind != null && scored(p)) Seerr.config(this) else null
+        if (config == null || kind == null) return scoreLine(parts.title, p, null)
         val (known, scores) = Seerr.cached(this, kind, p.title, p.year, p.tmdb)
-        if (known) return scoreLine(parts.sub, p, scores?.pick(audienceScore()))
-        scoreLine(parts.sub, p, null)
+        if (known) return scoreLine(parts.title, p, scores?.pick(audienceScore()))
+        scoreLine(parts.title, p, null)
         val key = Seerr.cacheKey(kind, p.title, p.year, p.tmdb)
         if (!rating.add(key)) return
         web.execute {
@@ -7684,8 +7690,7 @@ class MainActivity : Activity() {
             ui.post {
                 rating.remove(key)
                 if (!isDestroyed && parts.frame.isFocused && parts.frame.getTag(R.id.watchRow) === p) {
-                    scoreLine(parts.sub, p, found?.pick(audienceScore()))
-                    parts.sub.visibility = detailsVisibility(parts.sub)
+                    scoreLine(parts.title, p, found?.pick(audienceScore()))
                 }
             }
         }
@@ -7695,25 +7700,28 @@ class MainActivity : Activity() {
     private fun audienceScore() = prefs.getString("rt_score", "critics") == "audience"
 
     /**
-     * [p]'s detail line, with [score] at its end after a dot: the critics' tomato or splat, or the audience's upright or
+     * [p]'s title, with [score] after it: the critics' tomato or splat, or the audience's upright or
      * spilled bucket.
      */
-    private fun scoreLine(sub: TextView, p: Prog, score: Seerr.Score?) {
+    private fun scoreLine(title: TextView, p: Prog, score: Seerr.Score?) {
         if (score == null) {
-            if (sub.text.toString() != p.sub) sub.text = p.sub
+            if (title.text.toString() != p.title) title.text = p.title
             return
         }
         val icon = getDrawable(if (audienceScore()) (if (score.fresh) R.drawable.ic_popcorn else R.drawable.ic_popcorn_spilled)
             else if (score.fresh) R.drawable.ic_tomato else R.drawable.ic_splat)!!.mutate()
-        val size = (sub.textSize * 1.05f).toInt()
+        val size = (title.textSize * 1.05f).toInt()
         icon.setBounds(0, 0, size, size)
-        sub.text = android.text.SpannableStringBuilder(p.sub).apply {
-            if (isNotEmpty()) append("  •  ")
+        // After the title, a little apart: the icon, then the percentage a touch dimmer than the name.
+        title.text = android.text.SpannableStringBuilder(p.title).apply {
+            append("   ")
             val at = length
             append(" ")
             setSpan(android.text.style.ImageSpan(icon, if (Build.VERSION.SDK_INT >= 29) android.text.style.DynamicDrawableSpan.ALIGN_CENTER
                 else android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), at, at + 1, 0)
+            val from = length
             append(" ${score.percent}%")
+            setSpan(android.text.style.ForegroundColorSpan(title.currentTextColor and 0xFFFFFF or 0xCC000000.toInt()), from, length, 0)
         }
     }
 
@@ -7908,6 +7916,9 @@ class MainActivity : Activity() {
             setPadding(0, dp(10), 0, 0)
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END // MARQUEE while focused
+            // A scrolling title fades out at the card's edges instead of being cut there.
+            isHorizontalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(16))
             marqueeRepeatLimit = -1
             ink(this, colour)
             // TextView widens its clip by the shadow, so a scrolling title would show past the card's sides.
@@ -8458,6 +8469,16 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         const val WATCH_NEXT = "watchnext"
         const val SEERR_TRENDING = "seerr:trending" // its row's key, for the rows' order
         const val TREND_MS = 30 * 60_000L // Seerr's trending list is fetched again after half an hour
+        /**
+         * Apps whose movies and shows have Rotten Tomatoes pages: the big streaming services (here and in Australia) and
+         * media servers. Cards from anything else (YouTube, live TV, free-to-air catch-up) are never looked up.
+         */
+        val RT_APPS = setOf(
+            "com.netflix.ninja", "com.disney.disneyplus", "com.amazon.amazonvideo.livingroom", "com.wbd.stream", "com.hbo.hbonow",
+            "com.hulu.livingroomplus", "com.apple.atve.androidtv.appletv", "com.cbs.ott", "com.peacocktv.peacockandroid",
+            "au.com.stan.and", "au.com.streamotion.ares", "com.mubi", "com.google.android.videos",
+            "com.plexapp.android", "tv.emby.embyatv", "org.xbmc.kodi",
+        )
         const val JELLYFIN_NEXT = "jellyfin:next" // Jellyfin's rows' keys, for the rows' order
         const val JELLYFIN_LATEST = "jellyfin:latest"
         const val JF_MS = 10 * 60_000L // Jellyfin's rows are fetched again after ten minutes
