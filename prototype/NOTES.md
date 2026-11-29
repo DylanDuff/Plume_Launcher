@@ -4,6 +4,12 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Menu or page: by what the options need, not how many.** A menu for short lists that explain
+  themselves (two options or more). A page of options when each option needs explaining (Rows), the list is long
+  (Change Every, Date/Time Format) or comes from the TV (Icon Pack, Open YouTube With, now a page again). While a
+  menu is open, an option with its own help shows it in the help line (Alert Privacy: Full / App Only / Calls Only).
+- 2026-11-29: **Row Name is dropped.** The Shows row is always named by its apps (Automatic); the `row_name` pref,
+  `pickRowName` and its strings go.
 - 2026-11-29: **Per Channel is the default** for Shows Row → Rows. The app falls back to Mixed today
   (`ShowRows.mode` returns `MIXED` when nothing is saved); change that fallback to `PER_CHANNEL`.
 - 2026-11-29: **Every chip choice is a menu now** (same as Theme): Glass, Clock Style, Clock Size, Units, Order,

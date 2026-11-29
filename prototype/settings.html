@@ -388,7 +388,7 @@ const DEFAULTS = {
     theme: "light", glass_style: "frosted", app_anim: true,
     inputs_live: false, sort: "manual", icon_style: "mono", icon_pack: null, row_size: "standard", names: "focus", row_align: "left",
     apps_off: ["kodi", "twitch", "max"],
-    row_show: "always", row_drop: false, row_name: null, cw_colour: false, cards_rows: "stack", seerr_trending: true,
+    row_show: "always", row_drop: false, cw_colour: false, cards_rows: "stack", seerr_trending: true,
     hidden_watch: 3, yt_opener: "youtube", cw_off: [], ch_flip: [],
     clock_style: "light", clock_size: 48, date_fmt: null, time_fmt: null,
     weather: true, wx_unit: "c", geo_city: null,
@@ -588,7 +588,7 @@ const TIMER_LENGTHS = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120];
 const SS_DELAYS = [[0, "Never"], [5, "5 Minutes"], [10, "10 Minutes"], [15, "15 Minutes"], [30, "30 Minutes"], [60, "60 Minutes"]];
 
 const appsInRow = () => APPS.filter((a) => !P.apps_off.includes(a.pkg));
-const rowName = () => P.row_name || "Continue Watching";
+const rowName = () => "Continue Watching"; // the name your apps give the row
 const channelKey = (pkg, name) => `${pkg}/${name}`;
 const channelOn = (pkg, ch) => ch.on !== P.ch_flip.includes(channelKey(pkg, ch.name));
 const channelsOn = () => (P.ch_flip.includes("watchnext") ? 0 : 1) +
@@ -635,7 +635,7 @@ function choice(id, t, pref, opts, extra = {}) {
 /** A choice picked from a menu under its row (see openMenu) instead of chips: OK opens it, the value shows the pick. */
 function menuChoice(id, t, pref, opts, extra = {}) {
     const items = () => opts.map(([v, l, icon]) => ({
-        l, icon: typeof icon === "string" ? icon : null, check: P[pref] === v,
+        l, icon: typeof icon === "string" ? icon : null, check: P[pref] === v, help: extra.optionHelp?.[v],
         run: () => {
             P[pref] = v;
             extra.after?.();
@@ -702,10 +702,9 @@ const SECTIONS = {
         rows: () => [
             menuChoice("show_row", "When to Show", "row_show", ROW_SHOW, { icon: "visibility", help: "On Down hides the row until you press Down on the remote." }),
             P.row_show !== "always" && menuChoice("apps_when_hidden", "When Hidden", "row_drop", [[false, "Apps Stay"], [true, "Apps Move Down"]], { icon: "vertical_align_bottom", help: "When the shows row hides, the apps stay in place or move down." }),
-            nav("row_name", "Row Name", { icon: "edit", value: rowName(), help: "The name above the row. Automatic uses the name your apps give it.", ok: () => go("rowName") }),
             menuChoice("show_icons", "App Mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "badge", help: "The small app icon on each card. Colour shows it in the app's own colour." }),
             nav("shows_from", "Apps and Rows", { icon: "widgets", value: plural(channelsOn(), "%d row on", "%d rows on"), help: "Choose each app's shows: what you are watching in it, and the rows it offers, like Recommended.", ok: () => go("showSources") }),
-            E.multiYt && menuChoice("yt_opener", "Open YouTube With", "yt_opener", YT_OPENERS, { icon: "play_circle", help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would." }),
+            E.multiYt && nav("yt_opener", "Open YouTube With", { icon: "play_circle", value: YT_OPENERS.find((o) => o[0] === P.yt_opener)[1], ok: () => go("ytOpener"), help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would." }),
             nav("cards_rows", "Rows", { icon: null, value: CARDS_ROWS.find((c) => c[0] === P.cards_rows)[1], help: "How the shows are grouped. Select it to see the choices and the buttons that each one uses.", ok: () => go("cardsRows") }),
             nav("seerr", "Rotten Tomatoes Scores", { icon: "nutrition", value: E.seerr ? "On" : "Off", help: "Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.", ok: () => go("seerrKey") }),
             E.seerr && P.cards_rows !== "mixed" && toggle("seerr_row", "Trending from Seerr", "seerr_trending", { icon: "view_carousel", help: "A row of what's trending this week on your Seerr server, released titles only. Shows in By title and Per channel." }),
@@ -726,7 +725,8 @@ const SECTIONS = {
                 toggle("isl_music", "Music", "isl_music", { icon: "music_note", sub: P.isl_music && !E.listener ? NEEDS.listener : null, help: "Music that plays in other apps, with its controls." }),
                 P.isl_music && menuChoice("isl_idle", "Hide Music When Paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
                 toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", sub: P.isl_alerts && !E.listener ? NEEDS.listener : null, help: "Calls, doorbells and other alerts from apps." }),
-                alerts && menuChoice("isl_privacy", "Alert Privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App Only"], ["hidden", "Calls Only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert." }),
+                alerts && menuChoice("isl_privacy", "Alert Privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App Only"], ["hidden", "Calls Only"]], { icon: "visibility_off", help: "The TV is shared: how much of an alert the room can read.",
+                    optionHelp: { full: "Shows what the alert says, and who is calling.", app: "Shows which app sent an alert, not what it says. Calls show without the caller's name.", hidden: "Shows only calls, without the caller's name. Other alerts stay off Cue." } }),
                 alerts && nav("isl_alert_apps", "Alert Apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps") }),
                 alerts && toggle("isl_overlay", "Alerts Over Apps", "isl_overlay", { icon: "open_in_full", sub: P.isl_overlay ? (E.overlayBlocked ? "Not on this TV" : !E.overlay ? NEEDS.overlay : !E.home ? NEEDS.home : null) : null, help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
                 alerts && menuChoice("isl_alert_time", "Alert Time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
@@ -989,12 +989,9 @@ const PAGES = {
     }),
 
     /* Shows row */
-    rowName: () => ({
-        title: "Row Name",
-        rows: [
-            { id: "field:row_name", field: true, t: "Continue Watching", key: "row_name", enter: () => { const v = (fieldValues.row_name || "").trim(); if (v) { P.row_name = v; back(); } } },
-            pick("automatic", "Automatic", !P.row_name, () => { P.row_name = null; fieldValues.row_name = ""; back(); }),
-        ],
+    ytOpener: () => ({
+        title: "Open YouTube With",
+        rows: YT_OPENERS.map(([k, n]) => pick(`yt:${k}`, n, P.yt_opener === k, () => { P.yt_opener = k; back(); })),
     }),
     showSources: () => ({
         title: "Apps and Rows", full: true, cols: 6, hint: "OK on an app chooses what it adds: the shows you are watching, and its own rows.",
@@ -1312,6 +1309,9 @@ function renderMenu() {
     menu.innerHTML = rows;
     document.getElementById("list").appendChild(menu);
     menu.scrollIntoView({ block: "nearest" });
+    // An option that explains itself shows that in the help line while it has focus.
+    const help = menuState.items[menuState.focus].help;
+    if (help) document.getElementById("help").textContent = help;
 }
 function popup(title, body, buttons) {
     popupState = { title, body, buttons, focus: 0 };
