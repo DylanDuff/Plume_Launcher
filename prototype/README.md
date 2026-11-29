@@ -9,6 +9,9 @@ changes before rebuilding the real settings. Open it in a browser; it needs no b
   (HDMI sources, Seerr, Home set up, adb permission, debug build, more under More).
 - Notes, settings and device flags are kept in the browser's localStorage. Export notes as Markdown,
   grouped by page.
+- **Components** (top bar, or `settings.html#components`) catalogues every kind of part the settings and the
+  control center are built from, at rest and focused, at the Kotlin's sizes, with where each is used, a table of
+  parts that do the same job, and polish flags. Component notes join the Markdown export.
 - The inspector shows the focused row's pref key, string key, condition and the Kotlin behind it.
 
 It is a snapshot: strings, options and conditions were copied from `MainActivity.renderSettings()`,
