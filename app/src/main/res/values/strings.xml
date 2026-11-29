@@ -187,7 +187,7 @@
     <string name="seerr_remove">Turn Off and Remove</string>
     <string name="jellyfin">Jellyfin</string>
     <string name="jellyfin_help">Rows from your own Jellyfin server: Next Up and Recently Added. Enter its address, your user name and password. The TV keeps the sign-in Jellyfin gives back, not the password.</string>
-    <string name="help_jellyfin">Next Up and Recently Added rows from your own Jellyfin server.</string>
+    <string name="help_jellyfin">Details for your Jellyfin cards (year, genres), each shown once, and Next Up and Recently Added rows when your Jellyfin app has none.</string>
     <string name="jellyfin_url">Jellyfin address, e.g. http://192.168.1.10:8096</string>
     <string name="jellyfin_user">Jellyfin user name</string>
     <string name="jellyfin_password">Password</string>
@@ -196,9 +196,9 @@
     <string name="jellyfin_unreachable">Could not reach Jellyfin at this address.</string>
     <string name="jellyfin_remove">Sign Out and Remove</string>
     <string name="jf_next_up">Next Up</string>
-    <string name="help_jf_next_up">The next episode of each show you are watching.</string>
+    <string name="help_jf_next_up">The next episode of each show you are watching. Off to begin with when your Jellyfin app shows its own rows.</string>
     <string name="jf_latest">Recently Added</string>
-    <string name="help_jf_latest">The newest movies and episodes in your libraries.</string>
+    <string name="help_jf_latest">The newest movies and episodes in your libraries. Off to begin with when your Jellyfin app shows its own rows.</string>
     <string name="jf_player">Jellyfin Player</string>
     <string name="help_jf_player">The app Jellyfin cards open in. Only apps that can open a single item are listed.</string>
     <string name="jf_none">None installed</string>

@@ -3458,13 +3458,15 @@ class MainActivity : Activity() {
             },
             R.string.jellyfin to Triple(getString(R.string.jellyfin), Jellyfin.config(this)?.user ?: getString(R.string.off)) { configureJellyfin() },
             R.string.jf_player to Triple(getString(R.string.jf_player), jellyfinPlayer()?.let { appLabel(this, it) ?: it } ?: getString(R.string.jf_none)) { pickJellyfinPlayer() },
-            R.string.jf_next_up to Triple(getString(R.string.jf_next_up), toggle(prefs.getBoolean("jf_next", true))) {
-                prefs.edit().putBoolean("jf_next", !prefs.getBoolean("jf_next", true)).apply()
+            R.string.jf_next_up to Triple(getString(R.string.jf_next_up), toggle(jfRowOn("jf_next"))) {
+                prefs.edit().putBoolean("jf_next", !jfRowOn("jf_next")).apply()
+                jfAt = 0L // switched on, its list is fetched now
                 refreshWatchNext()
                 renderSettings(R.string.jf_next_up)
             },
-            R.string.jf_latest to Triple(getString(R.string.jf_latest), toggle(prefs.getBoolean("jf_latest", true))) {
-                prefs.edit().putBoolean("jf_latest", !prefs.getBoolean("jf_latest", true)).apply()
+            R.string.jf_latest to Triple(getString(R.string.jf_latest), toggle(jfRowOn("jf_latest"))) {
+                prefs.edit().putBoolean("jf_latest", !jfRowOn("jf_latest")).apply()
+                jfAt = 0L // switched on, its list is fetched now
                 refreshWatchNext()
                 renderSettings(R.string.jf_latest)
             },
@@ -6957,20 +6959,21 @@ class MainActivity : Activity() {
      */
     private fun jellyfinRows(hidden: Set<String>): List<Triple<String, String, List<Prog>>> {
         val config = Jellyfin.config(this) ?: return emptyList()
-        val next = prefs.getBoolean("jf_next", true)
-        val latest = prefs.getBoolean("jf_latest", true)
-        if (!next && !latest) return emptyList()
+        val next = jfRowOn("jf_next")
+        val latest = jfRowOn("jf_latest")
         if (System.currentTimeMillis() - jfAt > JF_MS && !jfFetching) {
             jfFetching = true
             val device = jellyfinDevice()
             web.execute {
-                val got = try {
+                val got: Pair<List<Prog>, List<Prog>>? = try {
                     // Details first, for the Jellyfin app's own cards: a new one redraws the rows with its genres.
                     val wanted = jfWanted.filter { !jfInfo.containsKey(it) && it !in jfAsked }
                     jfAsked = jfAsked + wanted
                     val more = Jellyfin.details(config, device, wanted).count { i -> jellyfinId(i.id)?.let { jfInfo.put(it, i) } == null }
                     if (more > 0) ui.post { if (!isDestroyed) { watchKey = null; refreshWatchNext() } }
-                    Jellyfin.nextUp(config, device).map(::jellyfinCard) to Jellyfin.latest(config, device).map(::jellyfinCard)
+                    // Each row only while it is on: with the Jellyfin app's own rows, only the details are wanted.
+                    (if (next) Jellyfin.nextUp(config, device).map(::jellyfinCard) else emptyList()) to
+                        (if (latest) Jellyfin.latest(config, device).map(::jellyfinCard) else emptyList())
                 } catch (e: Exception) {
                     android.util.Log.w("Plume", "Jellyfin rows failed ($e)")
                     null
@@ -7103,6 +7106,13 @@ class MainActivity : Activity() {
     @Volatile private var trendFetching = false
 
     private fun jellyfinOn() = Jellyfin.config(this) != null
+
+    /**
+     * Next Up ([key] "jf_next") or Recently Added ("jf_latest") on Home. Unless switched, it is off while a Jellyfin app
+     * already gives the TV its own rows (Wholphin's Watch Next and Recently Added): then Jellyfin only adds details to
+     * that app's cards, and each item shows once.
+     */
+    private fun jfRowOn(key: String) = prefs.getBoolean(key, publishingPkgs.none { it in JELLYFIN_PLAYERS })
 
     private fun seerrRowOn() = Seerr.config(this) != null && prefs.getBoolean("seerr_trending", true)
 

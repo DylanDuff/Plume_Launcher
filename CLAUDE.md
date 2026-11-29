@@ -127,6 +127,8 @@ on slow TVs). Do not add libraries.
   in `jellyfinPlayer()`: `JELLYFIN_PLAYERS` lists the apps that open an item by id (Wholphin, Jellyfin for Android TV).
   A Jellyfin app's own cards get `Prog.jf` from the item id in their link (`jellyfinItem`); `splitCards` shows each item
   once, in the first row in order (Watch Next before Jellyfin's rows). Ids compare via `jellyfinId` (no hyphens).
+  Next Up / Recently Added default off (`jfRowOn`) while a Jellyfin app publishes rows itself (`publishingPkgs`); the
+  sign-in still adds year and genres to that app's movie cards (`withJellyfinFacts`, `Jellyfin.details` by id, `movieFacts`).
 - **Seerr trending row**: `seerrTrending` adds a `SEERR_TRENDING` source in `splitCards` (`title` / `stack` Grouping only),
   from `Seerr.trending` (released titles, TMDB backdrops). It never blocks the query: the last list is returned and a new
   one fetched in the background every `TREND_MS`, redrawing the rows. Its cards carry `tmdb`, so scores skip the search;
