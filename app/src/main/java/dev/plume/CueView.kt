@@ -32,8 +32,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Cue open is never narrower than this (dp); beside other pills it is exactly this wide. */
+/** Cue open is never narrower than this (dp). */
 private const val MIN_OPEN = 300
+/** Beside other pills the open tile is this wide (dp): room for three buttons beside the art, or a timer's digits. */
+private const val OPEN_BESIDE = 340
 /** How many things show as pills at once, the selected one among them; the rest come into view as you move. */
 private const val MAX_PILLS = 3
 
@@ -334,7 +336,7 @@ internal class CueView(private val a: MainActivity) {
         cueOpen = open
         android.transition.TransitionManager.beginDelayedTransition(cueBar(),
             android.transition.ChangeBounds().setDuration(240).setInterpolator(CUE_EASE))
-        val fit = if (!open) 0 else if (cueBefore.childCount + cueAfter.childCount > 0) dp(MIN_OPEN) else cueOpenWidth()
+        val fit = if (!open) 0 else if (cueBefore.childCount + cueAfter.childCount > 0) dp(OPEN_BESIDE) else cueOpenWidth()
         cue.layoutParams.width = if (open) fit.coerceAtLeast(dp(MIN_OPEN)) else ViewGroup.LayoutParams.WRAP_CONTENT
         // Open or at rest, the tile stays pinned to the top and grows down from there (it never drops below the bar onto
         // the apps). With little room beside the clock it keeps MIN_OPEN and may reach over the clock column's edge.
@@ -350,6 +352,42 @@ internal class CueView(private val a: MainActivity) {
         cueTop.animate().alpha(1f).setStartDelay(140).setDuration(150).withEndAction(null).start()
         cue.findViewById<View>(R.id.cueTimer).animate().alpha(1f).setStartDelay(140).setDuration(150).start()
         cueMore.animate().alpha(1f).setStartDelay(170).setDuration(150).start()
+        placeStack()
+    }
+
+    /**
+     * The row of pills is centred in the top bar, but never over the clock column (the date, the weather, a photo's
+     * credit): moved right just enough to clear it, as long as it stays clear of the control center's button too.
+     */
+    fun MainActivity.placeStack() {
+        val stack = cue.parent as View
+        stack.post {
+            val at = IntArray(2)
+            stack.getLocationInWindow(at)
+            val start = at[0] - stack.translationX.toInt()
+            val clear = clockRight() + dp(16)
+            controlButton.getLocationInWindow(at)
+            val limit = (if (controlButton.isShown && controlButton.width > 0) at[0] else Int.MAX_VALUE) - dp(16)
+            val shift = (clear - start).coerceAtLeast(0).coerceAtMost((limit - start - stack.width).coerceAtLeast(0))
+            if (stack.translationX != shift.toFloat()) {
+                stack.translationX = shift.toFloat()
+                glass.kick(300) // moved without a layout pass: the frost follows
+            }
+        }
+    }
+
+    /** Where the clock column's text ends, in the window: the clock, the date and weather, a photo's credit. */
+    fun MainActivity.clockRight(): Int {
+        val at = IntArray(2)
+        val column = findViewById<View>(R.id.clock).parent as ViewGroup
+        var right = 0
+        for (i in 0 until column.childCount) column.getChildAt(i).takeIf { it.isShown }?.let { v ->
+            // A wrap-content child's right edge is where its text ends; the date row's last child ends the weather.
+            val end = if (v is ViewGroup && v.childCount > 0) v.getChildAt(v.childCount - 1) else v
+            end.getLocationInWindow(at)
+            right = maxOf(right, at[0] + end.width)
+        }
+        return right
     }
 
     /** The tile hangs over the screen: its extra height is taken back, so nothing below it moves. */
@@ -371,14 +409,7 @@ internal class CueView(private val a: MainActivity) {
         val at = IntArray(2)
         bar.getLocationInWindow(at)
         val mid = at[0] + bar.width / 2
-        val column = findViewById<View>(R.id.clock).parent as ViewGroup
-        var left = 0
-        for (i in 0 until column.childCount) column.getChildAt(i).takeIf { it.isShown }?.let { v ->
-            // A wrap-content child's right edge is where its text ends; the date row's last child ends the weather.
-            val end = if (v is ViewGroup && v.childCount > 0) v.getChildAt(v.childCount - 1) else v
-            end.getLocationInWindow(at)
-            left = maxOf(left, at[0] + end.width)
-        }
+        val left = clockRight()
         var right = Int.MAX_VALUE
         controlButton.takeIf { it.isShown && it.width > 0 }?.let { v ->
             v.getLocationInWindow(at)
@@ -553,21 +584,39 @@ internal class CueView(private val a: MainActivity) {
      * last, coming from the right). False when there is none that way.
      */
     fun MainActivity.switchCue(d: Int): Boolean {
-        val at = cueList.indexOfFirst { it.key == cueItem?.key }
+        val at = cueList.indexOfFirst { it.key == (cuePick ?: cueItem?.key) }
         val next = cueList.getOrNull(at + d) ?: return false
         cuePick = next.key
         cueRowAt = Int.MAX_VALUE // showCue puts the cursor on its buttons
-        android.transition.TransitionManager.beginDelayedTransition(cueBar(),
-            android.transition.ChangeBounds().setDuration(240).setInterpolator(CUE_EASE))
-        showCue()
-        if (d < 0) cueItem?.let { cueCol = (it.actions.size - 1).coerceAtLeast(0); bindCue(it, cueOpen) }
-        // The new thing has its own size: the tile follows it without the fade.
-        cue.measure(View.MeasureSpec.makeMeasureSpec(cue.layoutParams.width.coerceAtLeast(0), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
-        cueHang()
-        cue.requestLayout()
-        glass.kick(400)
+        // The content slides out the way you pressed and fades; then the tile takes the next thing's size while the
+        // pills glide and fade into their places, and the new content slides in from the other side.
+        val content = listOf(cueTop, cueMore, cue.findViewById<View>(R.id.cueTimer))
+        val slide = dp(16).toFloat() * d
+        for (v in content) v.animate().cancel()
+        for (v in content) v.animate().alpha(0f).translationX(-slide).setStartDelay(0).setDuration(90).setInterpolator(CUE_EASE).start()
+        ui.removeCallbacks(cueSwitch)
+        cueSwitch = Runnable {
+            android.transition.TransitionManager.beginDelayedTransition(cueBar(), android.transition.TransitionSet()
+                .addTransition(android.transition.Fade()).addTransition(android.transition.ChangeBounds())
+                .setOrdering(android.transition.TransitionSet.ORDERING_TOGETHER).setDuration(260).setInterpolator(CUE_EASE))
+            showCue()
+            if (d < 0) cueItem?.let { cueCol = (it.actions.size - 1).coerceAtLeast(0); bindCue(it, cueOpen) }
+            // The new thing has its own size: the tile follows it without the shape fade.
+            cue.measure(View.MeasureSpec.makeMeasureSpec(cue.layoutParams.width.coerceAtLeast(0), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+            cueHang()
+            cue.requestLayout()
+            glass.kick(500)
+            placeStack()
+            for (v in content) {
+                v.translationX = slide
+                v.animate().alpha(1f).translationX(0f).setStartDelay(60).setDuration(220).setInterpolator(CUE_EASE).start()
+            }
+        }
+        ui.postDelayed(cueSwitch, 90)
         return true
     }
+
+    private var cueSwitch = Runnable {}
 
     /** The other things' pills, [before] and [after] the selected one, at rest: reused, never focusable. */
     fun MainActivity.showPills(before: List<CueItem>, after: List<CueItem>) {

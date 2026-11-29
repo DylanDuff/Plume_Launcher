@@ -72,6 +72,12 @@ Started 2026-11-29, made in the app and the prototype together.
 - [x] An open timer looks like iOS's timer Live Activity: round buttons on the left (pause/resume in orange, then
   cancel and +1 in the ink), its name and the time left large in orange on the right; paused, the time dims.
   Same over apps (the overlay draws with cueBind too).
+- [x] Cue fixes from the TV: the open tile beside other pills is 340dp (buttons were clipped, a timer's digits cut
+  off); timer circles 44dp and digits 40sp; the row of pills moves right to clear the clock column (`placeStack`).
+- [x] Open music: art (64dp) and text on top with the app's mark top right, then the seek bar and buttons across the
+  tile below.
+- [x] Moving between pills: the content slides out the way you pressed and fades, the tile resizes while the pills
+  glide and fade into place, and the new content slides in.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

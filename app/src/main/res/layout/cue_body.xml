@@ -56,7 +56,7 @@
                     android:fontFeatureSettings="tnum"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textSize="44sp" />
+                    android:textSize="40sp" />
             </LinearLayout>
         </LinearLayout>
 

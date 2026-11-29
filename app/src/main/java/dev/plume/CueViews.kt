@@ -92,7 +92,7 @@ internal fun cueBind(
     }
     val art = findViewById<ImageView>(R.id.cueArt)
     // With a camera's snapshot above, the app's picture steps back to the pill's size.
-    val size = dp(if (!open || item.photo != null) 28 else if (sports) 40 else 80)
+    val size = dp(if (!open || item.photo != null) 28 else if (sports) 40 else if (music) 64 else 80)
     if (art.layoutParams.width != size) art.layoutParams = art.layoutParams.apply { width = size; height = size }
     when {
         picture != null -> { art.clearColorFilter(); art.setImageBitmap(picture); art.background = null; art.setPadding(0, 0, 0, 0) }
@@ -110,6 +110,16 @@ internal fun cueBind(
     findViewById<ImageView>(R.id.cueArt2).apply {
         visibility = if (picture2 != null) View.VISIBLE else View.GONE
         setImageBitmap(picture2)
+    }
+    // Open music: the art and the text on top (the app's mark top right), then the bar and the buttons across the tile
+    // under them. Anything else keeps its buttons beside the picture, under the text.
+    val more = findViewById<View>(R.id.cueMore)
+    val across = open && music
+    val home: ViewGroup = if (across) root else findViewById(R.id.cueText)
+    if (more.parent !== home) {
+        (more.parent as ViewGroup).removeView(more)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (across) 12 else 5) }
+        if (across) root.addView(more, root.indexOfChild(findViewById(R.id.cueTop)) + 1, lp) else home.addView(more, lp)
     }
     // Open: the buttons (Home adds the music's bar above them).
     findViewById<View>(R.id.cueMore).visibility = if (open && item.actions.isNotEmpty()) View.VISIBLE else View.GONE
@@ -168,7 +178,7 @@ private fun ViewGroup.bindTimer(item: CueItem, ink: Int, inked: (TextView) -> Un
     findViewById<TextView>(R.id.cueTimerName).apply { text = item.sub.orEmpty(); inked(this) }
     findViewById<TextView>(R.id.cueTimerTime).apply {
         text = item.title
-        textSize = if (item.title.length > 5) 36f else 44f // "1:02:03" a little smaller, so it stays in the tile
+        textSize = if (item.title.length > 5) 32f else 40f // "1:02:03" a little smaller, so it stays in the tile
         inked(this)
         setTextColor(TIMER_ACCENT)
         alpha = if (paused) 0.6f else 1f // paused, the time rests
@@ -181,7 +191,7 @@ private fun ViewGroup.bindTimer(item: CueItem, ink: Int, inked: (TextView) -> Un
         item.actions.forEachIndexed { i, a ->
             val v: View = if (a.icon != 0) ImageView(context).apply {
                 setImageResource(a.icon)
-                val p = dp(13)
+                val p = dp(12)
                 setPadding(p, p, p, p)
             } else TextView(context).apply {
                 text = a.label
@@ -190,7 +200,7 @@ private fun ViewGroup.bindTimer(item: CueItem, ink: Int, inked: (TextView) -> Un
                 gravity = Gravity.CENTER
             }
             v.contentDescription = a.description ?: a.label
-            box.addView(v, LinearLayout.LayoutParams(dp(48), dp(48)).apply { if (i > 0) marginStart = dp(10) })
+            box.addView(v, LinearLayout.LayoutParams(dp(44), dp(44)).apply { if (i > 0) marginStart = dp(8) })
         }
     }
     for (i in 0 until box.childCount) {
