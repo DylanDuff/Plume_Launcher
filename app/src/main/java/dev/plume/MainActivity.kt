@@ -3172,7 +3172,7 @@ class MainActivity : Activity() {
         // Dark: true black, set apart from the home screen by a hairline on its left edge.
         showPanelGlass()
         findViewById<TextView>(R.id.settingsTitle).apply { setTextColor(focusInk()); panelShadow() }
-        for (id in listOf(R.id.settingsCrumb, R.id.settingsHelp)) findViewById<TextView>(id).apply { setTextColor(valueInk()); panelShadow() }
+        for (id in listOf(R.id.settingsHelp)) findViewById<TextView>(id).apply { setTextColor(valueInk()); panelShadow() }
         settingsScrim.background = spotlight.apply { reset() }
         pages.clear()
         settingsScrim.visibility = View.VISIBLE
@@ -4062,20 +4062,12 @@ class MainActivity : Activity() {
             key in pages -> -1.also { while (pages.last() != key) pages.removeAt(pages.size - 1) }
             else -> (if (pages.isEmpty()) 0 else 1).also { pages.add(key) }
         }
-        if (dir != 0) for (v in listOf<View>(settingsList, findViewById(R.id.settingsTitle), findViewById(R.id.settingsCrumb))) {
+        if (dir != 0) for (v in listOf<View>(settingsList, findViewById(R.id.settingsTitle))) {
             v.translationX = dp(32) * dir.toFloat()
             v.alpha = 0f
             v.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(DECELERATE).start()
         }
         findViewById<TextView>(R.id.settingsTitle).text = title
-        findViewById<TextView>(R.id.settingsCrumb).apply {
-            // "‹ Plume Settings": where Back goes, the chevron pointing back. Only sub-pages have one; it brings its own
-            // room above it, so the main list's title can sit close to the top.
-            text = crumb
-            setCompoundDrawablesRelative(arrow(R.drawable.ms_chevron_left, currentTextColor), null, null, null)
-            compoundDrawablePadding = dp(2)
-            visibility = if (crumb == null) View.GONE else View.VISIBLE
-        }
         showHelp(null)
         settingsList.removeAllViews()
         top?.let { settingsList.addView(it) }

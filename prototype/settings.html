@@ -80,10 +80,7 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 #head.slide-l, #list.slide-l { animation: slideL .2s cubic-bezier(0,0,.2,1); }
 @keyframes slideR { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes slideL { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
-/* Header: "‹ Plume Settings" on sub-pages only, where the main list's title would be. Title and help start 16dp in, where the rows' content starts; the crumb's chevron sits just before. */
-#crumb { font-size: 14px; line-height: 18px; padding-left: 12px; color: var(--value); margin: 0 0 4px; display: flex; align-items: center; gap: 2px; }
-#crumb:empty { display: none; }
-#crumb .ms { font-size: 18px; }
+/* Header: the page title only (no crumb), starting 16dp in, where the rows' content starts. */
 #title { font-size: 24px; line-height: 30px; font-weight: 500; padding-left: 16px; color: var(--focus); }
 #scroll {
     flex: 1;
@@ -369,7 +366,7 @@ body.catalogue #catalogue { display: block; }
     <div id="stage">
         <div id="backdrop"></div>
         <div id="panel">
-            <div id="head"><div id="crumb"></div><div id="title"></div></div>
+            <div id="head"><div id="title"></div></div>
             <div id="scroll"><div id="list"></div></div>
             <div id="help"></div>
         </div>
@@ -1351,7 +1348,6 @@ function render() {
     if (page.full) {
         renderFull(page, rows, s.focus);
     } else {
-        document.getElementById("crumb").innerHTML = page.crumb ? `${ms("chevron_left")}${esc(page.crumb)}` : "";
         document.getElementById("title").textContent = page.title;
         document.getElementById("list").innerHTML = listHtml(rows, s.focus, page);
         for (const id of ["head", "list"]) {
