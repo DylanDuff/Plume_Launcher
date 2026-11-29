@@ -819,7 +819,7 @@ const PAGES = {
             !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
             header("Home Screen"),
             nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
-            ...["clock", "apps", "shows", "cue", "style", "screensaver"].map(sectionRow),
+            ...["style", "clock", "apps", "shows", "cue", "screensaver"].map(sectionRow),
             header("TV"),
             sectionRow("remote"),
             nav("backup", "Backup", { icon: "folder", chev: true, help: "Save or restore your display and layout settings.", ok: () => go("backup") }),

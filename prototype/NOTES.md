@@ -4,6 +4,8 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Style sits right under Wallpaper** in the Home screen group: Wallpaper, Style, Clock & Weather,
+  Apps Row, Shows Row, Cue, Screensaver.
 - 2026-11-29: **Live Wallpapers groups scenes by provider** (NASA Earth, Apple Aerial, Amazon Fire TV), as the
   prototype shows, not by category (Nature, Space…) as the app does today. In Kotlin: `pickVideoWallpaper` groups
   `videoScenes()` by `VideoScene.source` instead of `category` (the `nasa_earth`, `apple_aerial` and
