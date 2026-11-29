@@ -33,8 +33,12 @@ uploaded videos stay out of both shuffles.
 - [x] Photo of the Day page with Set as Wallpaper (Bing gives no place name, so the page has no "Today:" line)
 - [x] Shuffle group on the Wallpaper page (Change Every, Shuffle Now)
 
-**Phase 5: shuffle and caching**
-- [ ] Now + next for Unsplash, your photos and scenes; clean-up rules
+**Phase 5: shuffle and caching** (installed 2026-11-29)
+- [x] Now + next for Unsplash, your photos and scenes; clean-up rules. Shuffle Your Photos (Sent from Phone) and
+  Shuffle Scenes (Live Wallpapers) added; Change Every marks Every Day for scenes.
+  Simplified from the plan: your next photo is decoded at its turn (the current one stays until it's ready, then they
+  crossfade) rather than a minute ahead; a scene change uses the existing poster-frame crossfade. Left in the code,
+  unreachable: the folder slideshow engine (folderPhoto, nextPhoto, photoKey…), to remove in a cleanup pass.
 
 ## Decisions
 

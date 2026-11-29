@@ -13,8 +13,9 @@ import java.net.URLEncoder
 
 /**
  * Unsplash photos as the wallpaper, with the user's own access key (Plume ships none). A topic (Unsplash's
- * categories) changes photo on the wallpaper interval; a single photo stays. One JPEG is kept on disk, like Bing's,
- * and deleted when another wallpaper is chosen.
+ * categories) changes photo on the wallpaper interval; a single photo stays. The photo showing is kept on disk, and for
+ * a topic the next one too (fetched ahead, so a change never waits on the network); both go when another wallpaper is
+ * chosen.
  *
  * API guidelines this follows: photos are fetched from the URLs the API returns (with sizing parameters), each photo
  * set as the wallpaper is reported to its download_location, and the photographer is credited on the home screen.
@@ -47,6 +48,9 @@ internal object Unsplash {
     fun topicTitle(choice: String) = choice.removePrefix(TOPIC).substringAfter(':')
 
     fun file(c: Context) = File(c.filesDir, "unsplash.jpg")
+
+    /** A topic's next photo, fetched ahead of its turn. */
+    fun nextFile(c: Context) = File(c.filesDir, "unsplash-next.jpg")
 
     private fun keyFile(c: Context) = AtomicFile(File(c.noBackupFilesDir, "unsplash-key"))
 
@@ -90,9 +94,12 @@ internal object Unsplash {
 
     fun photo(key: String, id: String): Photo = photo(JSONObject(request("photos/${enc(id)}", key)))
 
-    /** Puts [photo] on disk as the wallpaper, sized for the screen, and reports the download as Unsplash asks. */
-    fun download(c: Context, key: String, photo: Photo, width: Int, height: Int) {
-        val part = File(c.filesDir, "unsplash.part")
+    /**
+     * Puts [photo] on disk in [to] (the wallpaper, or the next one), sized for the screen. [report] tells Unsplash it is
+     * used, as it asks; a photo fetched ahead is reported with [report] when it goes on screen instead.
+     */
+    fun download(c: Context, key: String, photo: Photo, width: Int, height: Int, to: File = file(c), report: Boolean = true) {
+        val part = File(c.filesDir, to.nameWithoutExtension + ".part")
         try {
             val sep = if ('?' in photo.raw) '&' else '?'
             connect("${photo.raw}${sep}w=$width&h=$height&fit=crop&crop=entropy&fm=jpg&q=85", null).inputStream.use { input ->
@@ -100,17 +107,20 @@ internal object Unsplash {
             }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(part.path, bounds)
-            if (bounds.outWidth <= 0 || !part.renameTo(file(c))) throw IOException("not a picture")
+            if (bounds.outWidth <= 0 || !part.renameTo(to)) throw IOException("not a picture")
         } finally {
             part.delete()
         }
-        // Reporting is best effort: the photo is already the wallpaper.
-        runCatching { connect(photo.track, key).inputStream.close() }
+        if (report) report(key, photo.track)
+    }
+
+    /** Tells Unsplash a photo is used (its download_location). Best effort: the photo is already the wallpaper. */
+    fun report(key: String, track: String) {
+        runCatching { connect(track, key).inputStream.close() }
     }
 
     fun drop(c: Context) {
-        file(c).delete()
-        File(c.filesDir, "unsplash.part").delete()
+        for (f in listOf(file(c), nextFile(c), File(c.filesDir, "unsplash.part"), File(c.filesDir, "unsplash-next.part"))) f.delete()
     }
 
     private fun photo(p: JSONObject): Photo {

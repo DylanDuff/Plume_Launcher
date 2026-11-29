@@ -527,4 +527,9 @@
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
     </plurals>
+    <string name="shuffle_photos">Shuffle Your Photos</string>
+    <string name="help_shuffle_photos">Every photo you sent, one at a time, changing on the Shuffle interval.</string>
+    <string name="shuffle_scenes">Shuffle Scenes</string>
+    <string name="help_shuffle_scenes">Scenes from the whole collection, changing on the Shuffle interval. The next one downloads in the background; each change downloads a large video, so Every Day or longer is recommended.</string>
+    <string name="every_recommended_scenes">Recommended for scenes</string>
 </resources>

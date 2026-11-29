@@ -655,7 +655,7 @@ class MainActivity : Activity() {
         val controlsRequested = controlItem != null
         front = java.lang.ref.WeakReference(this)
         overlay()?.close() // Plume in front: its own control center, not the one over apps
-        if (currentWallpaper().startsWith("video:")) videoWallpaper.resume()
+        if (shownWallpaper().startsWith("video:")) videoWallpaper.resume()
         returnTo = null // back by another way than Home: the next Home starts again at the first tile
         openedFrom?.get()?.let { tile -> ui.post { if (tile.isAttachedToWindow) settleRow(tile) } }
         openedFrom = null
@@ -1654,6 +1654,8 @@ class MainActivity : Activity() {
 
     private fun wallpaperName(choice: String) = when {
         choice == Bing.CHOICE -> getString(R.string.bing_daily)
+        choice == SHUFFLE_PHOTOS -> getString(R.string.shuffle_photos)
+        choice == SHUFFLE_SCENES -> getString(R.string.shuffle_scenes)
         choice.startsWith("video:") -> videoScenes(this).firstOrNull { "video:${it.file}" == choice }?.name
             ?: choice.removePrefix("video:").substringBeforeLast('.')
         choice.startsWith("folder:") -> getString(R.string.folder_name, choice.substringAfter(':').substringAfter(':'))
@@ -1683,7 +1685,7 @@ class MainActivity : Activity() {
     }
 
     private fun loadWallpaper(decodedUpload: Bitmap? = null) {
-        val choice = currentWallpaper()
+        val choice = shownWallpaper()
         if (wallpaperFadeRunning) {
             // Finish the visible blend before loading the latest selection.
             if (decodedUpload != null || pendingWallpaperLoad?.first != choice) {
@@ -1798,7 +1800,7 @@ class MainActivity : Activity() {
                     showWallpaper()
                     pendingWallpaperLoad?.let { (pendingChoice, decoded) ->
                         pendingWallpaperLoad = null
-                        if (pendingChoice == currentWallpaper()) {
+                        if (pendingChoice == shownWallpaper()) {
                             loadWallpaper(decoded)
                         } else {
                             decoded?.recycle()
@@ -1921,10 +1923,10 @@ class MainActivity : Activity() {
     private fun pickWallpaper(forDark: Boolean, focusOn: String? = null) {
         lastSettings = R.string.wallpaper
         val current = currentWallpaper(forDark)
-        val scene = current.startsWith("video:")
+        val scene = current.startsWith("video:") || current == SHUFFLE_SCENES
         val categories = listOf(
             Tile(getString(R.string.wall_my_photos), cover = R.drawable.wall_cover_photos, captionIcon = R.drawable.ms_smartphone,
-                checked = current.startsWith("file:")) { pickUploads(forDark) },
+                checked = current.startsWith("file:") || current == SHUFFLE_PHOTOS) { pickUploads(forDark) },
             Tile(getString(R.string.video_wallpapers), cover = R.drawable.wall_cover_aerial, captionIcon = R.drawable.ms_movie, checked = scene) { pickVideoWallpaper(forDark) },
             Tile(getString(R.string.unsplash), cover = R.drawable.wall_cover_collection, captionIcon = R.drawable.ms_landscape,
                 checked = Unsplash.isChoice(current)) { pickUnsplash(forDark) },
@@ -1937,9 +1939,9 @@ class MainActivity : Activity() {
             "" to groupTitle(getString(R.string.wall_shuffle_group)),
             getString(R.string.folder_photo_changes) to settingsRow(getString(R.string.folder_photo_changes), getString(PHOTO_EVERY.getValue(photoEvery())),
                 style = RowStyle(R.drawable.ms_schedule, help = getString(R.string.help_photo_every))) { pickPhotoEvery() },
-        ) + listOfNotNull(if (!current.startsWith(Unsplash.TOPIC)) null else getString(R.string.wall_shuffle_now) to
+        ) + listOfNotNull(if (!current.startsWith(Unsplash.TOPIC) && !current.startsWith("shuffle:")) null else getString(R.string.wall_shuffle_now) to
             settingsRow(getString(R.string.wall_shuffle_now), "", style = RowStyle(R.drawable.ms_shuffle, help = getString(R.string.wall_shuffle_now_help))) {
-                nextUnsplash()
+                if (current.startsWith(Unsplash.TOPIC)) nextUnsplash() else nextShuffle()
                 again()
             })
         wallGrid(getString(R.string.wallpaper), listOf(R.string.wall_browse to categories), forDark, "", focusOn ?: getString(R.string.wall_my_photos),
@@ -2014,7 +2016,11 @@ class MainActivity : Activity() {
         val send = Tile(getString(R.string.add_from_phone), icon = R.drawable.ms_qr_code) {
             uploadWallpaper(forDark, applyPhoto = false) { pickUploads(forDark, getString(R.string.add_from_phone)) }
         }
-        val tiles = listOf(send) + uploads.map { (choice, video) ->
+        val shuffle = Tile(getString(R.string.shuffle_photos), icon = R.drawable.ms_shuffle, help = R.string.help_shuffle_photos, checked = current == SHUFFLE_PHOTOS) {
+            startPhotoShuffle(forDark)
+            pickUploads(forDark, getString(R.string.shuffle_photos))
+        }
+        val tiles = listOfNotNull(send, shuffle.takeIf { uploads.size > 1 }) + uploads.map { (choice, video) ->
             Tile(wallpaperName(choice), choice, help = R.string.wall_apply_photo_hint.takeIf { video == null }) {
                 val request = ++photoRequest
                 if (video != null) previewVideo(forDark, video) { pickUploads(forDark, choice) }
@@ -2228,7 +2234,8 @@ class MainActivity : Activity() {
         val dark = prefs.getString("wp_dark", null)
         // Scenes the Aerial Views screensaver plays share this folder: keep them while it's on.
         val screensaver = if (aerialScreensaverOn()) aerialScenes(this).map { it.file }.toSet() else emptySet()
-        val catalogFiles = videoScenes(this).map { it.file }.toSet() - screensaver
+        val shuffle = if (currentWallpaper() == SHUFFLE_SCENES) setOfNotNull(prefs.getString("wp_scene_now", null), prefs.getString("wp_scene_next", null)) else emptySet()
+        val catalogFiles = videoScenes(this).map { it.file }.toSet() - screensaver - shuffle
         dir.listFiles { f -> f.extension.equals("mp4", true) }?.forEach { file ->
             val choice = "video:${file.name}"
             if (file.name in catalogFiles && choice != light && choice != dark) {
@@ -2248,6 +2255,9 @@ class MainActivity : Activity() {
         val providers = allScenes.groupBy { it.source }.entries.sortedByDescending { it.value.size }
         val rows = listOf(
             page(getString(R.string.surprise_me)) { surpriseVideo(forDark) { returnToControl(R.string.surprise_me) } },
+            page(getString(R.string.shuffle_scenes), if (current == SHUFFLE_SCENES) CHOSEN else "") {
+                startSceneShuffle(forDark) { returnToControl(R.string.shuffle_scenes) }
+            },
         ) + providers.map { (source, list) ->
             val name = providerName(source)
             page(name, if (currentScene?.source == source) CHOSEN else "${resources.getQuantityString(R.plurals.n_scenes, list.size, list.size)}  ›") {
@@ -2256,8 +2266,15 @@ class MainActivity : Activity() {
         } + page(getString(R.string.uploaded), "${resources.getQuantityString(R.plurals.n_videos, own.size, own.size)}  ›") {
             pickUploadedVideos(forDark)
         }
-        val styles = rows.map { (title) -> if (title == getString(R.string.uploaded)) RowStyle(R.drawable.ms_smartphone, help = getString(R.string.help_uploaded)) else null }
+        val styles = rows.map { (title) ->
+            when (title) {
+                getString(R.string.uploaded) -> RowStyle(R.drawable.ms_smartphone, help = getString(R.string.help_uploaded))
+                getString(R.string.shuffle_scenes) -> RowStyle(R.drawable.ms_shuffle, help = getString(R.string.help_shuffle_scenes))
+                else -> null
+            }
+        }
         val inUse = when {
+            current == SHUFFLE_SCENES -> 1
             currentScene != null -> rows.indexOfFirst { it.first == providerName(currentScene.source) }
             current.startsWith("video:") -> rows.size - 1
             else -> 0
@@ -2319,7 +2336,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun downloadVideo(forDark: Boolean, item: VideoScene, file: File, onBack: () -> Unit) {
+    private fun downloadVideo(forDark: Boolean, item: VideoScene, file: File, onBack: () -> Unit, done: ((File) -> Unit)? = null) {
         val cancelled = AtomicBoolean(false)
         val status = label(getString(R.string.video_downloading, 0), 16f).apply {
             gravity = Gravity.CENTER_HORIZONTAL
@@ -2355,7 +2372,7 @@ class MainActivity : Activity() {
             }
             ui.post {
                 if (cancelled.get() || isDestroyed) return@post
-                if (ok) previewVideo(forDark, file, onBack)
+                if (ok) done?.invoke(file) ?: previewVideo(forDark, file, onBack)
                 else { toast(getString(R.string.video_download_failed), long = true); onBack() }
             }
         }
@@ -2388,7 +2405,7 @@ class MainActivity : Activity() {
         ), top = preview, back = back)
         pageExit = {
             preview.stopPlayback()
-            if (resumed && currentWallpaper().startsWith("video:")) videoWallpaper.resume()
+            if (resumed && shownWallpaper().startsWith("video:")) videoWallpaper.resume()
         }
         preview.start()
     }
@@ -2432,6 +2449,12 @@ class MainActivity : Activity() {
         }
         updateCredit()
         if (choice == Bing.CHOICE) Bing.refresh(applicationContext, prefs, force = true)
+        if (choice != SHUFFLE_PHOTOS) prefs.edit().remove("wp_shuffle_now").remove("wp_shuffle_round").apply()
+        if (choice != SHUFFLE_SCENES) {
+            sceneFetch?.set(true)
+            prefs.edit().remove("wp_scene_now").remove("wp_scene_next").remove("wp_scene_owned").apply()
+        }
+        if (choice.startsWith(Unsplash.TOPIC)) prefetchUnsplash()
         loadWallpaper(decodedUpload)
     }
 
@@ -2544,24 +2567,147 @@ class MainActivity : Activity() {
     private fun nextUnsplash() {
         val choice = currentWallpaper()
         val key = Unsplash.key(this)
-        if (!choice.startsWith(Unsplash.TOPIC) || key == null || unsplashBusy) return
+        if (!choice.startsWith(Unsplash.TOPIC) || key == null) return
+        val next = Unsplash.nextFile(this)
+        // Not here yet: the photo showing stays, and the change happens when it lands (see prefetchUnsplash).
+        if (!next.isFile) return prefetchUnsplash()
+        if (!next.renameTo(Unsplash.file(this))) return
+        val track = prefs.getString("unsplash_next_track", null)
+        prefs.edit().putString("unsplash_author", prefs.getString("unsplash_next_author", null))
+            .remove("unsplash_next_author").remove("unsplash_next_track").putLong("wp_unsplash_at", System.currentTimeMillis()).apply()
+        thumbCache.remove("$choice|true")
+        loadWallpaper()
+        updateCredit()
+        track?.let { web.execute { Unsplash.report(key, it) } } // used now, so Unsplash hears of it now
+        prefetchUnsplash()
+    }
+
+    /** A topic's next photo, fetched in the background straight after a change, so the next change is instant. */
+    private fun prefetchUnsplash() {
+        val choice = currentWallpaper()
+        val key = Unsplash.key(this)
+        if (!choice.startsWith(Unsplash.TOPIC) || key == null || unsplashBusy || Unsplash.nextFile(this).isFile) return
         unsplashBusy = true
-        prefs.edit().putLong("wp_unsplash_at", System.currentTimeMillis()).apply()
         val (w, h) = unsplashSize()
         web.execute {
-            val photo = runCatching { Unsplash.random(key, Unsplash.topicId(choice)).also { Unsplash.download(this, key, it, w, h) } }
-                .onFailure { android.util.Log.w("Plume", "Unsplash photo failed ($it)") }.getOrNull()
+            val photo = runCatching {
+                Unsplash.random(key, Unsplash.topicId(choice)).also { Unsplash.download(this, key, it, w, h, Unsplash.nextFile(this), report = false) }
+            }.onFailure { android.util.Log.w("Plume", "Unsplash next photo failed ($it)") }.getOrNull()
             ui.post {
                 unsplashBusy = false
                 if (isDestroyed || photo == null) return@post
                 // Another wallpaper was chosen meanwhile: the photo that just landed is not kept.
-                if (!Unsplash.isChoice(currentWallpaper())) return@post Unsplash.drop(this)
-                if (currentWallpaper() != choice) return@post
-                prefs.edit().putString("unsplash_author", photo.author).apply()
-                loadWallpaper()
-                updateCredit()
+                if (currentWallpaper() != choice) return@post Unsplash.nextFile(this).delete().let {}
+                prefs.edit().putString("unsplash_next_author", photo.author).putString("unsplash_next_track", photo.track).apply()
+                // Its turn came while it was on the way: change now.
+                if (System.currentTimeMillis() - prefs.getLong("wp_unsplash_at", 0) >= photoEvery() * 60_000L) nextUnsplash()
             }
         }
+    }
+
+    // ---------- Shuffle Your Photos and Shuffle Scenes ----------
+    // A shuffle is a choice of its own ("shuffle:…"); what it shows now is a plain file: or video: choice (shownWallpaper).
+    // A change only switches to something already on the TV: your photos are local, and the next scene is downloaded
+    // straight after a change. The shuffle's own scenes go once they are done with (see the Plan in prototype/NOTES.md).
+
+    /** What [choice] shows now: a shuffle's current photo or scene; any other choice is itself. */
+    private fun shownWallpaper(choice: String = currentWallpaper()) = when (choice) {
+        SHUFFLE_PHOTOS -> prefs.getString("wp_shuffle_now", null)?.let { "file:$it" } ?: choice
+        SHUFFLE_SCENES -> prefs.getString("wp_scene_now", null)?.let { "video:$it" } ?: choice
+        else -> choice
+    }
+
+    /** The photos you sent (the file names in the wallpaper folder). */
+    private fun sentPhotos() = wallpaperChoices(dark).map { it.second }.filter { it.startsWith("file:") }.map { it.removePrefix("file:") }
+
+    /** Starts Shuffle Your Photos on a photo of this round. */
+    private fun startPhotoShuffle(forDark: Boolean) {
+        val (first, round) = ShufflePick.next(sentPhotos(), emptyList(), null)
+        first ?: return
+        prefs.edit().putString("wp_shuffle_now", first).putString("wp_shuffle_round", round.joinToString("/"))
+            .putLong("wp_shuffle_at", System.currentTimeMillis()).apply()
+        setWallpaper(forDark, SHUFFLE_PHOTOS)
+    }
+
+    /** Starts Shuffle Scenes on a scene already on the TV, or downloads one first; the next one is fetched after. */
+    private fun startSceneShuffle(forDark: Boolean, back: () -> Unit) {
+        val dir = wallpaperDir() ?: return
+        val scenes = videoScenes(this)
+        fun begin(file: String) {
+            prefs.edit().putString("wp_scene_now", file).remove("wp_scene_next").putLong("wp_shuffle_at", System.currentTimeMillis()).apply()
+            setWallpaper(forDark, SHUFFLE_SCENES)
+            back()
+            prefetchScene()
+        }
+        scenes.filter { File(dir, it.file).isFile }.randomOrNull()?.let { return begin(it.file) }
+        val item = scenes.randomOrNull() ?: return
+        downloadVideo(forDark, item, File(dir, item.file), back) { file ->
+            prefs.edit().putStringSet("wp_scene_owned", sceneOwned() + file.name).apply()
+            begin(file.name)
+        }
+    }
+
+    /** Scenes the shuffle downloaded itself: only these are ever deleted by it. */
+    private fun sceneOwned() = prefs.getStringSet("wp_scene_owned", emptySet()).orEmpty()
+
+    private var sceneFetch: AtomicBoolean? = null
+
+    /** The next scene, downloaded in the background (its own thread: a video takes a while). Skipped when space is short. */
+    private fun prefetchScene() {
+        if (currentWallpaper() != SHUFFLE_SCENES || sceneFetch != null) return
+        val dir = wallpaperDir() ?: return
+        if (prefs.getString("wp_scene_next", null)?.let { File(dir, it).isFile } == true) return
+        val now = prefs.getString("wp_scene_now", null)
+        val item = videoScenes(this).filter { it.file != now }.randomOrNull() ?: return
+        val file = File(dir, item.file)
+        if (file.isFile) return prefs.edit().putString("wp_scene_next", item.file).apply()
+        val cancelled = AtomicBoolean(false)
+        sceneFetch = cancelled
+        Thread {
+            // A failure (no network, no space, too big) leaves a partial file behind nowhere: downloadVideoScene deletes it.
+            val ok = downloadVideoScene(item, file, cancelled) {}
+            ui.post {
+                sceneFetch = null
+                if (!ok || isDestroyed) return@post
+                if (currentWallpaper() != SHUFFLE_SCENES) return@post file.delete().let {}
+                prefs.edit().putString("wp_scene_next", item.file).putStringSet("wp_scene_owned", sceneOwned() + item.file).apply()
+                if (System.currentTimeMillis() - prefs.getLong("wp_shuffle_at", 0) >= photoEvery() * 60_000L) nextShuffle()
+            }
+        }.start()
+    }
+
+    /** A shuffle moves on: to the next photo of the round, or to the scene waiting on disk (else it stays as it is). */
+    private fun nextShuffle() {
+        val now = System.currentTimeMillis()
+        when (currentWallpaper()) {
+            SHUFFLE_PHOTOS -> {
+                val round = prefs.getString("wp_shuffle_round", "").orEmpty().split('/').filter { it.isNotEmpty() }
+                val (next, rest) = ShufflePick.next(sentPhotos(), round, prefs.getString("wp_shuffle_now", null))
+                prefs.edit().putString("wp_shuffle_now", next).putString("wp_shuffle_round", rest.joinToString("/")).putLong("wp_shuffle_at", now).apply()
+                loadWallpaper() // the photo showing stays until the next one is decoded, then they crossfade
+            }
+            SHUFFLE_SCENES -> {
+                val dir = wallpaperDir() ?: return
+                val next = prefs.getString("wp_scene_next", null)?.takeIf { File(dir, it).isFile } ?: return prefetchScene()
+                val old = prefs.getString("wp_scene_now", null)
+                prefs.edit().putString("wp_scene_now", next).remove("wp_scene_next").putLong("wp_shuffle_at", now).apply()
+                loadWallpaper()
+                // The outgoing scene goes once the new one plays, then the one after is fetched.
+                ui.postDelayed({
+                    old?.takeIf { it != prefs.getString("wp_scene_now", null) }?.let { dropShuffleScene(dir, it) }
+                    prefetchScene()
+                }, 15_000)
+            }
+        }
+    }
+
+    /** Deletes a scene the shuffle downloaded, unless something else uses it (the screensaver, the other theme). */
+    private fun dropShuffleScene(dir: File, name: String) {
+        if (name !in sceneOwned()) return
+        val inUse = "video:$name".let { it == prefs.getString("wp_light", null) || it == prefs.getString("wp_dark", null) } ||
+            (aerialScreensaverOn() && aerialScenes(this).any { it.file == name })
+        if (!inUse) File(dir, name).delete()
+        prefs.edit().putStringSet("wp_scene_owned", sceneOwned() - name).apply()
     }
 
     /** "Photo by … on Unsplash" under the weather while an Unsplash photo is the wallpaper, as Unsplash asks. */
@@ -2740,7 +2886,9 @@ class MainActivity : Activity() {
                 back()
             }
         }
-        showPage(getString(R.string.folder_photo_changes), rows, PHOTO_EVERY.keys.indexOf(photoEvery()), back = back)
+        val scenes = currentWallpaper() == SHUFFLE_SCENES
+        val styles = PHOTO_EVERY.keys.map { m -> RowStyle(sub = getString(R.string.every_recommended_scenes).takeIf { scenes && m == 1440 }) }
+        showPage(getString(R.string.folder_photo_changes), rows, PHOTO_EVERY.keys.indexOf(photoEvery()), styles = styles, back = back)
     }
 
     // ---------- remote keys ----------
@@ -2821,10 +2969,14 @@ class MainActivity : Activity() {
                 return
             }
             val every = photoEvery() * 60_000L
-            val unsplash = currentWallpaper().startsWith(Unsplash.TOPIC)
-            if (!unsplash && !currentWallpaper().startsWith("folder:")) return
-            val wait = prefs.getLong(if (unsplash) "wp_unsplash_at" else photoAtKey(), 0) + every - System.currentTimeMillis()
-            if (wait <= 0) { if (unsplash) nextUnsplash() else nextPhoto() }
+            val choice = currentWallpaper()
+            val unsplash = choice.startsWith(Unsplash.TOPIC)
+            val shuffle = choice == SHUFFLE_PHOTOS || choice == SHUFFLE_SCENES
+            if (!unsplash && !shuffle) return
+            val wait = prefs.getLong(if (unsplash) "wp_unsplash_at" else "wp_shuffle_at", 0) + every - System.currentTimeMillis()
+            if (wait <= 0) { if (unsplash) nextUnsplash() else nextShuffle() }
+            // Whatever comes next is fetched now, so it is on the TV well before its turn.
+            if (unsplash) prefetchUnsplash() else if (choice == SHUFFLE_SCENES) prefetchScene()
             ui.postDelayed(this, if (wait <= 0) every else wait)
         }
     }
@@ -4220,7 +4372,8 @@ class MainActivity : Activity() {
     }
 
     /** A small picture of a wallpaper (plain ones are their colour), decoded small off the UI thread; [big] for larger pictures. */
-    private fun wallpaperThumb(choice: String, forDark: Boolean, big: Boolean = false) = ImageView(this).apply {
+    private fun wallpaperThumb(shuffleOrChoice: String, forDark: Boolean, big: Boolean = false) = ImageView(this).apply {
+        val choice = shownWallpaper(shuffleOrChoice) // a shuffle's picture is the one showing now
         background = GradientDrawable().apply {
             cornerRadius = dp(if (big) 14 else 8).toFloat()
             setColor(if (choice.startsWith("plain:")) (if (forDark) DARK_BG else 0xFFF3F5F7.toInt()) else ink(.08f))
@@ -7934,6 +8087,9 @@ class MainActivity : Activity() {
         )
         /** Main-list key of the wallpaper card; the keys that open the wallpaper page. */
         const val WALLPAPER_CARD = -2
+        /** The shuffles: what they show now is shownWallpaper(). */
+        const val SHUFFLE_PHOTOS = "shuffle:photos"
+        const val SHUFFLE_SCENES = "shuffle:scenes"
         val WALLPAPER_KEYS = setOf(R.string.wallpaper, R.string.folder_photo_changes)
         /** Rows whose choices are drawn as pictures (see OptionArt). */
         val ROW_ART = mapOf(R.string.row_size to "size", R.string.row_position to "position")
