@@ -228,7 +228,7 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 #full .fs { flex: 1; overflow-y: auto; margin-top: 18px; scrollbar-width: none; padding: 4px; }
 #full .grid { gap: 14px; }
 .app .pic { font-weight: 500; font-size: 15px; }
-.app .badge {
+.tile-row .badge {
     position: absolute;
     top: 14px;
     right: 14px;
@@ -241,7 +241,7 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
     place-items: center;
     box-shadow: 0 1px 3px rgba(0,0,0,.3);
 }
-.app .badge .ms { font-size: 16px; }
+.tile-row .badge .ms { font-size: 16px; }
 .app.out .pic { opacity: .35; }
 
 /* Popups (homePopup) and toasts */
@@ -569,7 +569,6 @@ function wallpaperName(choice = P.wallpaper) {
     if (choice.startsWith("unsplash-photo:")) return "Photo by Ana Ruiz on Unsplash";
     return choice;
 }
-const shuffles = () => P.wallpaper.startsWith("unsplash:");
 
 const PHOTO_EVERY = [[1, "Every Minute"], [5, "Every 5 min"], [10, "Every 10 min"], [15, "Every 15 min"], [30, "Every 30 min"],
     [60, "Every Hour"], [1440, "Every Day"], [10080, "Every Week"], [43200, "Every 30 Days"]];
@@ -836,22 +835,11 @@ const PAGES = {
     wallpaper: () => ({
         title: "Wallpaper",
         rows: [
-            { id: "in_use", t: "In Use", sub: wallpaperName(), thumb: wallpaperLook(), chev: true, help: "Press OK to see this wallpaper's options.", ok: () => go("wpCurrent") },
             header("Browse Wallpapers"),
-            { id: "sent_from_phone", tile: true, t: "Sent from Phone", icon: "smartphone", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpUploads") },
-            { id: "aerial_views", tile: true, t: "Live Wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
-            { id: "unsplash", tile: true, t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey") },
-            { id: "bing_daily", tile: true, t: "Bing", sub: P.wallpaper === "bing" ? "In use" : null, pic: wallpaperLook("bing"), help: "Press OK to try it. Press any button to come back.", ok: () => setWallpaper("bing") },
-        ],
-    }),
-    wpCurrent: () => ({
-        title: wallpaperName(),
-        rows: shuffles() ? [
-            nav("wall_edit_photos", "Edit Photos", { ok: () => go("unsplashTopic", P.wallpaper.split(":")[1]) }),
-            nav("folder_photo_changes", "Change Photo Every", { value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often the next picture shows.", ok: () => go("photoEvery") }),
-            nav("wall_shuffle_now", "Shuffle Now", { ok: () => toast("Next photo") }),
-        ] : [
-            nav("wall_preview", "Preview", { help: "Press any button to go back to settings", ok: () => toast("Shows the wallpaper full screen until a key is pressed") }),
+            { id: "sent_from_phone", tile: true, active: P.wallpaper.startsWith("photo:") || UPLOADS.some((u) => P.wallpaper === `video:${u.replace(/\.mp4$/, "")}`), t: "Sent from Phone", icon: "smartphone", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpUploads") },
+            { id: "aerial_views", tile: true, active: P.wallpaper.startsWith("video:") && !UPLOADS.some((u) => P.wallpaper === `video:${u.replace(/\.mp4$/, "")}`), t: "Live Wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
+            { id: "unsplash", tile: true, active: P.wallpaper.startsWith("unsplash"), t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey") },
+            { id: "bing_daily", tile: true, t: "Bing", active: P.wallpaper === "bing", pic: wallpaperLook("bing"), help: "Press OK to try it. Press any button to come back.", ok: () => setWallpaper("bing") },
         ],
     }),
     photoEvery: () => ({
@@ -900,7 +888,7 @@ const PAGES = {
     unsplash: () => ({
         title: "Unsplash", cols: 2,
         rows: [
-            ...TOPICS.map(([id, name, g]) => ({ id: `topic:${id}`, tile: true, t: name, pic: g, help: "Press OK to see this topic's photos.", ok: () => go("unsplashTopic", id) })),
+            ...TOPICS.map(([id, name, g]) => ({ id: `topic:${id}`, tile: true, t: name, active: P.wallpaper.startsWith(`unsplash:${id}:`), pic: g, help: "Press OK to see this topic's photos.", ok: () => go("unsplashTopic", id) })),
             { id: "unsplash_access_key", tile: true, t: "Access Key", icon: "key", pic: "linear-gradient(135deg,#5f6368,#3c4043)", help: "Change or remove your Unsplash access key.", ok: () => go("unsplashKey") },
         ],
     }),
@@ -910,7 +898,11 @@ const PAGES = {
             title: name,
             rows: [
                 pick("unsplash_shuffle", "Shuffle This Topic", P.wallpaper.startsWith(`unsplash:${id}:`), () => setWallpaper(`unsplash:${id}:${name}`), { help: "A new photo from this topic on the photo interval. Press OK to start it." }),
-                ...[1, 2, 3, 4].map((n) => ({ id: `photo:${n}`, tile: true, t: `Photo by Ana Ruiz`, pic: g, help: "Press OK to set this photo as wallpaper.", ok: () => setWallpaper(`unsplash-photo:${id}${n}`) })),
+                ...(P.wallpaper.startsWith(`unsplash:${id}:`) ? [
+                    nav("folder_photo_changes", "Change Photo Every", { value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often the next picture shows.", ok: () => go("photoEvery") }),
+                    nav("wall_shuffle_now", "Shuffle Now", { ok: () => toast("Next photo") }),
+                ] : []),
+                ...[1, 2, 3, 4].map((n) => ({ id: `photo:${n}`, tile: true, t: `Photo by Ana Ruiz`, active: P.wallpaper === `unsplash-photo:${id}${n}`, pic: g, help: "Press OK to set this photo as wallpaper.", ok: () => setWallpaper(`unsplash-photo:${id}${n}`) })),
                 nav("unsplash_more", "More Photos", { help: "Press OK for the next page of photos.", ok: () => toast("Loading from Unsplash…") }),
             ],
         };
@@ -1371,6 +1363,7 @@ function tileHtml(r, i, lit) {
     }
     return `<div class="tile-row${lit ? " lit" : ""}" data-i="${i}">
         <div class="pic" style="background:${r.pic}">${r.icon ? ms(r.icon, true) : ""}</div>
+        ${r.active ? `<span class="badge">${ms("check")}</span>` : ""}
         <div class="name">${esc(r.t)}</div>${r.sub ? `<div class="second">${esc(r.sub)}</div>` : ""}</div>`;
 }
 
@@ -1641,10 +1634,6 @@ const COMPONENTS = [
             {
                 id: "wallrow", name: "Wallpaper row (main list)",
                 specimens: [{ label: "Wallpaper", r: { t: "Wallpaper", icon: "wallpaper", preview: wall(), sub: "Photo of the day" } }],
-            },
-            {
-                id: "inuse", name: "In use card (Wallpaper page)",
-                specimens: [{ label: "In use", html: (lit) => `<div class="inuse${lit ? " lit" : ""}" style="width:400px"><div class="pic" style="background:${wall()}"></div><div class="txt"><div class="k">In use</div><div class="v">Photo of the day</div></div>${ms("chevron_right")}</div>` }],
             },
             {
                 id: "wtile", name: "Wallpaper tile",

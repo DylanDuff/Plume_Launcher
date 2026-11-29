@@ -4,6 +4,11 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **No In Use row** on the Wallpaper page. The source in use (and, inside Unsplash, the topic or photo
+  in use) has a tick badge at the top right of its picture: a white 22dp circle with a check, the same badge as
+  the app picker. Its options page goes: Change Photo Every and Shuffle Now move onto the active Unsplash topic's
+  page; Preview was only a stand-in for OK on the tile. In Kotlin: drop the `pickWallpaper` summary card and
+  `pickActiveWallpaper`; `wallpaperTile`'s bottom-right tick moves to the top right.
 - 2026-11-29: **Title Case for every settings label**: row, page, group and tile titles, buttons and choice options
   (e.g. Clock & Weather, Sent from Phone, Apps Move Down, Every 30 Min). Small words (a, and, from, of, to, with…)
   stay lower case unless first or last. Help text, second lines and status values stay sentence case, as do
@@ -39,8 +44,8 @@ From the Components page. Nothing decided yet.
 - **On/off**: the switch, and the words On/Off as a value (Alert apps, an app's shows menu).
 - **Pick several**: the app grid with ticks, a list of switches (Seerr seasons), On/Off text. Apps and rows uses
   the tick grid but OK opens a menu.
-- **The wallpaper**: (main-list card now a row, see Decisions) the main-list card and the Wallpaper page's In use card differ in size, type and corners;
-  In use is the only item with a resting fill. Previews come in 145dp and 182dp.
+- **The wallpaper**: settled (row on the main list, ticks on the Wallpaper page). Previews still come in 145dp
+  and 182dp.
 - **Intro text above a list**: 12, 13, 14 and 15sp, three paddings, two opacities.
 - **Opens a page**: some rows have a ›, some only a value, some nothing.
 - **Confirmations**: a popup in some places, a page with two rows in others.
@@ -49,8 +54,6 @@ From the Components page. Nothing decided yet.
 
 ## Open: labels that don't match the page they open
 
-- In use → titled with the wallpaper's name (e.g. "Photo of the day").
-- Edit photos → opens the Unsplash topic's page.
 - Unsplash's Access key tile → opens a page titled Unsplash.
 - Updates → opens "What's new in 1.8".
 - Bing (was Photo of the day) applies at once while the other wallpaper tiles open a page; nothing on the tile says so.
