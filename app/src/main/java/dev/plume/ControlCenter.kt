@@ -66,9 +66,9 @@ internal interface ControlHost {
 
 /**
  * The control center, laid out as Google TV's own panel, in Plume's glass: a full-height card on the right. At the
- * top, the date and time, with Android's settings (the gear) and Plume's settings where Google TV has the profile.
- * Then the quick tiles two across, in Google TV's places ([GRID]), now playing and timers where it lists
- * notifications ([CARDS]), and power in the footer where it has help. The places are fixed, as on Google TV; an item
+ * top, the date and time, with power, Plume's settings and Android's settings (the gear) where Google TV has the
+ * profile. Then the quick tiles two across, in Google TV's places ([GRID]), and now playing and timers where it lists
+ * notifications ([CARDS]). No footer. The places are fixed, as on Google TV; an item
  * that isn't there (no inputs, nothing playing) leaves the rest to close up.
  *
  * On the home screen it is a view over the page, not a popup window: MainActivity hands it every key while it is open
@@ -258,7 +258,7 @@ internal class ControlCenter(private val h: ControlHost) {
                 clipChildren = false
                 addView(buttons)
                 addView(name, LinearLayout.LayoutParams(match, h.dp(20)).apply { topMargin = h.dp(4) })
-            }, LinearLayout.LayoutParams(h.dp(BUTTON * 2 + 8 + 24), wrap))
+            }, LinearLayout.LayoutParams(h.dp(BUTTON * HEADER.size + 8 * (HEADER.size - 1) + 24), wrap))
         }, LinearLayout.LayoutParams(match, wrap))
         clock()
 
@@ -277,18 +277,6 @@ internal class ControlCenter(private val h: ControlHost) {
         CARDS.mapNotNull { byKey[it] }.forEach { t ->
             panel.addView(card(t), LinearLayout.LayoutParams(inner, h.dp(CARD_H)).apply { topMargin = h.dp(GAP) }) // the grid's own gap
         }
-
-        // The footer, at the bottom of the card: Plume's name where Google TV has its own, power where it has help.
-        panel.addView(View(h.context), LinearLayout.LayoutParams(1, 0, 1f))
-        panel.addView(LinearLayout(h.context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(h.label("Plume", 15f).apply { // the brand, as Google TV writes its own
-                setTextColor(h.ink.rest())
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                h.shadow(this)
-            }, LinearLayout.LayoutParams(0, wrap, 1f))
-            byKey[FOOTER]?.let { addView(button(it, FOOTER_BUTTON), LinearLayout.LayoutParams(h.dp(FOOTER_BUTTON), h.dp(FOOTER_BUTTON))) }
-        }, LinearLayout.LayoutParams(match, wrap))
 
         val target = views(panel).firstOrNull { it.getTag(R.id.controlTile) == (focus ?: DEFAULT) } ?: views(panel).firstOrNull()
         target?.requestFocus()
@@ -445,7 +433,7 @@ internal class ControlCenter(private val h: ControlHost) {
         }
     }
 
-    /** A round icon button (the header's two, and power). A dot on it says it has something to tell. */
+    /** A round icon button (the header's). A dot on it says it has something to tell. */
     private fun button(t: ControlTile, size: Int): View {
         val icon = ImageView(h.context)
         val dot = View(h.context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(MainActivity.BADGE) } }
@@ -602,15 +590,13 @@ internal class ControlCenter(private val h: ControlHost) {
     }
 
     companion object {
-        /** The header's buttons: Plume's settings, then the TV's (the gear, at the edge). The TV's opens focused: DEFAULT. */
-        val HEADER = listOf("plume", "system")
+        /** The header's buttons: power, Plume's settings, then the TV's (the gear, at the edge). The TV's opens focused: DEFAULT. */
+        val HEADER = listOf("power", "plume", "system")
         const val DEFAULT = "system"
         /** Google TV's quick tiles, two across; its Google Home tile is Recent apps here. */
         val GRID = listOf("screensaver", "sources", "display", "sound", "wifi", "recents", "bluetooth", "accessibility")
         /** Where Google TV lists notifications. */
         val CARDS = listOf("media", "timer")
-        /** Where Google TV has help. */
-        const val FOOTER = "power"
         const val FIRST = "system" // focus on opening, as Google TV's gear
         const val WIDTH = 272 // dp, Google TV's panel on a 960dp-wide screen
         const val EDGE_X = 24 // dp from the screen's right edge
@@ -625,6 +611,5 @@ internal class ControlCenter(private val h: ControlHost) {
         const val FADE_MS = 160L
         const val RADIUS = 12 // dp: tiles and cards are rounded rectangles, not Google TV's pills
         const val BUTTON = 40 // dp, a header button
-        const val FOOTER_BUTTON = 34
     }
 }

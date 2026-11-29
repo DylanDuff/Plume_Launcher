@@ -92,6 +92,7 @@ Started 2026-11-29, made in the app and the prototype together.
 - [x] Shade: the now-playing card keeps play/pause in its circle, drawn at 13dp (they fill their box) with play nudged 1dp right.
 - [x] Smooth Volume removed (setting and feature): the Home service always filters keys except on Fire OS.
 - [x] Appearance: Clock & Weather sits below Glass.
+- [x] Shade: no footer (the Plume label is gone); power joins the header: power, Plume Settings, Settings.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

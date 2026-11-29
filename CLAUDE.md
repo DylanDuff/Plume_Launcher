@@ -46,8 +46,8 @@ on slow TVs). Do not add libraries.
 
 - The top bar has one icon (`controlButton`); everything else is in `ControlCenter`, a full-height card on the right
   laid out as Google TV's own panel (a view added to `root`, not a PopupWindow). `MainActivity.controlTiles()` defines
-  each item's icon, live status and action; `ControlCenter`'s `HEADER`/`GRID`/`CARDS`/`FOOTER` give each key its
-  fixed place (Google TV's Google Home slot is Recent apps). No moving or hiding. A missing item closes the gap.
+  each item's icon, live status and action; `ControlCenter`'s `HEADER` (power, Plume, system)/`GRID`/`CARDS` give each key its
+  fixed place (no footer) (Google TV's Google Home slot is Recent apps). No moving or hiding. A missing item closes the gap.
 - Settings items open the TV's own screens where it has them: Sound uses `TV_SOUND` (TCL's overlay menu) before
   Android's page; Bluetooth falls back to Remotes & accessories (`TV_ACCESSORIES`). `openSettings(action, also=)`.
 - While it is open, `routeKey` hands it every key (`controls.key`) and `homeFocusable(false)` blocks the page.
