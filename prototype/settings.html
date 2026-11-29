@@ -143,6 +143,12 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 .end > .ms { font-size: 22px; margin-left: 6px; }
 .end > .ms.ext { font-size: 18px; }
 
+/* Menu under a row (popupMenu): #F7F8FA card, radius 12, 6dp padding, rows at least 40dp, 2dp apart. */
+#list { position: relative; }
+.menu { position: absolute; left: 0; right: 0; z-index: 5; background: #F7F8FA; border-radius: 12px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.08); }
+.menu .row { min-height: 40px; margin-top: 2px; }
+.menu .row:first-child { margin-top: 0; }
+
 /* Switch (switch()): one track and one knob; on and off differ only in the track's colour and the knob's side. */
 .switch { width: 44px; height: 24px; border-radius: 12px; position: relative; flex: none; background: rgba(var(--fg), .2); transition: background-color .16s; }
 .lit .switch { background: rgba(var(--fg), .28); }
@@ -646,6 +652,17 @@ function choice(id, t, pref, opts, extra = {}) {
         picked: P[pref], value: opts[index()][1], ...extra,
     };
 }
+/** A choice picked from a menu under its row (see openMenu) instead of chips: OK opens it, the value shows the pick. */
+function menuChoice(id, t, pref, opts, extra = {}) {
+    const items = () => opts.map(([v, l, icon]) => ({
+        l, icon: typeof icon === "string" ? icon : null, check: P[pref] === v,
+        run: () => {
+            P[pref] = v;
+            extra.after?.();
+        },
+    }));
+    return { id, t, pref, menu: true, value: (opts.find((o) => o[0] === P[pref]) ?? opts[0])[1], ok: () => openMenu(items()), ...extra };
+}
 function toggle(id, t, pref, extra = {}) {
     const obj = extra.env ? E : P;
     return {
@@ -744,7 +761,7 @@ const SECTIONS = {
         help: "Hold OK on a top-bar icon to edit the top bar.",
         summary: () => `${THEMES.find((x) => x[0] === P.theme)[1]} · ${P.glass_style === "frosted" ? "Frosted" : "Off"}`,
         rows: () => [
-            choice("theme", "Theme", "theme", THEMES, {
+            menuChoice("theme", "Theme", "theme", THEMES, {
                 icon: "contrast",
                 help: P.theme === "auto" ? autoNote() : P.theme === "wallpaper" ? "Wallpaper picks light or dark from your picture, and the glass takes its colours." : "Auto is light from sunrise to sunset and dark at night.",
                 after: restart,
@@ -1250,6 +1267,7 @@ function sectionRow(key) {
 let stack = [{ id: "main", arg: null, focus: 0 }];
 let panelOpen = true;
 let popupState = null;
+let menuState = null; // { row, items: [{ l, icon, check, run }], focus }
 let lastKey = null; // the page shown last render, to decide the slide direction
 let current = null; // { page, rows } of the last render
 
@@ -1292,6 +1310,28 @@ function toast(msg) {
     t.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+/** A menu anchored under the focused row, as the control shade's Timers menu (popupMenu): Up and Down move,
+ * OK runs an item and closes the menu, Back closes it. It opens on the item in use. */
+function openMenu(items) {
+    menuState = { row: here().focus, items, focus: Math.max(0, items.findIndex((x) => x.check)) };
+}
+function runMenu(k) {
+    const item = menuState.items[k];
+    menuState = null;
+    item.run();
+}
+function renderMenu() {
+    if (!menuState || current.page.full) return;
+    const anchor = document.querySelector(`#list [data-i="${menuState.row}"]`);
+    if (!anchor) return (menuState = null);
+    const rows = menuState.items.map((x, k) => rowHtml({ t: x.l, icon: x.icon, check: x.check }, k, k === menuState.focus).replace("data-i=", "data-m=")).join("");
+    const menu = document.createElement("div");
+    menu.className = "menu";
+    menu.style.top = `${anchor.offsetTop + anchor.offsetHeight + 8}px`;
+    menu.innerHTML = rows;
+    document.getElementById("list").appendChild(menu);
+    menu.scrollIntoView({ block: "nearest" });
 }
 function popup(title, body, buttons) {
     popupState = { title, body, buttons, focus: 0 };
@@ -1342,6 +1382,7 @@ function render() {
         if (input && document.activeElement !== input) input.focus({ preventScroll: true });
         if (!input && document.activeElement?.closest?.("#stage")) document.activeElement.blur();
     }
+    renderMenu();
     renderPopup();
     savePlace();
 }
@@ -1398,6 +1439,7 @@ function rowHtml(r, i, lit) {
             end += `<span class="val">${arrows ? ms("chevron_left") : ""}${esc(r.value)}${arrows ? ms("chevron_right") : ""}</span>`;
         }
         if (r.chev) end += ms("chevron_right");
+        if (r.menu) end += ms("unfold_more");
     }
     if (r.ext) end += ms("open_in_new", false, "ext");
     if (r.preview) end += `<div class="preview" style="background:${r.preview}"></div>`;
@@ -1528,6 +1570,16 @@ function handleKey(e) {
         }
         return;
     }
+    if (menuState) {
+        const m = menuState;
+        if (keys[e.key] === "up") m.focus = Math.max(0, m.focus - 1);
+        else if (keys[e.key] === "down") m.focus = Math.min(m.items.length - 1, m.focus + 1);
+        else if (e.key === "Enter") runMenu(m.focus);
+        else if (e.key === "Escape" || e.key === "Backspace") menuState = null;
+        else if (!keys[e.key]) return;
+        e.preventDefault();
+        return render();
+    }
     if (popupState) {
         const p = popupState;
         if (keys[e.key] === "up" || keys[e.key] === "down") p.focus = (p.focus + (keys[e.key] === "down" ? 1 : -1) + p.buttons.length) % p.buttons.length;
@@ -1554,6 +1606,12 @@ document.getElementById("stage").addEventListener("click", (e) => {
         panelOpen = true;
         return render();
     }
+    const m = e.target.closest("[data-m]");
+    if (m && menuState) {
+        runMenu(+m.dataset.m);
+        return render();
+    }
+    if (menuState) menuState = null; // a click elsewhere closes the menu
     const b = e.target.closest("[data-b]");
     if (b && popupState) {
         const fn = popupState.buttons[+b.dataset.b][1];
@@ -1646,6 +1704,10 @@ const COMPONENTS = [
             {
                 id: "art", name: "Picture choices",
                 specimens: [{ label: "Size", r: { t: "Size", icon: "format_size", art: "size", opts: opts("Standard", "Large", "Largest"), picked: 0 } }],
+            },
+            {
+                id: "menu", name: "Menu under a row",
+                specimens: [{ label: "Theme", html: (lit) => `<div style="width:384px">${rowHtml({ t: "Theme", icon: "contrast", value: "Light", menu: true }, 0, !lit)}<div class="menu" style="position:static;margin-top:8px">${THEMES.map(([v, l, icon], k) => rowHtml({ t: l, icon, check: k === 0 }, k, lit && k === 1)).join("")}</div></div>` }],
             },
             {
                 id: "stepped", name: "Stepped value ‹ ›",

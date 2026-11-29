@@ -4,6 +4,11 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Theme is picked from a menu**, the control shade's Timers menu (`popupMenu`/`holdMenu`): the row
+  shows the theme with an up-down mark; OK opens a card under the row (#F7F8FA, radius 12, 6dp padding, rows
+  40dp+, icon per theme, ✓ on the one in use, focus starts there); Up/Down move, OK picks and closes, Back
+  closes. No chips, and Left/Right do nothing on it. In Kotlin: Theme's row action calls `popupMenu` anchored to
+  the row instead of `steps[R.string.theme]`.
 - 2026-11-29: **Help text voice.** Short, and it doesn't name Plume (the TV is already showing Plume); it names
   settings by their labels. Permission second lines are a few words (Home, Control Shade, remote keys / Cue, Now
   Playing / Cue alerts over apps / Screensaver timing, Home / Shows row). Help now says "Control Shade" where it
