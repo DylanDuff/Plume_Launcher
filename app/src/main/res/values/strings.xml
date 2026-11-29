@@ -215,6 +215,7 @@
     <string name="seerr_row">Trending from Seerr</string>
     <string name="help_seerr_row">A row of what\'s trending this week on your Seerr server, released titles only. Shows when Grouping isn\'t Merged.</string>
     <string name="seerr_trending">Seerr · Trending</string>
+    <string name="trending">Trending</string>
     <string name="seerr_movie">Movie</string>
     <string name="seerr_tv">TV series</string>
     <string name="seerr_request">Request</string>

@@ -44,14 +44,15 @@ internal class KeyCap(private val stroke: Float, private val padX: Float, privat
     }
 }
 
-internal class KeyIcon(private val icon: Drawable, private val size: Int) : ReplacementSpan() {
-    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?) = size
+/** [size] high, and [width] wide (a wordmark is wider than tall). */
+internal class KeyIcon(private val icon: Drawable, private val size: Int, private val width: Int = size) : ReplacementSpan() {
+    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?) = width
 
     override fun draw(c: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
         val m = paint.fontMetrics
         val centre = y + (m.ascent + m.descent) / 2 // the middle of the text, not of the line
         icon.setTint(paint.color)
-        icon.setBounds(x.toInt(), (centre - size / 2f).toInt(), x.toInt() + size, (centre + size / 2f).toInt())
+        icon.setBounds(x.toInt(), (centre - size / 2f).toInt(), x.toInt() + width, (centre + size / 2f).toInt())
         icon.draw(c)
     }
 }

@@ -7529,7 +7529,7 @@ class MainActivity : Activity() {
     private var switchX = 0
 
     /** What the row is called: its own name when mixed, else the source on show. */
-    private fun rowTitle(): String {
+    private fun rowTitle(): CharSequence {
         val cur = cardCurrent
         if (cardsMode() == ShowRows.MIXED || cur == null) return rowName()
         return rowLabel(cur)
@@ -7694,7 +7694,27 @@ class MainActivity : Activity() {
     }
 
     /** A row's title; the one being moved is marked, so it's clear what Up and Down move. */
-    private fun rowLabel(s: CardSource) = if (s.key == movingRow) "↕  ${s.title}" else s.title
+    /**
+     * A row's title: its provider's mark in place of the provider's name where there is a plain mark (drawn in the
+     * title's own colour, so it follows the ink), else the name as it is. "↕" leads while the row is being moved.
+     */
+    private fun rowLabel(s: CardSource): CharSequence {
+        val moving = if (s.key == movingRow) "↕  " else ""
+        val (mark, name) = rowMark(s.key) ?: return moving + s.title
+        val h = (watchTitle.textSize * 0.85f).toInt()
+        val w = if (mark.intrinsicWidth > 0 && mark.intrinsicHeight > 0) (h * mark.intrinsicWidth / mark.intrinsicHeight).coerceIn(h, h * 4) else h
+        return SpannableStringBuilder(moving).append(" ", KeyIcon(mark.mutate(), h, w), 0).append("  ").append(name)
+    }
+
+    /** A row's provider mark and its name without the provider: Seerr's and Jellyfin's rows, and apps' rows with a plain mark. */
+    private fun rowMark(key: String): Pair<Drawable, String>? = when {
+        key == SEERR_TRENDING -> getDrawable(R.drawable.logo_seerr_mark)!! to getString(R.string.trending)
+        key == JELLYFIN_LATEST -> getDrawable(R.drawable.logo_jellyfin_mark)!! to getString(R.string.jf_latest)
+        '/' in key && !key.startsWith(WATCH_NEXT) -> sourceMark(key.substringBefore('/'), Color.WHITE)
+            ?.takeIf { it.second } // a plain mark; an app's whole icon would be a blot in a line of text
+            ?.let { it.first to titleCase(key.substringAfter('/')) }
+        else -> null
+    }
 
     private fun startRowMove(key: String) {
         rowsBefore = rowKeys()
