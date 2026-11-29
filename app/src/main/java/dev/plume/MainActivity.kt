@@ -224,6 +224,10 @@ internal fun titleCase(s: String): String {
     }.joinToString(" ")
 }
 
+/** A show's facts for its detail line: the year it started, two genres and its [seasons] ("2019 · Drama, Comedy · 3 Seasons"). */
+internal fun showFacts(year: Int?, genres: List<String>, seasons: String?): String? =
+    listOfNotNull(year?.toString(), genres.take(2).joinToString(", ").ifEmpty { null }, seasons).joinToString(" · ").ifEmpty { null }
+
 internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }
 
 private val SEASON_SUFFIX = Regex("""^(.*?\S)\s*(?:[-–—:|]\s*|\(\s*)?(?:season|series)\s+(\d{1,3})\s*\)?$""", RegexOption.IGNORE_CASE)
@@ -7004,7 +7008,11 @@ class MainActivity : Activity() {
     private fun jellyfinCard(i: Jellyfin.Item): Prog {
         val left = if (i.runTicks > 0 && i.positionTicks > 10_000_000L && i.positionTicks < i.runTicks) timeLeft((i.runTicks - i.positionTicks) / 10_000) else null
         val episode = if (i.season != null && i.episode != null) getString(R.string.season_episode, i.season.toString(), i.episode.toString()) else null
-        val facts = if (i.movie) movieFacts(i.year, i.genres, left != null) else listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }
+        val facts = when {
+            i.movie -> movieFacts(i.year, i.genres, left != null)
+            episode == null -> showFacts(i.year, i.genres, i.seasons?.let { resources.getQuantityString(R.plurals.jf_seasons, it, it) }) // a show itself
+            else -> listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }
+        }
         val sub = listOfNotNull(facts, left).joinToString(" - ")
         val progress = if (i.runTicks > 0) (i.positionTicks * 100 / i.runTicks).toInt().coerceIn(0, 100) else 0
         // "ch:" so it reads as a row's card (Hide this show); the player's mark on it, as it opens there.

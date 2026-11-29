@@ -23,6 +23,7 @@ internal object Jellyfin {
     class Item(
         val id: String, val movie: Boolean, val title: String, val episodeName: String?, val season: Int?, val episode: Int?,
         val year: Int?, val runTicks: Long, val positionTicks: Long, val image: String?, val genres: List<String> = emptyList(),
+        val seasons: Int? = null, // a show's: how many seasons it has
     )
 
     /** The server turned the sign-in or the token down. */
@@ -85,11 +86,28 @@ internal object Jellyfin {
     fun nextUp(config: Config, device: String, max: Int = 20): List<Item> =
         items(config, JSONObject(request(config.url, "Shows/NextUp?userId=${config.userId}&limit=$max&enableUserData=true$FIELDS", config.token, device)).optJSONArray("Items"))
 
-    /** What came into the libraries last: movies and shows (a show's new episodes as one card). */
-    fun latest(config: Config, device: String, max: Int = 20): List<Item> =
-        items(config, JSONArray(request(config.url, "Users/${config.userId}/Items/Latest?limit=$max&includeItemTypes=Movie,Episode&enableUserData=true$FIELDS", config.token, device)))
+    /**
+     * What came into the libraries last: movies, and shows as the show itself (its genres, year and seasons), however
+     * many of its episodes came in, each once, in the order they came.
+     */
+    fun latest(config: Config, device: String, max: Int = 20): List<Item> {
+        val list = JSONArray(request(config.url, "Users/${config.userId}/Items/Latest?limit=$max&includeItemTypes=Movie,Episode&enableUserData=true$FIELDS", config.token, device))
+        // Each entry as (its own item, or the show it belongs to): new episodes stand for their show.
+        val entries = (0 until list.length()).map { list.getJSONObject(it) }.mapNotNull { o ->
+            when (o.optString("Type")) {
+                "Episode" -> o.optString("SeriesId").takeIf { it.isNotEmpty() }?.let { null to it }
+                else -> o to null
+            }
+        }
+        val showIds = entries.mapNotNull { it.second }.distinct()
+        val shows = if (showIds.isEmpty()) emptyMap() else {
+            val got = JSONObject(request(config.url, "Users/${config.userId}/Items?ids=${showIds.joinToString(",")}&enableUserData=true$FIELDS", config.token, device)).optJSONArray("Items")
+            (0 until (got?.length() ?: 0)).map { got!!.getJSONObject(it) }.associateBy { it.optString("Id") }
+        }
+        return entries.mapNotNull { (own, show) -> (own ?: shows[show])?.let { item(config, it) } }.distinctBy { it.id }
+    }
 
-    private const val FIELDS = "&fields=PrimaryImageAspectRatio,Genres&enableImageTypes=Primary,Backdrop,Thumb&imageTypeLimit=1"
+    private const val FIELDS = "&fields=PrimaryImageAspectRatio,Genres,ChildCount&enableImageTypes=Primary,Backdrop,Thumb&imageTypeLimit=1"
 
     private fun items(config: Config, list: JSONArray?): List<Item> =
         (0 until (list?.length() ?: 0)).mapNotNull { i -> item(config, list!!.getJSONObject(i)) }
@@ -108,6 +126,7 @@ internal object Jellyfin {
             year = int("ProductionYear"), runTicks = o.optLong("RunTimeTicks"), positionTicks = user?.optLong("PlaybackPositionTicks") ?: 0L,
             image = image(config, o, episode),
             genres = o.optJSONArray("Genres")?.let { g -> (0 until g.length()).map { g.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
+            seasons = if (type == "Series") int("ChildCount")?.takeIf { it > 0 } else null,
         )
     }
 
