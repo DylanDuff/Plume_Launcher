@@ -239,9 +239,9 @@ internal class CueView(private val a: MainActivity) {
             icon = R.drawable.ic_music_note, mono = art == null, image = art, since = now,
             until = if (!playing && !cue.isFocused && idle > 0L) now + (idle - (clock - pausedAt)) else Long.MAX_VALUE,
             actions = listOfNotNull(
-                CueAction(R.drawable.ic_skip_previous, description = getString(R.string.media_previous)) { t.skipToPrevious() }.takeIf { prev },
-                CueAction(if (playing) R.drawable.ic_pause else R.drawable.ic_play, description = getString(R.string.media_play_pause)) { if (mediaPlaying(media)) t.pause() else t.play() },
-                CueAction(R.drawable.ic_skip_next, description = getString(R.string.media_next)) { t.skipToNext() }.takeIf { next },
+                CueAction(R.drawable.so_skip_previous_fill, description = getString(R.string.media_previous)) { t.skipToPrevious() }.takeIf { prev },
+                CueAction(if (playing) R.drawable.so_pause_fill else R.drawable.so_play_fill, description = getString(R.string.media_play_pause)) { if (mediaPlaying(media)) t.pause() else t.play() },
+                CueAction(R.drawable.so_skip_next_fill, description = getString(R.string.media_next)) { t.skipToNext() }.takeIf { next },
             ),
             description = listOfNotNull(title, who, app).joinToString(", "))
     }

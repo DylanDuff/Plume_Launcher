@@ -134,11 +134,10 @@ internal fun cueBind(
         actions.removeAllViews()
         actions.tag = tag
         item.actions.forEachIndexed { i, a ->
-            val big = music && (a.icon == R.drawable.ic_pause || a.icon == R.drawable.ic_play)
+            val big = music && (a.icon == R.drawable.so_pause_fill || a.icon == R.drawable.so_play_fill)
             val v: View = if (a.icon != 0) ImageView(context).apply {
                 setImageResource(a.icon)
-                val p = dp(if (big) 9 else 8)
-                setPadding(p, p, p, p)
+                cueIconPadding(this, a.icon, dp(if (big) 14 else 12))
             } else TextView(context).apply {
                 text = a.label
                 textSize = 15f
@@ -177,7 +176,7 @@ private const val TIMER_ACCENT = 0xFFFF9F0A.toInt()
  */
 private fun ViewGroup.bindTimer(item: CueItem, ink: Int, inked: (TextView) -> Unit, picked: Int) {
     contentDescription = item.description ?: listOfNotNull(item.title, item.sub).joinToString(", ")
-    val paused = item.actions.firstOrNull()?.icon == R.drawable.ic_play
+    val paused = item.actions.firstOrNull()?.icon == R.drawable.so_play_fill
     findViewById<TextView>(R.id.cueTimerName).apply { text = item.sub.orEmpty(); inked(this) }
     findViewById<TextView>(R.id.cueTimerTime).apply {
         text = item.title
@@ -194,8 +193,7 @@ private fun ViewGroup.bindTimer(item: CueItem, ink: Int, inked: (TextView) -> Un
         item.actions.forEachIndexed { i, a ->
             val v: View = if (a.icon != 0) ImageView(context).apply {
                 setImageResource(a.icon)
-                val p = dp(12)
-                setPadding(p, p, p, p)
+                cueIconPadding(this, a.icon, dp(14))
             } else TextView(context).apply {
                 text = a.label
                 textSize = 15f
@@ -273,4 +271,13 @@ internal class EqBars @JvmOverloads constructor(context: Context, attrs: Attribu
         val PLAYING = floatArrayOf(0.6f, 1f, 0.75f)
         val PAUSED = floatArrayOf(0.3f, 0.5f, 0.4f)
     }
+}
+
+/**
+ * Cue's buttons are Solar's filled icons, the same as the control center's player card. They fill their whole 24-unit
+ * box, so they get more padding than a Material icon did; a play triangle's weight sits left, so it moves 1dp right.
+ */
+private fun cueIconPadding(v: ImageView, icon: Int, p: Int) {
+    val nudge = if (icon == R.drawable.so_play_fill) (v.resources.displayMetrics.density + 0.5f).toInt() else 0
+    v.setPadding(p + nudge, p, p - nudge, p)
 }

@@ -131,11 +131,11 @@ internal class ControlMedia(private val h: ControlHost, private val tile: Contro
         setOnFocusChangeListener { v, focused -> paint(v as FrameLayout, focused) }
     }
 
-    /** Focused: a solid circle in the ink with the Bold icon cut out of it in the dark; at rest, the icon alone. */
+    /** Focused: a solid circle in the ink with the icon in the dark on it; at rest, the icon alone. Filled either way. */
     private fun paint(b: FrameLayout, focused: Boolean) {
         val res = b.tag as Int
         val icon = b.getChildAt(0) as ImageView
-        icon.setImageResource(if (focused) h.context.filledIcon(res) else res)
+        icon.setImageResource(h.context.filledIcon(res)) // filled always, as Cue's are
         // A play triangle's weight sits left of its box: nudged right, it looks centred in its circle.
         icon.translationX = if (res == R.drawable.so_play) h.dp(1).toFloat() else 0f
         icon.setColorFilter(if (focused) (if (onArt) 0xFF111214.toInt() else h.ink.icon(true)) else ink(0.95f))
