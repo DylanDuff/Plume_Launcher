@@ -7710,9 +7710,11 @@ class MainActivity : Activity() {
     private fun rowMark(key: String): Pair<Drawable, String>? = when {
         key == SEERR_TRENDING -> getDrawable(R.drawable.logo_seerr_mark)!! to getString(R.string.trending)
         key == JELLYFIN_LATEST -> getDrawable(R.drawable.logo_jellyfin_mark)!! to getString(R.string.jf_latest)
-        '/' in key && !key.startsWith(WATCH_NEXT) -> sourceMark(key.substringBefore('/'), Color.WHITE)
-            ?.takeIf { it.second } // a plain mark; an app's whole icon would be a blot in a line of text
-            ?.let { it.first to titleCase(key.substringAfter('/')) }
+        // An app's mark as a shape only (the title colours it, whatever the cards' colour setting): a bundled logo, else
+        // the mark traced from its icon. An app with neither keeps its name: its whole icon would be a blot in the line.
+        '/' in key && !key.startsWith(WATCH_NEXT) -> key.substringBefore('/').let { pkg ->
+            LOGOS[pkg]?.let { getDrawable(it.first) } ?: apps.firstOrNull { it.pkg == pkg }?.let { cachedGlyph(it) }
+        }?.let { it to titleCase(key.substringAfter('/')) }
         else -> null
     }
 
