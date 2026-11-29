@@ -32,8 +32,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Cue is never narrower than this (dp): with less room beside the clock and the icons it opens below the bar. */
+/** Cue open is never narrower than this (dp); beside other pills it is exactly this wide. */
 private const val MIN_OPEN = 300
+/** How many things show as pills at once, the selected one among them; the rest come into view as you move. */
+private const val MAX_PILLS = 3
 
 /**
  * Cue on the home screen: its view, its rows and keys, its menus, and the music it follows. It is written as
@@ -44,20 +46,23 @@ internal class CueView(private val a: MainActivity) {
     // ---------- Cue ----------
     // A glass tile at the top centre, the same tile as the app row (it follows its Glass style and theme), for what is
     // going on now: music, timers, alerts, live scores, the weather turning, an update, the network, Bluetooth. Each
-    // source turns its state into CueItems (see Cue.kt); cueArrange orders them, the first shows in the pill
-    // and the others as small marks beside it. Selected, the tile opens down into rows: the marks (Left and Right
-    // pick which thing shows), the music's progress bar (Left and Right seek) and the shown thing's buttons. An alert
-    // opens it for a few seconds by itself, without taking focus. Only on the home screen: Plume draws over no app.
+    // source turns its state into CueItems (see Cue.kt); cueArrange orders them newest first, and each shows as its
+    // own pill, side by side. The selected one (@id/cue, the only focusable one) opens down into rows: the music's
+    // progress bar (Left and Right seek) and its buttons; Left past the first button and Right past the last move to
+    // the pill beside it. An alert opens it for a few seconds by itself, without taking focus. Only on the home screen.
     val cue by lazy { a.findViewById<LinearLayout>(R.id.cue) }
-    val cueTop by lazy { a.findViewById<View>(R.id.cueTop) }
-    val cueMore by lazy { a.findViewById<View>(R.id.cueMore) }
-    val cueChips by lazy { a.findViewById<LinearLayout>(R.id.cueChips) }
-    val cueArt by lazy { a.findViewById<ImageView>(R.id.cueArt) }
-    val cueArt2 by lazy { a.findViewById<ImageView>(R.id.cueArt2) }
-    val cueActions by lazy { a.findViewById<LinearLayout>(R.id.cueActions) }
-    val cueBar by lazy { a.findViewById<CueBar>(R.id.cueProgress) }
+    // The other things' pills are copies of cue_body, so the same ids repeat: look inside the selected tile only.
+    val cueTop by lazy { cue.findViewById<View>(R.id.cueTop) }
+    val cueMore by lazy { cue.findViewById<View>(R.id.cueMore) }
+    val cueArt by lazy { cue.findViewById<ImageView>(R.id.cueArt) }
+    val cueArt2 by lazy { cue.findViewById<ImageView>(R.id.cueArt2) }
+    val cueActions by lazy { cue.findViewById<LinearLayout>(R.id.cueActions) }
+    val cueBar by lazy { cue.findViewById<CueBar>(R.id.cueProgress) }
+    val cueBefore by lazy { a.findViewById<LinearLayout>(R.id.cueBefore) }
+    val cueAfter by lazy { a.findViewById<LinearLayout>(R.id.cueAfter) }
+    private val pills = ArrayList<LinearLayout>() // the other things' pills, made once and reused
 
-    enum class CueRow { MARKS, BAR, ACTIONS }
+    enum class CueRow { BAR, ACTIONS }
 
     var cueOpen = false // the shape the tile has now; the wanted shape can be ahead of it while content fades
     var cueWant: Boolean? = null // the shape the running fade is heading for
@@ -119,6 +124,7 @@ internal class CueView(private val a: MainActivity) {
 
     /** A glass tile like the app row's, open or not: the same Glass style, theme, tint and focus light. */
     fun MainActivity.styleCue() {
+        for (p in pills) stylePill(p)
         style(cue, dp(CUE_ROUND), card = true, lift = 1f, rise = false, sheen = false) { focused ->
             // An alert selected stays while Cue is selected, then goes if its time is over.
             CueAlerts.held = if (focused) cueItem?.key else null
@@ -254,7 +260,6 @@ internal class CueView(private val a: MainActivity) {
     fun MainActivity.homeInFront() = resumed && settingsScrim.visibility != View.VISIBLE && allApps.visibility != View.VISIBLE
 
     fun MainActivity.cueRows(item: CueItem?): List<CueRow> = listOfNotNull(
-        CueRow.MARKS.takeIf { cueList.size > 1 },
         CueRow.BAR.takeIf { item?.kind.let { it == CueKind.MEDIA || it == CueKind.MEDIA_PAUSED } && mediaSeekable(media) },
         CueRow.ACTIONS.takeIf { item != null && item.actions.isNotEmpty() },
     )
@@ -269,6 +274,7 @@ internal class CueView(private val a: MainActivity) {
             if (cue.isFocused) controlButton.requestFocus()
             if (lastTop === cue) lastTop = null
             cue.visibility = View.GONE
+            showPills(emptyList(), emptyList())
             cueOpen = false
             cueWant = null
             return
@@ -289,9 +295,13 @@ internal class CueView(private val a: MainActivity) {
                 cueRowAt = rows.indexOf(CueRow.ACTIONS).takeIf { it >= 0 } ?: (rows.size - 1).coerceAtLeast(0)
                 cueCol = if (rows.getOrNull(cueRowAt) == CueRow.ACTIONS) cueFirstButton(item) else 0
             }
-            if (rows.getOrNull(cueRowAt) == CueRow.MARKS) cueCol = cueList.indexOf(item).coerceAtLeast(0)
         }
         cue.visibility = View.VISIBLE
+        // The others as pills beside it, in order, a window of MAX_PILLS that keeps the selected one in view.
+        val at = cueList.indexOfFirst { it.key == item.key }.coerceAtLeast(0)
+        val from = (at - 1).coerceAtLeast(0).coerceAtMost((cueList.size - MAX_PILLS).coerceAtLeast(0))
+        val shown = cueList.subList(from, minOf(cueList.size, from + MAX_PILLS))
+        showPills(shown.takeWhile { it.key != item.key }, shown.dropWhile { it.key != item.key }.drop(1))
         if (cueWant == null && open == cueOpen) bindCue(item, open) else shapeCue(open)
         // Look again when something changes by itself: a second passes on a timer, or an item or a peek runs out.
         val next = cueList.flatMap { listOf(it.until, it.peekUntil) }.filter { it > now }.minOrNull()
@@ -308,8 +318,7 @@ internal class CueView(private val a: MainActivity) {
     fun MainActivity.shapeCue(open: Boolean) {
         if (cueWant == open) return
         cueWant = open
-        for (v in listOf(cueTop, cueMore, cueChips)) v.animate().cancel()
-        cueChips.animate().alpha(0f).setStartDelay(0).setDuration(70).start()
+        for (v in listOf(cueTop, cueMore)) v.animate().cancel()
         cueMore.animate().alpha(0f).setStartDelay(0).setDuration(70).start()
         cueTop.animate().alpha(0f).setStartDelay(0).setDuration(70).withEndAction {
             val want = cueWant ?: return@withEndAction
@@ -321,13 +330,13 @@ internal class CueView(private val a: MainActivity) {
     fun MainActivity.reshapeCue(open: Boolean) {
         val item = cueItem ?: return
         cueOpen = open
-        android.transition.TransitionManager.beginDelayedTransition(cue.parent as ViewGroup,
+        android.transition.TransitionManager.beginDelayedTransition(cueBar(),
             android.transition.ChangeBounds().setDuration(240).setInterpolator(CUE_EASE))
-        val fit = if (open) cueOpenWidth() else 0
+        val fit = if (!open) 0 else if (cueBefore.childCount + cueAfter.childCount > 0) dp(MIN_OPEN) else cueOpenWidth()
         cue.layoutParams.width = if (open) fit.coerceAtLeast(dp(MIN_OPEN)) else ViewGroup.LayoutParams.WRAP_CONTENT
         // Open or at rest, the tile stays pinned to the top and grows down from there (it never drops below the bar onto
         // the apps). With little room beside the clock it keeps MIN_OPEN and may reach over the clock column's edge.
-        (cue.layoutParams as FrameLayout.LayoutParams).topMargin = 0
+        (cue.layoutParams as ViewGroup.MarginLayoutParams).topMargin = 0
         cueShape(cue, open)
         bindCue(item, open)
         // The tile hangs over the screen: its extra height is taken back by the margin, so the rows below never move.
@@ -336,14 +345,13 @@ internal class CueView(private val a: MainActivity) {
         cueHang()
         cue.requestLayout()
         glass.kick(500) // the glass under it follows the new size
-        cueChips.animate().alpha(1f).setStartDelay(140).setDuration(150).start()
         cueTop.animate().alpha(1f).setStartDelay(140).setDuration(150).withEndAction(null).start()
         cueMore.animate().alpha(1f).setStartDelay(170).setDuration(150).start()
     }
 
     /** The tile hangs over the screen: its extra height is taken back, so nothing below it moves. */
     fun MainActivity.cueHang() {
-        val lp = cue.layoutParams as FrameLayout.LayoutParams
+        val lp = cue.layoutParams as ViewGroup.MarginLayoutParams
         lp.bottomMargin = -(cue.measuredHeight + lp.topMargin - dp(36)).coerceAtLeast(0)
     }
 
@@ -351,8 +359,11 @@ internal class CueView(private val a: MainActivity) {
      * The widest the open tile can be, centred, without covering the clock column or the first top bar icon: at most
      * 400 dp. Measured on the screen, as the clock's text, the date and the icons the user picked all change it.
      */
+    /** The top bar Cue's pills sit in. */
+    fun MainActivity.cueBar(): ViewGroup = cue.parent.parent as ViewGroup
+
     fun MainActivity.cueOpenWidth(): Int {
-        val bar = cue.parent as View
+        val bar = cueBar()
         if (bar.width == 0) return dp(400)
         val at = IntArray(2)
         bar.getLocationInWindow(at)
@@ -424,76 +435,27 @@ internal class CueView(private val a: MainActivity) {
         // The music's mark as the Shows row shows it: a plain mark in the ink, or its brand colour with Colour on.
         val pkg = media?.packageName
         val logo = pkg?.let { MainActivity.LOGOS[it] }?.takeIf { !it.second }
-        findViewById<ImageView>(R.id.cueApp).apply {
+        cue.findViewById<ImageView>(R.id.cueApp).apply {
             visibility = if (open && music) View.VISIBLE else View.GONE
             setImageDrawable(if (!music || pkg == null) null else if (logo != null) getDrawable(logo.first)!!.mutate().apply { setTint(MainActivity.BRAND_COLOURS[pkg]?.takeIf { cwColour() } ?: ink) } else sourceIcon(pkg))
         }
-        findViewById<EqBars>(R.id.cueEq).apply {
+        cue.findViewById<EqBars>(R.id.cueEq).apply {
             visibility = if (!open && music) View.VISIBLE else View.GONE
             color = accent
             playing = item.kind == CueKind.MEDIA
         }
-        bindMarks(open, ink)
         val bar = if (music) (media?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) > 0L else item.progress != null
         // Open: the bar with its times and the buttons. The pill at rest has none of them.
         if (open && bar) cueMore.visibility = View.VISIBLE
-        findViewById<View>(R.id.cueTimes).visibility = if (bar) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.cueElapsed).visibility = if (music && open) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.cueLeft).visibility = if (music && open) View.VISIBLE else View.GONE
+        cue.findViewById<View>(R.id.cueTimes).visibility = if (bar) View.VISIBLE else View.GONE
+        cue.findViewById<View>(R.id.cueElapsed).visibility = if (music && open) View.VISIBLE else View.GONE
+        cue.findViewById<View>(R.id.cueLeft).visibility = if (music && open) View.VISIBLE else View.GONE
         cueBar.layoutParams = (cueBar.layoutParams as LinearLayout.LayoutParams).apply {
             height = dp(if (!open) 2 else if (selRow == CueRow.BAR) 8 else 4)
             marginStart = if (open) dp(10) else 0
             marginEnd = if (open) dp(10) else 0
         }
         if (music) showProgress() else item.progress?.let { cueBar.color = ink; cueBar.fraction = it }
-    }
-
-    /** A row of items to choose from while Cue is open. */
-    fun MainActivity.bindMarks(open: Boolean, ink: Int) {
-        val item = cueItem
-        val scroll = cueChips.parent as android.widget.HorizontalScrollView
-        scroll.visibility = if (open && cueList.size > 1) View.VISIBLE else View.GONE
-        cueChips.removeAllViews()
-        if (open && cueList.size > 1) {
-            val sel = cue.isFocused && cueRows(item).getOrNull(cueRowAt) == CueRow.MARKS
-            cueList.forEachIndexed { i, o ->
-                val active = o.key == item?.key
-                val chip = LinearLayout(this).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(cueMark(o, ink, dp(24)), LinearLayout.LayoutParams(dp(24), dp(24)))
-                    if (active || cueList.size <= 3) {
-                        val name = when (o.kind) {
-                            CueKind.CALL, CueKind.ALERT -> R.string.isl_alerts
-                            CueKind.TIMER, CueKind.TIMER_DONE -> R.string.isl_timer
-                            CueKind.STOPWATCH -> R.string.isl_stopwatch
-                            CueKind.MEDIA, CueKind.MEDIA_PAUSED -> R.string.isl_music
-                            CueKind.SPORTS, CueKind.SPORTS_LIVE -> R.string.isl_games
-                            CueKind.WEATHER -> R.string.isl_wx_rain_row
-                        }
-                        addView(TextView(context).apply {
-                            setText(name)
-                            textSize = 12f
-                            maxLines = 1
-                            maxWidth = dp(72)
-                            ellipsize = android.text.TextUtils.TruncateAt.END
-                            setPadding(dp(4), 0, 0, 0)
-                            setTextColor(ink)
-                        })
-                    }
-                    setPadding(dp(6), 0, dp(6), 0)
-                    alpha = if (active) 1f else 0.72f
-                    if (active) background = GradientDrawable().apply {
-                        cornerRadius = dp(15).toFloat()
-                        // No ring (see PR 191): the picked mark only gets a stronger disc.
-                        setColor(ink and 0xFFFFFF or if (sel && i == cueCol) 0x40000000 else 0x22000000)
-                    }
-                }
-                cueChips.addView(chip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30)).apply {
-                    if (i > 0) marginStart = dp(4)
-                })
-                if (active) chip.post { if (chip.parent != null) chip.requestRectangleOnScreen(Rect(0, 0, chip.width, chip.height), true) }
-            }
-        }
     }
 
     /** One item's mark: its picture in a circle, or its icon in the ink. */
@@ -523,8 +485,8 @@ internal class CueView(private val a: MainActivity) {
             else cuePosition(s.position, s.lastPositionUpdateTime, android.os.SystemClock.elapsedRealtime(), s.playbackSpeed, mediaPlaying(c), length)
         cueBar.color = accent
         cueBar.fraction = at.toFloat() / length
-        findViewById<TextView>(R.id.cueElapsed).apply { text = cueTime(at); if (glassActive()) ink(this, fg) else setTextColor(fg) }
-        findViewById<TextView>(R.id.cueLeft).apply { text = "-" + cueTime(length - at); if (glassActive()) ink(this, fg) else setTextColor(fg) }
+        cue.findViewById<TextView>(R.id.cueElapsed).apply { text = cueTime(at); if (glassActive()) ink(this, fg) else setTextColor(fg) }
+        cue.findViewById<TextView>(R.id.cueLeft).apply { text = "-" + cueTime(length - at); if (glassActive()) ink(this, fg) else setTextColor(fg) }
     }
 
     /**
@@ -550,18 +512,19 @@ internal class CueView(private val a: MainActivity) {
         val item = cueItem ?: return null
         val rows = cueRows(item)
         val row = rows.getOrNull(cueRowAt)
-        val size = when (row) { CueRow.MARKS -> cueList.size; CueRow.BAR -> 1; CueRow.ACTIONS -> item.actions.size; null -> 0 }
+        val size = when (row) { CueRow.BAR -> 1; CueRow.ACTIONS -> item.actions.size; null -> 0 }
         when (key) {
             KeyEvent.KEYCODE_DPAD_UP -> if (cueRowAt > 0) moveCueRow(-1)
             KeyEvent.KEYCODE_DPAD_DOWN -> if (cueRowAt < rows.size - 1) moveCueRow(1) else return below ?: cue
             KeyEvent.KEYCODE_DPAD_LEFT -> when {
                 row == CueRow.BAR -> seekBy(-1)
                 cueCol > 0 -> { cueCol--; cueMoved(row) }
+                else -> switchCue(-1)
             }
             KeyEvent.KEYCODE_DPAD_RIGHT -> when {
                 row == CueRow.BAR -> seekBy(1)
                 cueCol < size - 1 -> { cueCol++; cueMoved(row) }
-                else -> return controlButton
+                !switchCue(1) -> return controlButton
             }
             else -> return null
         }
@@ -572,33 +535,93 @@ internal class CueView(private val a: MainActivity) {
         val item = cueItem ?: return
         cueRowAt += d
         cueCol = when (cueRows(item).getOrNull(cueRowAt)) {
-            CueRow.MARKS -> cueList.indexOfFirst { it.key == item.key }.coerceAtLeast(0)
             CueRow.ACTIONS -> cueFirstButton(item)
             else -> 0
         }
         bindCue(item, cueOpen)
     }
 
-    /** On the marks, moving shows that thing at once, the way tabs do. */
     fun MainActivity.cueMoved(row: CueRow?) {
-        if (row == CueRow.MARKS) {
-            cuePick = cueList.getOrNull(cueCol)?.key
-            val rows = cueRows(cueList.getOrNull(cueCol))
-            cueRowAt = rows.indexOf(CueRow.MARKS).coerceAtLeast(0)
-            showCue()
-            // The new thing has its own size: let the tile follow it without the fade.
-            cue.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-            cueHang()
-            cue.requestLayout()
-            glass.kick(300)
-        } else cueItem?.let { bindCue(it, cueOpen) }
+        cueItem?.let { bindCue(it, cueOpen) }
     }
 
-    /** OK: on the marks, go to that thing's buttons; on the bar, play or pause; on a button, press it. */
+    /**
+     * Left past the first button or Right past the last: the pill beside opens instead, on its first button (or its
+     * last, coming from the right). False when there is none that way.
+     */
+    fun MainActivity.switchCue(d: Int): Boolean {
+        val at = cueList.indexOfFirst { it.key == cueItem?.key }
+        val next = cueList.getOrNull(at + d) ?: return false
+        cuePick = next.key
+        cueRowAt = Int.MAX_VALUE // showCue puts the cursor on its buttons
+        android.transition.TransitionManager.beginDelayedTransition(cueBar(),
+            android.transition.ChangeBounds().setDuration(240).setInterpolator(CUE_EASE))
+        showCue()
+        if (d < 0) cueItem?.let { cueCol = (it.actions.size - 1).coerceAtLeast(0); bindCue(it, cueOpen) }
+        // The new thing has its own size: the tile follows it without the fade.
+        cue.measure(View.MeasureSpec.makeMeasureSpec(cue.layoutParams.width.coerceAtLeast(0), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        cueHang()
+        cue.requestLayout()
+        glass.kick(400)
+        return true
+    }
+
+    /** The other things' pills, [before] and [after] the selected one, at rest: reused, never focusable. */
+    fun MainActivity.showPills(before: List<CueItem>, after: List<CueItem>) {
+        var used = 0
+        for ((box, list) in listOf(cueBefore to before, cueAfter to after)) {
+            box.removeAllViews()
+            list.forEachIndexed { i, o ->
+                val p = pill(used++)
+                bindPill(p, o)
+                box.addView(p, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    // 8dp between pills, and from the selected one.
+                    if (box === cueBefore) marginEnd = dp(8) else marginStart = dp(8)
+                })
+            }
+        }
+    }
+
+    private fun MainActivity.pill(i: Int): LinearLayout {
+        while (pills.size <= i) pills += LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            layoutInflater.inflate(R.layout.cue_body, this, true)
+            stylePill(this)
+        }
+        return pills[i]
+    }
+
+    /** The same glass tile as the selected one, but not focusable: the selected one has the keys. */
+    private fun MainActivity.stylePill(p: LinearLayout) {
+        style(p, dp(CUE_ROUND), card = true, lift = 1f, rise = false, sheen = false)
+        p.isFocusable = false
+        p.isClickable = false
+        p.setOnLongClickListener(null)
+    }
+
+    private fun MainActivity.bindPill(p: LinearLayout, o: CueItem) {
+        val ink = fg
+        val glassy = glassActive()
+        cueShape(p, false)
+        val (picture, picture2) = cuePictures(o)
+        cueBind(p, o, false, ink, { if (glassy) ink(it, ink) else { it.setShadowLayer(0f, 0f, 0f, 0); it.setTextColor(fg) } },
+            picture, picture2, -1, ink and 0xFFFFFF or 0x2E000000)
+        p.findViewById<TextView>(R.id.cueTitle).maxWidth = dp(150) // beside the selected one, each pill keeps to itself
+        val music = o.kind == CueKind.MEDIA || o.kind == CueKind.MEDIA_PAUSED
+        p.findViewById<EqBars>(R.id.cueEq).apply {
+            visibility = if (music) View.VISIBLE else View.GONE
+            color = ink
+            playing = o.kind == CueKind.MEDIA
+        }
+        p.findViewById<View>(R.id.cueApp).visibility = View.GONE
+    }
+
+    /** OK: on the bar, play or pause; on a button, press it. */
     fun MainActivity.cueOk() {
         val item = cueItem ?: return
         when (cueRows(item).getOrNull(cueRowAt)) {
-            CueRow.MARKS -> cueRows(item).indexOf(CueRow.ACTIONS).takeIf { it >= 0 }?.let { cueRowAt = it; cueCol = cueFirstButton(item); bindCue(item, cueOpen) }
             CueRow.BAR -> media?.transportControls?.let { if (mediaPlaying(media)) it.pause() else it.play() }
             CueRow.ACTIONS -> item.actions.getOrNull(cueCol)?.run?.invoke()
             null -> {}

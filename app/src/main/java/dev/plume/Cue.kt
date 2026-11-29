@@ -15,10 +15,10 @@ import java.net.URL
  * rules can be tested without Android.
  */
 
-/** What an item is. A lower [rank] wins the pill; items of the same rank go newest first. */
-internal enum class CueKind(val rank: Int) {
-    CALL(0), TIMER_DONE(1), ALERT(2), MEDIA(4), SPORTS_LIVE(5),
-    TIMER(6), STOPWATCH(6), SPORTS(8), WEATHER(9), MEDIA_PAUSED(11),
+/** What an item is. Cue orders items by time, newest first, whatever their kind (see cueArrange). */
+internal enum class CueKind {
+    CALL, TIMER_DONE, ALERT, MEDIA, SPORTS_LIVE,
+    TIMER, STOPWATCH, SPORTS, WEATHER, MEDIA_PAUSED,
 }
 
 /** A button in open Cue: a drawable [icon], or a short [label] when there is no fitting icon. */
@@ -60,9 +60,9 @@ internal class CueItem(
     val shown get() = "$key|$kind|$title|$sub|$progress|$since|$until|$peekUntil"
 }
 
-/** The items still current at [now] (and an alert someone has open), the pill's first: lowest rank, then newest. */
+/** The items still current at [now] (and an alert someone has open), newest first: Cue shows them side by side in this order. */
 internal fun cueArrange(items: List<CueItem>, now: Long): List<CueItem> =
-    items.filter { now < it.until || it.key == CueAlerts.held }.sortedWith(compareBy<CueItem> { it.kind.rank }.thenByDescending { it.since })
+    items.filter { now < it.until || it.key == CueAlerts.held }.sortedByDescending { it.since }
 
 /** The item Cue opens by itself for at [now], if any: the newest one still peeking. */
 internal fun cuePeek(items: List<CueItem>, now: Long): CueItem? =

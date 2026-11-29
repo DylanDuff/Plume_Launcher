@@ -155,6 +155,13 @@ on slow TVs). Do not add libraries.
   always three lines; the list's ScrollView fades its edges (a fading edge, drawn only where there's more to scroll).
 - Design changes are discussed in `prototype/` first: `prototype/NOTES.md` holds decisions and the batch checklist.
 
+## Cue
+
+- One pill per item, side by side in `cueStack`, newest first (`cueArrange`). `@id/cue` is the selected item and the
+  only focusable view; the others are reused copies of `cue_body` in `cueBefore`/`cueAfter` (`showPills`). Ids repeat
+  across pills, so look up Cue's parts inside `cue`, never on the activity. Left/Right past the buttons' ends call
+  `switchCue`.
+
 ## Conventions
 
 - `prototype/settings.html` is a hand-kept HTML replica of the settings panel for design review (see its README).

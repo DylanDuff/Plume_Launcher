@@ -153,22 +153,46 @@
                 android:src="@drawable/ic_tune" />
         </LinearLayout>
 
-        <!-- Cue: what is playing. A compact glass pill at rest (art, title, moving bars); selected, it
-             opens down into a bigger tile with bigger art, the artist, the app's icon, the time played and the controls. -->
+        <!-- Cue: what is going on, one glass pill per thing, side by side, newest first. The selected one (@id/cue)
+             opens down into a bigger tile with bigger art, the artist, the app's icon, the time played and the
+             controls; the others (pills in cueBefore and cueAfter) stay pills beside it. -->
         <LinearLayout
-            android:id="@+id/cue"
+            android:id="@+id/cueStack"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:orientation="vertical"
-            android:paddingStart="4dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="4dp"
-            android:visibility="gone">
-            <include layout="@layout/cue_body" />
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/cueBefore"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:orientation="horizontal" />
+
+            <LinearLayout
+                android:id="@+id/cue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingStart="4dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+                <include layout="@layout/cue_body" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cueAfter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:orientation="horizontal" />
         </LinearLayout>
         </FrameLayout>
 

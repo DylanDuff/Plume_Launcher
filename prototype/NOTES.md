@@ -67,6 +67,8 @@ Started 2026-11-29, made in the app and the prototype together.
   Length…; Stopwatch; Live Now). Over an app, Other Length… and Live Now open Plume at that page. The popup menu goes.
 - [x] Cue opened (focused) stays pinned to the top and grows down; it no longer drops below the bar onto the apps
   when the room beside the clock is short (it keeps 300dp and may reach over the clock column's edge).
+- [x] Cue shows each thing as its own pill, side by side, newest first (up to 3 in view). The selected one opens;
+  Right past its last button (Left past its first) opens the pill beside. The marks row inside the open tile is gone.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

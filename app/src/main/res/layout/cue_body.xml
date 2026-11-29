@@ -2,22 +2,6 @@
 <!-- Cue's body: the pill at rest and the open tile. Home holds it in @id/cue (glass); CueOverlay
      inflates it over other apps. Both draw it with cueBind and cueShape (CueViews.kt). -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
-        <!-- Open, with more than one thing on Cue: a mark for each, Left and Right pick which one shows. -->
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:focusable="false"
-            android:scrollbars="none"
-            android:visibility="gone">
-            <LinearLayout
-                android:id="@+id/cueChips"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-
         <!-- Open, a camera alert with Full privacy: its snapshot, wide, above the text. -->
         <ImageView
             android:id="@+id/cuePhoto"
