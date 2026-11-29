@@ -126,7 +126,10 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 .row.lit { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 3px 6px rgba(0,0,0,.08); }
 .line { display: flex; align-items: center; }
 .line > .ms { font-size: 24px; width: 24px; margin-right: 16px; color: var(--icon); }
-.swatch { width: 24px; height: 24px; margin-right: 16px; border-radius: 6px; flex: none; background-size: cover !important; background-position: center !important; }
+/* The wallpaper row: its picture fills the row's height, 5dp in from the plate's top, bottom and left edges,
+   with corners concentric to the plate's (12 - 5). */
+.row.has-swatch { padding: 5px 16px 5px 5px; }
+.swatch { width: 58px; height: 58px; margin-right: 14px; border-radius: 7px; flex: none; background-size: cover !important; background-position: center !important; }
 .lit .line > .ms { color: var(--focus); }
 .texts { flex: 1; min-width: 0; }
 .name { font-size: 16px; color: var(--rest); transition: color .16s; }
@@ -1362,7 +1365,7 @@ function rowHtml(r, i, lit) {
     // The wallpaper row shows its picture, square and cropped to fill, where other rows have an icon.
     const icon = r.swatch ? `<span class="swatch" style="background:${r.swatch}"></span>` : r.icon ? ms(r.icon, lit) : "";
     const name = r.wrap ? `<div class="name" style="font-size:15px;line-height:1.3">${esc(r.t)}</div>` : `<div class="name">${esc(r.t)}</div>`;
-    return `<div class="row${lit ? " lit" : ""}${sub ? " sub" : ""}${stacked ? " stacked" : ""}" data-i="${i}">
+    return `<div class="row${lit ? " lit" : ""}${sub ? " sub" : ""}${stacked ? " stacked" : ""}${r.swatch ? " has-swatch" : ""}" data-i="${i}">
         <div class="line">${icon}<div class="texts">${name}${sub}</div>${end ? `<div class="end">${end}</div>` : ""}</div>${below}</div>`;
 }
 
