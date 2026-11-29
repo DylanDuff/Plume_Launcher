@@ -4,6 +4,9 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Timers is an on/off switch** in Cue (pref `isl_timers`, on), no longer a page for starting one:
+  the Control Shade's Timers item does that. Help: "Timers and the stopwatch on Cue. Start them from the Control
+  Shade." Open: what off does in the app (hide timers on Cue and the shade's Timers item?). `pickCueTimer` goes.
 - 2026-11-29: **Menu or page: by what the options need, not how many.** A menu for short lists that explain
   themselves (two options or more). A page of options when each option needs explaining (Rows), the list is long
   (Change Every, Date/Time Format) or comes from the TV (Icon Pack, Open YouTube With, now a page again). While a
@@ -157,7 +160,7 @@ From the Components page. Nothing decided yet.
 - The popup title is bold; every other title is medium.
 - Text fields use 14sp inside 16sp rows.
 - Glass help still mentions a Clear option (only Off and Frosted exist).
-- Style's and Timers' help mention the top bar's icons; the top bar now has one icon.
+- Style's help mentions the top bar's icons; the top bar now has one icon. (Timers' help is rewritten.)
 - `section_appearance` and `help_appearance` are unused strings.
 
 ## Prototype differs from the app

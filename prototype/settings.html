@@ -392,7 +392,7 @@ const DEFAULTS = {
     hidden_watch: 3, yt_opener: "youtube", cw_off: [], ch_flip: [],
     clock_style: "light", clock_size: 48, date_fmt: null, time_fmt: null,
     weather: true, wx_unit: "c", geo_city: null,
-    isl_on: true, isl_music: true, isl_idle: 5, isl_alerts: true, isl_alert_privacy: "app", isl_alert_off: [], isl_overlay: false,
+    isl_on: true, isl_timers: true, isl_music: true, isl_idle: 5, isl_alerts: true, isl_alert_privacy: "app", isl_alert_off: [], isl_overlay: false,
     isl_alert_ms: 2, isl_sports: false, isl_wx_rain: false, pinned: ["nba:1"], teams: [], games_max: 2,
     screensaver: "gallery", ss_folder: "Holidays", aerial_down: ["nasa:0"], ss_delay: 15,
     settings_key: false, smooth_volume: false, recent_previews: false, keys: {},
@@ -584,7 +584,6 @@ const CARDS_ROWS = [
 ];
 const CLOCK_STYLES = [["light", "Light"], ["bold", "Bold"], ["serif", "Serif"]];
 const CLOCK_SIZES = [[38, "Small"], [48, "Medium"], [60, "Large"]];
-const TIMER_LENGTHS = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120];
 const SS_DELAYS = [[0, "Never"], [5, "5 Minutes"], [10, "10 Minutes"], [15, "15 Minutes"], [30, "30 Minutes"], [60, "60 Minutes"]];
 
 const appsInRow = () => APPS.filter((a) => !P.apps_off.includes(a.pkg));
@@ -717,7 +716,7 @@ const SECTIONS = {
         summary: () => (P.isl_on ? "On" : "Off"),
         rows: () => {
             const cue = toggle("isl_on", "Cue", "isl_on", { icon: "widgets", help: "Off: Cue never shows. Timers still run." });
-            const timers = nav("isl_timers", "Timers", { icon: "timer", chev: true, help: "Start a timer or the stopwatch. You can add Timers to the top bar.", ok: () => go("timers") });
+            const timers = toggle("isl_timers", "Timers", "isl_timers", { icon: "timer", help: "Timers and the stopwatch on Cue. Start them from the Control Shade." });
             if (!P.isl_on) return [cue, timers];
             const alerts = P.isl_alerts;
             return [
@@ -1030,23 +1029,6 @@ const PAGES = {
     }),
 
     /* Cue */
-    timers: () => ({
-        title: "Timers",
-        rows: [
-            header("Timer"),
-            ...TIMER_LENGTHS.map((m) => nav(`timer:${m}`, `${m} min`, { ok: () => toast(`${m} min timer started on Cue`) })),
-            nav("isl_custom", "Other Length…", { ok: () => go("timerCustom") }),
-            header("Stopwatch"),
-            nav("isl_stopwatch", "Stopwatch", { ok: () => toast("Stopwatch started on Cue") }),
-        ],
-    }),
-    timerCustom: () => ({
-        title: "Other Length…",
-        rows: [
-            { id: "field:minutes", field: true, t: "Minutes", key: "minutes", enter: startCustomTimer },
-            nav("isl_start", "Start", { ok: startCustomTimer }),
-        ],
-    }),
     alertApps: () => ({
         title: "Alert Apps",
         rows: ALERT_APPS.map((a) => ({ id: `alert:${a}`, t: a, value: P.isl_alert_off.includes(a) ? "Off" : "On", ok: () => { P.isl_alert_off = toggleIn(P.isl_alert_off, a); } })),
@@ -1222,13 +1204,6 @@ function customFormatPage(pref, hint, tokens) {
             nav("done", "Done", { ok: done }),
         ],
     };
-}
-function startCustomTimer() {
-    const m = parseInt(fieldValues.minutes, 10);
-    if (m > 0) {
-        toast(`${m} min timer started on Cue`);
-        back();
-    }
 }
 let searched = false;
 
