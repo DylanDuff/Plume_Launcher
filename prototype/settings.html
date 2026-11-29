@@ -1312,6 +1312,7 @@ function render() {
         if (!input && document.activeElement?.closest?.("#stage")) document.activeElement.blur();
     }
     renderPopup();
+    savePlace();
 }
 
 function listHtml(rows, focus, page) {
@@ -1812,8 +1813,32 @@ function fit() {
 }
 window.addEventListener("resize", fit);
 fit();
-render();
-if (location.hash === "#components") setCatalogue(true);
+/* Where you are (each open page, its argument and focused row) lives in the address, so a reload keeps it. */
+function savePlace() {
+    if (catalogueOn) return;
+    const place = stack.map((s) => `${encodeURIComponent(pageKey(s))}.${s.focus}`).join("/");
+    history.replaceState(null, "", `#${place}`);
+}
+function restorePlace() {
+    const parts = location.hash.slice(1).split("/").filter(Boolean);
+    const restored = parts.map((part) => {
+        const dot = part.lastIndexOf(".");
+        const key = decodeURIComponent(part.slice(0, dot));
+        const colon = key.indexOf(":");
+        const id = colon < 0 ? key : key.slice(0, colon);
+        return { id, arg: colon < 0 ? null : key.slice(colon + 1), focus: parseInt(part.slice(dot + 1), 10) || 0 };
+    });
+    if (restored.length && restored[0].id === "main" && restored.every((s) => PAGES[s.id])) stack = restored;
+}
+
+if (location.hash === "#components") {
+    render();
+    setCatalogue(true);
+} else {
+    restorePlace();
+    lastKey = stack.map(pageKey).join(" › "); // no slide-in on reload
+    render();
+}
 </script>
 </body>
 </html>
