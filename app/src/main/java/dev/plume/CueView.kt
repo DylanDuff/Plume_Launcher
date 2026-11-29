@@ -572,8 +572,10 @@ internal class CueView(private val a: MainActivity) {
     /** The other things' pills, [before] and [after] the selected one, at rest: reused, never focusable. */
     fun MainActivity.showPills(before: List<CueItem>, after: List<CueItem>) {
         var used = 0
+        // Both sides first: a reused pill may move from one side to the other, and a view can have only one parent.
+        cueBefore.removeAllViews()
+        cueAfter.removeAllViews()
         for ((box, list) in listOf(cueBefore to before, cueAfter to after)) {
-            box.removeAllViews()
             list.forEachIndexed { i, o ->
                 val p = pill(used++)
                 bindPill(p, o)
