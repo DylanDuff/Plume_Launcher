@@ -4,6 +4,8 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: The Photo of the day wallpaper tile is labelled **Bing**, naming the source like Unsplash. The
+  wallpaper's own name (Wallpaper row, In use) is still "Photo of the day".
 - 2026-11-29: **Sent from phone** replaces Your photos as a top-level wallpaper tile and opens the uploads page
   directly; Add from phone is the first row on that page (no separate page in between). **TV and USB photos is
   dropped** from wallpapers, so folder slideshows go: Edit photos now only exists for an Unsplash topic. The
@@ -46,7 +48,7 @@ From the Components page. Nothing decided yet.
 - Edit photos → opens the Unsplash topic's page.
 - Unsplash's Access key tile → opens a page titled Unsplash.
 - Updates → opens "What's new in 1.8".
-- Photo of the day applies at once while the other wallpaper tiles open a page; nothing on the tile says so.
+- Bing (was Photo of the day) applies at once while the other wallpaper tiles open a page; nothing on the tile says so.
 
 ## Open: polish
 
