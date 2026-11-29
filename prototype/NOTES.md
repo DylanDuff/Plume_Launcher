@@ -4,6 +4,9 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **One switch shape.** Same 44x24 track and same 18dp white knob (soft shadow) on and off; only the
+  track colour and the knob's side change. Off: ink 20% (28% focused), knob left. On: ink 80% (full focused),
+  knob right. Replaces Material 3's outlined-off / small-knob style in `switch()`.
 - 2026-11-29: **OK doesn't change a choice.** On rows with several options (chips, picture choices, the ‹ ›
   value) only Left and Right step; OK does nothing. In Kotlin: those rows' actions stop calling `steps[k](1)`
   (Theme, Glass, Order, Icon Style, Size, App Names, Position, When to Show, When Hidden, App Mark, Units, Clock

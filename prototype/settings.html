@@ -143,15 +143,13 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 .end > .ms { font-size: 22px; margin-left: 6px; }
 .end > .ms.ext { font-size: 18px; }
 
-/* Switch (switch()) */
-.switch { width: 44px; height: 24px; border-radius: 12px; position: relative; flex: none; }
-.switch.off { border: 2px solid var(--value); }
-.lit .switch.off { border-color: var(--value-lit); }
-.switch.off::after { content: ""; position: absolute; left: 4px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--value); }
-.lit .switch.off::after { background: var(--value-lit); }
+/* Switch (switch()): one track and one knob; on and off differ only in the track's colour and the knob's side. */
+.switch { width: 44px; height: 24px; border-radius: 12px; position: relative; flex: none; background: rgba(var(--fg), .2); transition: background-color .16s; }
+.lit .switch { background: rgba(var(--fg), .28); }
 .switch.on { background: var(--rest); }
 .lit .switch.on { background: var(--focus); }
-.switch.on::after { content: ""; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .16s; }
+.switch.on::after { left: 23px; }
 
 /* Choices (choices()) */
 .chips { display: flex; align-items: center; gap: 4px; }
