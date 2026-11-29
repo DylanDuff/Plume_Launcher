@@ -4,6 +4,10 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Cue's groups are subpages.** Cue page: Cue, Timers (switches), then Alerts ›, Music ›, Sports ›
+  (value On/Off; "Needs notification access" as the second line when missing), then Rain and Snow Soon. Each
+  subpage starts with its own switch, and its options show while it's on: Alerts (Alert Privacy, Alert Apps,
+  Alerts Over Apps, Alert Time), Music (Hide Music When Paused), Sports (Games). Alerts comes before Music.
 - 2026-11-29: **Timers is an on/off switch** in Cue (pref `isl_timers`, on), no longer a page for starting one:
   the Control Shade's Timers item does that. Help: "Timers and the stopwatch on Cue. Start them from the Control
   Shade." Open: what off does in the app (hide timers on Cue and the shade's Timers item?). `pickCueTimer` goes.

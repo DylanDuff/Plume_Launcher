@@ -718,19 +718,11 @@ const SECTIONS = {
             const cue = toggle("isl_on", "Cue", "isl_on", { icon: "widgets", help: "Off: Cue never shows. Timers still run." });
             const timers = toggle("isl_timers", "Timers", "isl_timers", { icon: "timer", help: "Timers and the stopwatch on Cue. Start them from the Control Shade." });
             if (!P.isl_on) return [cue, timers];
-            const alerts = P.isl_alerts;
             return [
                 cue, timers,
-                toggle("isl_music", "Music", "isl_music", { icon: "music_note", sub: P.isl_music && !E.listener ? NEEDS.listener : null, help: "Music that plays in other apps, with its controls." }),
-                P.isl_music && menuChoice("isl_idle", "Hide Music When Paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
-                toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", sub: P.isl_alerts && !E.listener ? NEEDS.listener : null, help: "Calls, doorbells and other alerts from apps." }),
-                alerts && menuChoice("isl_privacy", "Alert Privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App Only"], ["hidden", "Calls Only"]], { icon: "visibility_off", help: "The TV is shared: how much of an alert the room can read.",
-                    optionHelp: { full: "Shows what the alert says, and who is calling.", app: "Shows which app sent an alert, not what it says. Calls show without the caller's name.", hidden: "Shows only calls, without the caller's name. Other alerts stay off Cue." } }),
-                alerts && nav("isl_alert_apps", "Alert Apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps") }),
-                alerts && toggle("isl_overlay", "Alerts Over Apps", "isl_overlay", { icon: "open_in_full", sub: P.isl_overlay ? (E.overlayBlocked ? "Not on this TV" : !E.overlay ? NEEDS.overlay : !E.home ? NEEDS.home : null) : null, help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
-                alerts && menuChoice("isl_alert_time", "Alert Time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
-                toggle("isl_sports", "Sports", "isl_sports", { icon: "public", help: "Live scores of your games and teams, from ESPN." }),
-                P.isl_sports && nav("isl_games", "Games", { icon: "play_circle", value: P.pinned.length ? `${P.pinned.length} on Cue` : "", chev: P.pinned.length === 0, help: "Pick a game to follow it, or add your teams to see all their games.", ok: () => go("games") }),
+                nav("cue_alerts", "Alerts", { icon: "badge", value: P.isl_alerts ? "On" : "Off", sub: P.isl_alerts && !E.listener ? NEEDS.listener : null, chev: true, help: "Calls, doorbells and other alerts from apps.", ok: () => go("cueAlerts") }),
+                nav("cue_music", "Music", { icon: "music_note", value: P.isl_music ? "On" : "Off", sub: P.isl_music && !E.listener ? NEEDS.listener : null, chev: true, help: "Music that plays in other apps, with its controls.", ok: () => go("cueMusic") }),
+                nav("cue_sports", "Sports", { icon: "public", value: P.isl_sports ? "On" : "Off", chev: true, help: "Live scores of your games and teams, from ESPN.", ok: () => go("cueSports") }),
                 toggle("isl_wx_rain_row", "Rain and Snow Soon", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & Weather)." }),
             ].filter(Boolean);
         },
@@ -1029,6 +1021,32 @@ const PAGES = {
     }),
 
     /* Cue */
+    // Cue's groups: each page starts with its switch; the rest shows while it's on.
+    cueAlerts: () => ({
+        title: "Alerts", crumb: "Cue",
+        rows: [
+            toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", sub: P.isl_alerts && !E.listener ? NEEDS.listener : null, help: "Calls, doorbells and other alerts from apps." }),
+            P.isl_alerts && menuChoice("isl_privacy", "Alert Privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App Only"], ["hidden", "Calls Only"]], { icon: "visibility_off", help: "The TV is shared: how much of an alert the room can read.",
+                optionHelp: { full: "Shows what the alert says, and who is calling.", app: "Shows which app sent an alert, not what it says. Calls show without the caller's name.", hidden: "Shows only calls, without the caller's name. Other alerts stay off Cue." } }),
+            P.isl_alerts && nav("isl_alert_apps", "Alert Apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps") }),
+            P.isl_alerts && toggle("isl_overlay", "Alerts Over Apps", "isl_overlay", { icon: "open_in_full", sub: P.isl_overlay ? (E.overlayBlocked ? "Not on this TV" : !E.overlay ? NEEDS.overlay : !E.home ? NEEDS.home : null) : null, help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
+            P.isl_alerts && menuChoice("isl_alert_time", "Alert Time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
+        ].filter(Boolean),
+    }),
+    cueMusic: () => ({
+        title: "Music", crumb: "Cue",
+        rows: [
+            toggle("isl_music", "Music", "isl_music", { icon: "music_note", sub: P.isl_music && !E.listener ? NEEDS.listener : null, help: "Music that plays in other apps, with its controls." }),
+            P.isl_music && menuChoice("isl_idle", "Hide Music When Paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
+        ].filter(Boolean),
+    }),
+    cueSports: () => ({
+        title: "Sports", crumb: "Cue",
+        rows: [
+            toggle("isl_sports", "Sports", "isl_sports", { icon: "public", help: "Live scores of your games and teams, from ESPN." }),
+            P.isl_sports && nav("isl_games", "Games", { icon: "play_circle", value: P.pinned.length ? `${P.pinned.length} on Cue` : "", chev: P.pinned.length === 0, help: "Pick a game to follow it, or add your teams to see all their games.", ok: () => go("games") }),
+        ].filter(Boolean),
+    }),
     alertApps: () => ({
         title: "Alert Apps",
         rows: ALERT_APPS.map((a) => ({ id: `alert:${a}`, t: a, value: P.isl_alert_off.includes(a) ? "Off" : "On", ok: () => { P.isl_alert_off = toggleIn(P.isl_alert_off, a); } })),
