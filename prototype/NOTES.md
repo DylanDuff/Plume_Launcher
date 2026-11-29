@@ -4,6 +4,10 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: Wallpaper is a normal row, first in the Home screen group (was the big card above it). In place of
+  the icon it shows a 24dp square of the wallpaper, cropped to fill (radius 6); name as the second line, chevron.
+  The main list's group title now sits at the top. In Kotlin: drop `heroRow`, give `RowStyle` a picture in place
+  of `icon`.
 - 2026-11-29: The prototype stays lean: the panel and a Components page only. Notes live here, not in the page.
 
 ## Open: parts that do the same job
@@ -16,7 +20,7 @@ From the Components page. Nothing decided yet.
 - **On/off**: the switch, and the words On/Off as a value (Alert apps, an app's shows menu).
 - **Pick several**: the app grid with ticks, a list of switches (Seerr seasons), On/Off text. Apps and rows uses
   the tick grid but OK opens a menu.
-- **The wallpaper**: the main-list card and the Wallpaper page's In use card differ in size, type and corners;
+- **The wallpaper**: (main-list card now a row, see Decisions) the main-list card and the Wallpaper page's In use card differ in size, type and corners;
   In use is the only item with a resting fill. Previews come in 145dp and 182dp.
 - **Intro text above a list**: 12, 13, 14 and 15sp, three paddings, two opacities.
 - **Opens a page**: some rows have a ›, some only a value, some nothing.

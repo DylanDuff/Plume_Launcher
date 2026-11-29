@@ -126,6 +126,7 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 .row.lit { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 3px 6px rgba(0,0,0,.08); }
 .line { display: flex; align-items: center; }
 .line > .ms { font-size: 24px; width: 24px; margin-right: 16px; color: var(--icon); }
+.swatch { width: 24px; height: 24px; margin-right: 16px; border-radius: 6px; flex: none; background-size: cover !important; background-position: center !important; }
 .lit .line > .ms { color: var(--focus); }
 .texts { flex: 1; min-width: 0; }
 .name { font-size: 16px; color: var(--rest); transition: color .16s; }
@@ -197,10 +198,7 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 .field.lit input { background: #fff; border-color: rgba(var(--fg), .85); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
 .field input::placeholder { color: var(--value); }
 
-/* Hero (heroRow) and the wallpaper picture */
-.hero { padding: 8px 8px 10px; border-radius: 18px; }
-.hero .pic { height: 64px; border-radius: 10px; }
-.hero .line { padding: 10px 4px 0 8px; }
+/* The wallpaper picture in a row */
 .thumb { width: 80px; height: 45px; border-radius: 6px; flex: none; }
 
 /* Grids: Browse wallpapers, topics, the full-screen app pickers */
@@ -616,7 +614,7 @@ function autoNote() {
 /* ===================================================================================================
  * Row constructors. A row is a plain object:
  *   t (title), icon, sub (second line), value (text), chev (ends in ›), check (✓), sw (switch on/off),
- *   opts + picked (choices), art ("size" | "position"), hero, tile, field, header, text,
+ *   opts + picked (choices), art ("size" | "position"), swatch (a picture in place of the icon), tile, field, header, text,
  *   ok() for OK, step(d) for Left/Right, and help (the line under the list).
  * =================================================================================================== */
 
@@ -813,8 +811,8 @@ const PAGES = {
         title: "Plume settings", main: true,
         rows: [
             !E.home && !E.homeOff && nav("finish_setup", "Finish setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
-            { id: "wallpaper_card", hero: true, t: "Wallpaper", value: wallpaperName(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") },
             header("Home screen"),
+            nav("wallpaper", "Wallpaper", { swatch: wallpaperLook(), sub: wallpaperName(), chev: true, help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
             ...["clock", "apps", "shows", "cue", "style", "screensaver"].map(sectionRow),
             header("TV"),
             sectionRow("remote"),
@@ -1334,10 +1332,6 @@ function rowHtml(r, i, lit) {
         const v = fieldValues[r.key] ?? "";
         return `<div class="row field${lit ? " lit" : ""}" data-i="${i}"><input data-key="${r.key}" value="${esc(v)}" placeholder="${esc(r.t)}" spellcheck="false"></div>`;
     }
-    if (r.hero) {
-        return `<div class="row hero${lit ? " lit" : ""}" data-i="${i}"><div class="pic" style="background:${wallpaperLook()}"></div>
-            <div class="line"><div class="texts"><div class="name">${esc(r.t)}</div><div class="second">${esc(r.value)}</div></div>${ms("chevron_right")}</div></div>`;
-    }
     const opts = r.opts;
     const stacked = !!r.art || (opts && (opts.length > 2 || r.t.length + opts.reduce((n, o) => n + o.l.length, 0) > 26));
     let end = "";
@@ -1365,7 +1359,8 @@ function rowHtml(r, i, lit) {
     }
     if (r.ext) end += ms("open_in_new", false, "ext");
     const sub = r.sub ? `<div class="second">${esc(r.sub)}</div>` : "";
-    const icon = r.icon ? ms(r.icon, lit) : "";
+    // The wallpaper row shows its picture, square and cropped to fill, where other rows have an icon.
+    const icon = r.swatch ? `<span class="swatch" style="background:${r.swatch}"></span>` : r.icon ? ms(r.icon, lit) : "";
     const name = r.wrap ? `<div class="name" style="font-size:15px;line-height:1.3">${esc(r.t)}</div>` : `<div class="name">${esc(r.t)}</div>`;
     return `<div class="row${lit ? " lit" : ""}${sub ? " sub" : ""}${stacked ? " stacked" : ""}" data-i="${i}">
         <div class="line">${icon}<div class="texts">${name}${sub}</div>${end ? `<div class="end">${end}</div>` : ""}</div>${below}</div>`;
@@ -1649,8 +1644,8 @@ const COMPONENTS = [
         group: "Pictures and cards",
         items: [
             {
-                id: "hero", name: "Wallpaper card (main list)",
-                specimens: [{ label: "Hero", r: { hero: true, t: "Wallpaper", value: "Photo of the day" } }],
+                id: "wallrow", name: "Wallpaper row (main list)",
+                specimens: [{ label: "Wallpaper", r: { t: "Wallpaper", swatch: wall(), sub: "Photo of the day", chev: true } }],
             },
             {
                 id: "inuse", name: "In use card (Wallpaper page)",
