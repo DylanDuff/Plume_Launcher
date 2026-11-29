@@ -5268,6 +5268,7 @@ class MainActivity : Activity() {
 
     /** Overlays (All apps, launcher settings) sit on top of the home rows; keep focus from slipping behind them. */
     internal fun homeFocusable(on: Boolean) {
+        EqBars.covered = !on // Cue's bars are a surface on top of the window: they'd show through the overlay
         home.descendantFocusability =
             if (on) ViewGroup.FOCUS_AFTER_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS
     }

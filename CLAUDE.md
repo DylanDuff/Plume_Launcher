@@ -102,6 +102,8 @@ on slow TVs). Do not add libraries.
   tiles. Never paint a whole-screen picture in the window (the backdrop did: frame time 17 ms → 48 ms), and never
   dim/fade a row with view alpha (an extra buffer per frame); use colour filters or image alpha. Measure row changes
   with `adb shell dumpsys gfxinfo dev.plume reset` before and `dumpsys gfxinfo dev.plume` after.
+- **Cue's bars** (`EqBars`) are a z-on-top SurfaceView drawn at 30 fps with a software canvas (a hardware canvas set
+  the window redrawing). They draw nothing while `EqBars.covered` (set by `homeFocusable`), and at their views' alpha.
 - **SurfaceView alpha** is not applied to the surface on this TV: fade a surface by drawing it translucent at the new
   opacity (`PhotoWallpaperSurface(translucent = true).fade`).
 - **Opened items**: a `ControlTile` with `expand` (Sources, Timers) opens inside the panel instead of running: a box laid out

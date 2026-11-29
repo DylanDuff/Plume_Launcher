@@ -246,45 +246,99 @@ internal class CueBar @JvmOverloads constructor(context: Context, attrs: Attribu
 }
 
 /**
- * Three bars: they move while music plays, low and still while paused. They move at about 8 frames a second, and only
- * while on screen: a pill redrawn at 30 a second made the launcher redraw that often on a slow TV.
+ * Three bars beside a song: moving while it plays, low and still while paused.
+ *
+ * They are their own small surface, drawn at 30 frames a second on top of the window, so moving them never redraws
+ * Plume's window (a window frame cost ~3.8 ms of render thread and ~2.2 ms of GPU each; this costs the compositor a
+ * 12dp layer). Drawn with a software canvas on purpose: a hardware canvas shares the window's render thread, and on
+ * this TV posting it set the whole window redrawing in bursts (measured: ~20 window frames a second, against ~0). Being on top, they would show through anything over them in the window (the shade, settings, All
+ * apps), so they draw nothing while [covered]. A surface doesn't take its views' alpha on this TV, so they draw at the
+ * alpha their views would have, read each frame, and fade with the pill.
  */
-internal class EqBars @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+internal class EqBars @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    android.view.SurfaceView(context, attrs), android.view.SurfaceHolder.Callback, android.view.Choreographer.FrameCallback {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
-    private var shown = false
+    private var ready = false
+    private var running = false
+    private var dirty = true
+    private var drawnAlpha = -1f
+    private var lastDraw = 0L
     var color = 0xFFFFFFFF.toInt()
-        set(v) { if (field != v) { field = v; invalidate() } }
+        set(v) { if (field != v) { field = v; dirty = true } }
     var playing = false
-        set(v) { if (field != v) { field = v; invalidate() } }
+        set(v) { if (field != v) { field = v; dirty = true } }
 
-    override fun onVisibilityAggregated(isVisible: Boolean) {
-        super.onVisibilityAggregated(isVisible)
-        shown = isVisible
-        if (isVisible) invalidate()
+    init {
+        setZOrderOnTop(true)
+        holder.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+        holder.addCallback(this)
     }
 
-    override fun onDraw(c: Canvas) {
-        paint.color = color
-        val w = width / 6f
-        val gap = (width - 3 * w) / 2
-        val t = android.os.SystemClock.uptimeMillis() / 1000.0
-        for (i in 0..2) {
-            // Each bar on its own slow wave, so they never move together. Paused bars stay uneven: three equal dots
-            // would read as a "more" menu.
-            val f = if (playing) 0.35f + 0.65f * (0.5f + 0.5f * Math.sin(t * SPEEDS[i] + i * 2.1).toFloat()) else PAUSED[i]
-            val h = maxOf(w, height * f)
-            val x = i * (w + gap)
-            rect.set(x, (height - h) / 2, x + w, (height + h) / 2)
-            c.drawRoundRect(rect, w / 2, w / 2, paint)
+    override fun surfaceCreated(h: android.view.SurfaceHolder) { ready = true; dirty = true; loop() }
+    override fun surfaceChanged(h: android.view.SurfaceHolder, f: Int, w: Int, hgt: Int) { dirty = true }
+    override fun surfaceDestroyed(h: android.view.SurfaceHolder) { ready = false }
+
+    private fun loop() {
+        if (running || !ready) return
+        running = true
+        android.view.Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    /** Every vsync while the surface lives: cheap checks, and a draw at most every [FRAME_NS] when something moves. */
+    override fun doFrame(now: Long) {
+        if (!ready || !isAttachedToWindow) { running = false; return }
+        val alpha = if (covered) 0f else shownAlpha()
+        val moving = playing && alpha > 0f
+        if ((moving && now - lastDraw >= FRAME_NS) || dirty || alpha != drawnAlpha) {
+            draw(alpha, now)
+            lastDraw = now
         }
-        if (playing && shown && isAttachedToWindow) postInvalidateDelayed(FRAME_MS)
+        android.view.Choreographer.getInstance().postFrameCallback(this)
     }
 
-    private companion object {
-        const val FRAME_MS = 120L
-        val SPEEDS = doubleArrayOf(7.0, 9.5, 8.2)
-        val PAUSED = floatArrayOf(0.3f, 0.5f, 0.4f)
+    /** The alpha the bars' views would draw at: their own and every parent's. */
+    private fun shownAlpha(): Float {
+        if (!isShown) return 0f
+        var a = alpha
+        var p = parent as? View
+        while (p != null) { a *= p.alpha; p = p.parent as? View }
+        return a
+    }
+
+    private fun draw(alpha: Float, now: Long) {
+        val c = try { holder.lockCanvas() } catch (_: Exception) { null } ?: return
+        try {
+            c.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+            if (alpha > 0f) {
+                paint.color = color
+                paint.alpha = (android.graphics.Color.alpha(color) * alpha).toInt()
+                val w = width / 6f
+                val gap = (width - 3 * w) / 2
+                val t = now / 1e9
+                for (i in 0..2) {
+                    // Each bar on its own slow wave, so they never move together. Paused bars stay uneven: three equal
+                    // dots would read as a "more" menu.
+                    val f = if (playing) 0.35f + 0.65f * (0.5f + 0.5f * Math.sin(t * SPEEDS[i] + i * 2.1).toFloat()) else PAUSED[i]
+                    val h = maxOf(w, height * f)
+                    val x = i * (w + gap)
+                    rect.set(x, (height - h) / 2, x + w, (height + h) / 2)
+                    c.drawRoundRect(rect, w / 2, w / 2, paint)
+                }
+            }
+        } finally {
+            holder.unlockCanvasAndPost(c)
+        }
+        dirty = false
+        drawnAlpha = alpha
+    }
+
+    companion object {
+        /** Something in the window is over the home page (see MainActivity.homeFocusable): the bars draw nothing. */
+        @Volatile var covered = false
+        private const val FRAME_NS = 33_000_000L - 4_000_000L // 30 fps, with room for a vsync arriving a little early
+        private val SPEEDS = doubleArrayOf(6.0, 8.3, 7.1)
+        private val PAUSED = floatArrayOf(0.3f, 0.5f, 0.4f)
     }
 }
 
