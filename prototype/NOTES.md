@@ -102,7 +102,8 @@ Started 2026-11-29, made in the app and the prototype together.
 - [x] Rotten Tomatoes' spilled popcorn SVG (`ic_popcorn_spilled`).
 - [x] Jellyfin: Shows Row → Jellyfin (sign-in), Next Up, Recently Added, Jellyfin Player (when 2+ apps); Advanced →
   Refresh Home Screen.
-- [ ] Jellyfin next: a Continue Watching row de-duplicated against Wholphin's Watch Next, Jellyfin's own ratings,
+- [x] Jellyfin items show once (by item id) across Watch Next and Jellyfin's rows.
+- [ ] Jellyfin next: Jellyfin's own ratings,
   clear-logo cards.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.

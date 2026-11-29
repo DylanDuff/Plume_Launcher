@@ -122,4 +122,10 @@ class ContinueWatchingTest {
         assertEquals("The Matrix Resurrections" to null, splitSeason("The Matrix Resurrections"))
         assertEquals("Season 2" to null, splitSeason("Season 2")) // nothing would be left of the name
     }
+
+    @Test fun aJellyfinIdIsTheSameWithOrWithoutHyphens() {
+        assertEquals("0a1b2c3d4e5f60718293a4b5c6d7e8f9", jellyfinId("0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9"))
+        assertEquals("0a1b2c3d4e5f60718293a4b5c6d7e8f9", jellyfinId("0a1b2c3d4e5f60718293a4b5c6d7e8f9"))
+        assertEquals(null, jellyfinId("not-an-id"))
+    }
 }

@@ -205,6 +205,9 @@ internal fun <T> byWeight(rows: List<Triple<Long, Long, T>>) = rows.sortedByDesc
  * A season or episode number fit to show, else null. Some apps store their own data in these columns (Alder puts "e"
  * and a long base64 string there), which would print as "Se EeyJzIjoi..." under the card.
  */
+/** A Jellyfin item id in one form: lower case, no hyphens (the server writes them bare, apps sometimes as a UUID). */
+internal fun jellyfinId(id: String?) = id?.trim()?.lowercase()?.replace("-", "")?.takeIf { it.length == 32 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+
 internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }
 
 private val SEASON_SUFFIX = Regex("""^(.*?\S)\s*(?:[-–—:|]\s*|\(\s*)?(?:season|series)\s+(\d{1,3})\s*\)?$""", RegexOption.IGNORE_CASE)
@@ -6907,7 +6910,10 @@ class MainActivity : Activity() {
                 readPrograms(TvContract.buildPreviewProgramsUriForChannel(id), hidden, "ch$id"))
         }
         publishingPkgs = seen
+        // A Jellyfin item shows once: in the first row that has it (Wholphin's Watch Next before Jellyfin's own rows).
+        val shownItems = HashSet<String>()
         val rows = ShowRows.ordered(found.map { it.first }, rowsOrder()).map { s -> found.first { it.first === s } }
+            .map { (s, list) -> s to list.filter { it.jf == null || shownItems.add(it.jf) } }.filter { it.second.isNotEmpty() }
         // Per channel: the first source fills the shows row and every other one gets a row under it.
         if (cardsMode() == ShowRows.PER_CHANNEL) {
             val sources = rows.map { CardSource(it.first.key, it.first.title) }
@@ -6968,6 +6974,16 @@ class MainActivity : Activity() {
         )
     }
 
+    /**
+     * The Jellyfin item a Jellyfin app's own card (its Watch Next or a channel) is for, from the item id in its link, so
+     * it and Jellyfin's rows show each item once. Null for anything else.
+     */
+    private fun jellyfinItem(uri: String?, pkg: String?): String? {
+        val extra = JELLYFIN_PLAYERS[pkg ?: return null]?.second ?: return null
+        val intent = try { Intent.parseUri(uri ?: return null, Intent.URI_INTENT_SCHEME) } catch (_: Exception) { return null }
+        return jellyfinId(intent.getStringExtra(extra) ?: intent.data?.getQueryParameter("itemId"))
+    }
+
     /** A Jellyfin item as a card: the show's name, then the episode ("S2 E4 - Its Name") and the time left. */
     private fun jellyfinCard(i: Jellyfin.Item): Prog {
         val left = if (i.runTicks > 0 && i.positionTicks > 10_000_000L && i.positionTicks < i.runTicks) timeLeft((i.runTicks - i.positionTicks) / 10_000) else null
@@ -6975,7 +6991,7 @@ class MainActivity : Activity() {
         val sub = listOfNotNull(listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }, left).joinToString(" - ")
         val progress = if (i.runTicks > 0) (i.positionTicks * 100 / i.runTicks).toInt().coerceIn(0, 100) else 0
         // "ch:" so it reads as a row's card (Hide this show); the player's mark on it, as it opens there.
-        return Prog(i.title, sub, progress, i.image, null, jellyfinPlayer(), "ch:jellyfin", if (i.movie) "movie" else "tv", i.year, jf = i.id)
+        return Prog(i.title, sub, progress, i.image, null, jellyfinPlayer(), "ch:jellyfin", if (i.movie) "movie" else "tv", i.year, jf = jellyfinId(i.id))
     }
 
     /** The Jellyfin apps installed that open an item by its id, in [JELLYFIN_PLAYERS]' order. */
@@ -7363,8 +7379,9 @@ class MainActivity : Activity() {
                     TvContract.PreviewPrograms.TYPE_TV_EPISODE -> "tv"
                     else -> null // clips, games, tracks: no Rotten Tomatoes page
                 }
-                val prog = Prog(name, sub, progress, thumbnail ?: poster, str("intent_uri"), pkg, group ?: pkg,
-                    kind, str("release_date")?.take(4)?.toIntOrNull()?.takeIf { it in 1888..2100 })
+                val intent = str("intent_uri")
+                val prog = Prog(name, sub, progress, thumbnail ?: poster, intent, pkg, group ?: pkg,
+                    kind, str("release_date")?.take(4)?.toIntOrNull()?.takeIf { it in 1888..2100 }, jf = jellyfinItem(intent, pkg))
                 val engaged = num("last_engagement_time_utc_millis")
                 out += Triple(num("weight"),
                     if (group == null) watchSortKey(num("watch_next_type"), engaged) else channelSortKey(engaged, prefs.getLong("t_$pkg", 0)), prog)
@@ -8077,7 +8094,7 @@ class MainActivity : Activity() {
     }
 
     private fun open(p: Prog) {
-        p.jf?.let { id ->
+        if (p.intent == null) p.jf?.let { id -> // a Jellyfin app's own card keeps its own link
             if (!openJellyfin(id, currentFocus)) toast(getString(R.string.jf_no_player))
             return
         }
