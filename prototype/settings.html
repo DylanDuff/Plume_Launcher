@@ -550,6 +550,8 @@ const TIME_PRESETS = ["h:mm a", "HH:mm"];
 
 /** Wallpaper choices as pictures: CSS gradients standing in for the photos. */
 function wallpaperLook(choice = P.wallpaper) {
+    if (choice === "shuffle:uploads") return "linear-gradient(160deg,#c2a77d 0%,#5a4632 100%)";
+    if (choice === "shuffle:scenes") return "radial-gradient(ellipse at 30% 30%,#2b5876 0%,#0b1726 60%,#04070d 100%)";
     if (choice === "bing") return "linear-gradient(180deg,#f3b07c 0%,#d9735a 38%,#5b4a7a 70%,#1f2a44 100%)";
     if (choice.startsWith("plain:")) return choice.slice(6);
     if (choice.startsWith("folder:")) return "linear-gradient(160deg,#3a6073 0%,#16222a 100%)";
@@ -561,6 +563,8 @@ function wallpaperLook(choice = P.wallpaper) {
 }
 function wallpaperName(choice = P.wallpaper) {
     if (choice === "bing") return "Photo of the Day";
+    if (choice === "shuffle:uploads") return "Shuffle Your Photos";
+    if (choice === "shuffle:scenes") return "Shuffle Scenes";
     if (choice.startsWith("plain:")) return choice === "plain:#000" ? "Pure black" : "Soft white";
     if (choice.startsWith("folder:")) return `Folder: ${choice.slice(7)}`;
     if (choice.startsWith("photo:")) return "Your photo";
@@ -836,18 +840,18 @@ const PAGES = {
         title: "Wallpaper",
         rows: [
             header("Browse Wallpapers"),
-            { id: "sent_from_phone", tile: true, active: P.wallpaper.startsWith("photo:") || UPLOADS.some((u) => P.wallpaper === `video:${u.replace(/\.mp4$/, "")}`), t: "Sent from Phone", icon: "smartphone", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpUploads") },
-            { id: "aerial_views", tile: true, active: P.wallpaper.startsWith("video:") && !UPLOADS.some((u) => P.wallpaper === `video:${u.replace(/\.mp4$/, "")}`), t: "Live Wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
+            { id: "sent_from_phone", tile: true, active: P.wallpaper.startsWith("photo:") || P.wallpaper === "shuffle:uploads" || UPLOADS.some((u) => P.wallpaper === `video:${u.replace(/\.mp4$/, "")}`), t: "Sent from Phone", icon: "smartphone", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpUploads") },
+            { id: "aerial_views", tile: true, active: P.wallpaper === "shuffle:scenes" || P.wallpaper.startsWith("video:") && !UPLOADS.some((u) => P.wallpaper === `video:${u.replace(/\.mp4$/, "")}`), t: "Live Wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
             { id: "unsplash", tile: true, active: P.wallpaper.startsWith("unsplash"), t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey") },
             { id: "bing_daily", tile: true, t: "Photo of the Day", active: P.wallpaper === "bing", pic: wallpaperLook("bing"), ok: () => go("bing") },
-            // How a shuffling wallpaper moves on. Shuffle Now only while one shuffles.
-            header("Changing Photos"),
-            nav("folder_photo_changes", "Change Photo Every", { icon: "schedule", value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often an Unsplash topic shows its next photo.", ok: () => go("photoEvery") }),
-            P.wallpaper.startsWith("unsplash:") && nav("wall_shuffle_now", "Shuffle Now", { icon: "shuffle", help: "Shows the topic's next photo now.", ok: () => toast("Next photo") }),
+            // How a shuffling wallpaper (your photos, scenes, an Unsplash topic) moves on. Shuffle Now only while one shuffles.
+            header("Shuffle"),
+            nav("folder_photo_changes", "Change Every", { icon: "schedule", value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often a shuffling wallpaper moves to the next photo or scene.", ok: () => go("photoEvery") }),
+            (P.wallpaper.startsWith("unsplash:") || P.wallpaper.startsWith("shuffle:")) && nav("wall_shuffle_now", "Shuffle Now", { icon: "shuffle", help: "Moves to the next photo or scene now.", ok: () => toast("Next") }),
         ],
     }),
     photoEvery: () => ({
-        title: "Change Photo Every",
+        title: "Change Every",
         rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); })),
     }),
     // Sent from phone: what you sent, with the way to send more on top.
@@ -855,6 +859,7 @@ const PAGES = {
         title: "Sent from Phone",
         rows: [
             nav("add_from_phone", "Add from Phone", { icon: "qr_code", sub: "Scan a QR code to send photos or videos", help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "photo") }),
+            pick("shuffle_uploads", "Shuffle Your Photos", P.wallpaper === "shuffle:uploads", () => setWallpaper("shuffle:uploads"), { icon: "shuffle", help: "Every photo you sent, one at a time, changing on the Shuffle interval (Wallpaper page)." }),
             ...UPLOADS.map((u) => pick(`upload:${u}`, u, P.wallpaper === `photo:${u}`, () => setWallpaper(u.endsWith(".mp4") ? `video:${u}` : `photo:${u}`), { help: "Press OK to set this photo as wallpaper." })),
         ],
     }),
@@ -871,6 +876,7 @@ const PAGES = {
         rows: [
             text("Choose a moving scene for your home screen. Downloads start on selection.", { small: true }),
             nav("surprise_me", "Surprise Me", { help: "Plays a scene picked at random.", ok: () => setWallpaper("video:Random scene") }),
+            pick("shuffle_scenes", "Shuffle Scenes", P.wallpaper === "shuffle:scenes", () => setWallpaper("shuffle:scenes"), { help: "Your downloaded scenes, one after another, changing on the Shuffle interval (Wallpaper page)." }),
             ...Object.entries(SCENE_GROUPS).map(([k, g]) => nav(`group:${k}`, g.name, { value: `${g.scenes.length}`, chev: true, ok: () => go("aerialGroup", k) })),
             nav("add_from_phone", "Add from Phone", { help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "video") }),
             pick("video:beach.mp4", "beach", P.wallpaper === "video:beach", () => setWallpaper("video:beach"), { sub: "Your video" }),

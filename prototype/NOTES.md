@@ -4,6 +4,12 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Shuffle for your photos and for scenes.** Sent from Phone gets a Shuffle Your Photos row (every
+  photo you sent, in turn); Live Wallpapers gets Shuffle Scenes (downloaded scenes in turn, as the Aerial Views
+  screensaver already plays them). The Wallpaper page's group becomes **Shuffle**: Change Every (was Change Photo
+  Every; help "How often a shuffling wallpaper moves to the next photo or scene.") and Shuffle Now, shown while
+  any shuffle is in use. In Kotlin: new choices (e.g. `shuffle:uploads`, `shuffle:scenes`), `wallpaperTick` covers
+  them, and a live shuffle swaps the VideoWallpaper's file. Today only folders and Unsplash topics cycle.
 - 2026-11-29: Photo cycling settings sit on the Wallpaper page under the tiles, in a **Changing Photos** group:
   Change Photo Every (always) and Shuffle Now (only while an Unsplash topic shuffles). They are no longer on the
   topic's page.
