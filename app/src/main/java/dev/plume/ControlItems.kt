@@ -75,7 +75,7 @@ private fun nowPlaying(c: Context, x: ControlActions): ControlTile? {
                 try { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { null }
             }
             listOfNotNull(app, c.getString(if (playing()) R.string.cc_playing else R.string.cc_paused)).joinToString(" · ")
-        }, leaves = false) {
+        }, leaves = false, player = { x.media() }) {
         val controls = x.media()?.transportControls
         if (playing()) controls?.pause() else controls?.play()
     }

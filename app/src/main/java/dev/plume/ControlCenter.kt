@@ -32,6 +32,8 @@ internal class ControlTile(
     val leaves: Boolean = true,
     /** Its choices, for an item that opens into the panel itself (Sources) instead of running [run]. */
     val expand: (() -> List<ControlChoice>)? = null,
+    /** What plays now: the player it shows and controls, as its own card ([ControlMedia]). */
+    val player: (() -> android.media.session.MediaController?)? = null,
     val run: (anchor: View) -> Unit,
 )
 
@@ -67,8 +69,8 @@ internal interface ControlHost {
 /**
  * The control center, laid out as Google TV's own panel, in Plume's glass: a full-height card on the right. At the
  * top, the date and time, with power, Plume's settings and Android's settings (the gear) where Google TV has the
- * profile. Then the quick tiles two across, in Google TV's places ([GRID]), and now playing and timers where it lists
- * notifications ([CARDS]). No footer. The places are fixed, as on Google TV; an item
+ * profile. What plays now comes next, while something plays ([ControlMedia]). Then the quick tiles two across, in
+ * Google TV's places ([GRID]), and timers where it lists notifications ([CARDS]). No footer. The places are fixed, as on Google TV; an item
  * that isn't there (no inputs, nothing playing) leaves the rest to close up.
  *
  * On the home screen it is a view over the page, not a popup window: MainActivity hands it every key while it is open
@@ -87,6 +89,7 @@ internal class ControlCenter(private val h: ControlHost) {
     private var date: TextView? = null
     private var time: TextView? = null
     private var headerName: TextView? = null // the focused header button's name, under the buttons
+    private var media: ControlMedia? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -133,6 +136,7 @@ internal class ControlCenter(private val h: ControlHost) {
         date = null
         time = null
         headerName = null
+        media = null
         h.detach(panel)
         h.closed()
     }
@@ -145,6 +149,7 @@ internal class ControlCenter(private val h: ControlHost) {
         // An item that came or went (Sources with a new input, music that started): build the card again.
         if (now.map { it.key } != tiles.map { it.key }) return build(focused()?.getTag(R.id.controlTile) as? String)
         clock()
+        media?.fill()
         for (v in views(panel)) {
             val t = now.firstOrNull { it.key == v.getTag(R.id.controlTile) } ?: continue
             fill(v, t)
@@ -262,6 +267,12 @@ internal class ControlCenter(private val h: ControlHost) {
         }, LinearLayout.LayoutParams(match, wrap))
         clock()
 
+        // What plays now, at the top while something plays, with its own controls.
+        media = byKey["media"]?.let { t -> t.player?.let { ControlMedia(h, t, it) } }?.also { m ->
+            panel.addView(m.view, LinearLayout.LayoutParams(inner, h.dp(ControlMedia.HEIGHT)).apply { topMargin = h.dp(14) })
+            m.fill()
+        }
+
         // The quick tiles, two across.
         val tileW = (inner - h.dp(GAP)) / 2
         GRID.mapNotNull { byKey[it] }.chunked(2).forEachIndexed { i, row ->
@@ -270,7 +281,7 @@ internal class ControlCenter(private val h: ControlHost) {
                 row.forEachIndexed { j, t ->
                     addView(tile(t), LinearLayout.LayoutParams(tileW, h.dp(TILE_H)).apply { if (j > 0) marginStart = h.dp(GAP) })
                 }
-            }, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = h.dp(if (i == 0) 14 else GAP) })
+            }, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = h.dp(if (i == 0 && media == null) 14 else GAP) })
         }
 
         // Where Google TV lists notifications: what plays now, and timers.
@@ -467,11 +478,8 @@ internal class ControlCenter(private val h: ControlHost) {
     /** A quick tile: a rounded rectangle with its icon, its name, and a status line when it has one (the network, inputs). */
     private fun tile(t: ControlTile): View = row(t, RADIUS, 16, 13f, 11f, null)
 
-    /**
-     * A card where Google TV has notifications: its icon in a circle, its name over its status. Play and pause fill
-     * their whole 24-unit box (other icons leave a margin), so they are drawn smaller to sit in the circle like the rest.
-     */
-    private fun card(t: ControlTile): View = row(t, RADIUS, if (t.key == "media") 13 else 16, 13f, 11f, 30)
+    /** A card where Google TV has notifications: its icon in a circle, its name over its status. */
+    private fun card(t: ControlTile): View = row(t, RADIUS, 16, 13f, 11f, 30)
 
     private fun row(t: ControlTile, radius: Int, iconSize: Int, titleSp: Float, statusSp: Float, circle: Int?): View {
         val icon = ImageView(h.context)
@@ -528,8 +536,6 @@ internal class ControlCenter(private val h: ControlHost) {
 
     private fun fill(v: View, t: ControlTile) {
         iconOf(v).tag = t.icon() // ink() shows its Bold twin while focused
-        // A play triangle's weight sits left of its box: nudged right, it looks centred in its circle.
-        iconOf(v).translationX = if (t.icon() == R.drawable.so_play) h.dp(1).toFloat() else 0f
         if (v is FrameLayout) { // a round button
             v.getChildAt(1).visibility = if (t.status().isNullOrEmpty()) View.GONE else View.VISIBLE
             ink(v, v.isFocused)
@@ -595,8 +601,8 @@ internal class ControlCenter(private val h: ControlHost) {
         const val DEFAULT = "system"
         /** Google TV's quick tiles, two across; its Google Home tile is Recent apps here. */
         val GRID = listOf("screensaver", "sources", "display", "sound", "wifi", "recents", "bluetooth", "accessibility")
-        /** Where Google TV lists notifications. */
-        val CARDS = listOf("media", "timer")
+        /** Where Google TV lists notifications. What plays now has its own place, at the top ([ControlMedia]). */
+        val CARDS = listOf("timer")
         const val FIRST = "system" // focus on opening, as Google TV's gear
         const val WIDTH = 272 // dp, Google TV's panel on a 960dp-wide screen
         const val EDGE_X = 24 // dp from the screen's right edge
