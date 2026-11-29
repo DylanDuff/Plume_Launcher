@@ -801,7 +801,6 @@ const SECTIONS = {
             }),
             nav("section_keys", "Remote Keys", { icon: "keyboard", value: keysSummary(), chev: true, help: "Change what a button on your remote does when you press it or hold it.", ok: () => go("keys") }),
             nav("setup_home", "Run Setup Again", { icon: "restart_alt", help: "Go through the Home button setup again.", ok: () => closePanel("Closes the panel and starts the Home setup (startHomeSetup).") }),
-            E.stock && nav("stock_home", `Open ${stockHomeName()}`, { icon: "open_in_new", chev: true, help: "Shows the TV's own home screen. Press Home, or open an app from it, and Plume takes over again.", ok: () => toast(`Opens ${stockHomeName()} (HomeWatch.visiting)`) }),
         ].filter(Boolean),
     },
 };
@@ -846,6 +845,7 @@ const PAGES = {
         rows: [
             nav("backup", "Backup", { icon: "folder", chev: true, help: "Save or restore your display and layout settings.", ok: () => go("backup") }),
             nav("updates", "Updates", { icon: "system_update", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "The installed version and what changed in it.", ok: () => go("updates") }),
+            E.stock && nav("stock_home", `Open ${stockHomeName()}`, { icon: "open_in_new", chev: true, help: "Shows the TV's own home screen. Press Home, or open an app from it, and Plume takes over again.", ok: () => toast(`Opens ${stockHomeName()} (HomeWatch.visiting)`) }),
             toggle("experiments", "Experiments", "experiments", { icon: "science", help: "Features still being worked on. They may change or go away." }),
             E.debug && nav("preview_home_setup", "Preview Home Setup Popups", { icon: "code", ok: () => closePanel("Closes the panel and previews the Home setup popups.") }),
         ].filter(Boolean),

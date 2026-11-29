@@ -4,6 +4,8 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Open Google TV Home** (the stock home link, `openStockHome`) moves from Home & Remote to Advanced,
+  after Updates.
 - 2026-11-29: **Permissions** is a top-level page (after Home & Remote): Accessibility, Notification Access, Show
   Over Apps, Secure Settings (adb), TV Listings. Each row: state as its value (Allowed / Give access / Needs ADB /
   Not on this TV), what depends on it as the second line, OK opens Android's screen or the adb steps. Its main-list
