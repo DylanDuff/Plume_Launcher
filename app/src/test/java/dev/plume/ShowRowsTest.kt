@@ -8,9 +8,9 @@ import org.junit.Test
 class ShowRowsTest {
     private fun src(key: String, kind: ShowRows.Kind) = ShowRows.Source(key, key, kind)
 
-    @Test fun mixedIsTheDefaultAndAnUnknownModeFallsBackToIt() {
-        assertEquals(ShowRows.MIXED, ShowRows.mode(null))
-        assertEquals(ShowRows.MIXED, ShowRows.mode("one"))
+    @Test fun perChannelIsTheDefaultAndAnUnknownModeFallsBackToIt() {
+        assertEquals(ShowRows.PER_CHANNEL, ShowRows.mode(null))
+        assertEquals(ShowRows.PER_CHANNEL, ShowRows.mode("one"))
         assertEquals(ShowRows.BY_TITLE, ShowRows.mode("title"))
         assertEquals(ShowRows.PER_CHANNEL, ShowRows.mode("stack"))
     }

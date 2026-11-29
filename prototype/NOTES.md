@@ -13,13 +13,13 @@ uploaded videos stay out of both shuffles.
 - [x] Renames: Remotes, Override Control Shade, Weather (Cue), Live Wallpapers, Sent from Phone, Photo of the Day, Change Every, Add from Phone
 - [x] Help text: shorter, no "Plume", Control Shade; fix Glass (Clear), Style (top bar), Timers help
 
-**Phase 2: layout**
-- [ ] Main list: no groups; Wallpaper row with a 16:9 preview; Style after Wallpaper
-- [ ] Permissions page; Cue loses its access rows; "Needs …" second lines
-- [ ] Advanced page: Backup, Updates, Open Google TV Home, Experiments, debug preview
-- [ ] Cue: Timers switch (off hides Cue timers + shade item), Weather under Timers, Alerts/Music/Sports subpages
-- [ ] Row Name dropped; Rows defaults to Per Channel
-- [ ] Delete Unused Scenes always on, cleared when settings close
+**Phase 2: layout** (installed 2026-11-29)
+- [x] Main list: no groups; Wallpaper row with a 16:9 preview; Style after Wallpaper
+- [x] Permissions page; Cue loses its access rows; "Needs …" second lines
+- [x] Advanced page: Backup, Updates, Open Google TV Home, Experiments, debug preview
+- [x] Cue: Timers switch (off hides Cue timers + shade item), Weather under Timers, Alerts/Music/Sports subpages
+- [x] Row Name dropped; Rows defaults to Per Channel
+- [x] Delete Unused Scenes always on, cleared when settings close
 
 **Phase 3: controls**
 - [ ] One switch shape

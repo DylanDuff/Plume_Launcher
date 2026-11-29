@@ -55,7 +55,8 @@ internal fun controlItems(c: Context, x: ControlActions): List<ControlTile> = li
         x.settings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
     },
     nowPlaying(c, x),
-    ControlTile("timer", { R.drawable.ms_timer }, { c.getString(R.string.isl_timers) }, { timerStatus() }, leaves = !x.menusHere) { x.timers(it) },
+    // Cue → Timers off hides timers here too.
+    if (!c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("isl_timers", true)) null else ControlTile("timer", { R.drawable.ms_timer }, { c.getString(R.string.isl_timers) }, { timerStatus() }, leaves = !x.menusHere) { x.timers(it) },
     ControlTile("power", { R.drawable.ic_power }, { c.getString(R.string.act_power) }, leaves = false) { x.power(it) },
 )
 

@@ -11,7 +11,7 @@ internal object ShowRows {
 
     private val MODES = setOf(MIXED, BY_TITLE, PER_CHANNEL)
 
-    fun mode(saved: String?) = saved?.takeIf { it in MODES } ?: MIXED
+    fun mode(saved: String?) = saved?.takeIf { it in MODES } ?: PER_CHANNEL
 
     /** What a source is, for the order: Android TV's Watch Next, a channel named "Continue Watching", or any other channel. */
     enum class Kind { WATCH_NEXT, CONTINUE, OTHER }

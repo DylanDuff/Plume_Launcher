@@ -73,7 +73,8 @@ internal object CueOverlay {
         val now = System.currentTimeMillis()
         val prefs = c.getSharedPreferences("home", Context.MODE_PRIVATE)
         val allowed = !home && prefs.getBoolean("isl_on", true) && prefs.getBoolean("isl_overlay", false) && Settings.canDrawOverlays(c)
-        val items = if (allowed) CueAlerts.items(now, prefs) + CueTimers.items(now) else emptyList()
+        val timers = if (prefs.getBoolean("isl_timers", true)) CueTimers.items(now) else emptyList()
+        val items = if (allowed) CueAlerts.items(now, prefs) + timers else emptyList()
         if (open) { // the card stays while its item lasts (an open alert is held), with its latest text
             item = items.firstOrNull { it.key == item?.key } ?: return close()
             return draw(c)

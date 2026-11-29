@@ -19,8 +19,6 @@
     <string name="use_video">Usar este vídeo</string>
     <string name="remove_video">Remover um vídeo…</string>
     <string name="video_sources_credit">Escolha uma cena em movimento para a tela inicial. O download começa ao selecionar.</string>
-    <string name="video_keep_one">Excluir cenas não usadas</string>
-    <string name="video_keep_one_desc">Seus vídeos e as cenas do protetor de tela permanecem</string>
     <string name="video_downloading">Baixando vídeo: %1$d%%</string>
     <string name="video_download_failed">Não foi possível baixar ou reproduzir este vídeo. Verifique a rede e o armazenamento.</string>
     <string name="video_cannot_play">Esta TV não consegue reproduzir este vídeo. Escolha outro papel de parede.</string>
@@ -94,7 +92,6 @@
         <item quantity="other">Mostrar %d de novo</item>
     </plurals>
     <string name="none_hidden">Nenhum oculto</string>
-    <string name="row_name">Nome da fileira</string>
     <string name="bottom_row">Fileira de programas</string>
     <string name="automatic">Automático</string>
     <string name="all_on">Todos ligados</string>
@@ -195,7 +192,6 @@
     <string name="help_icon_style">Pressione Esquerda ou Direita para experimentar cada estilo. A fileira muda enquanto você pressiona.</string>
     <string name="help_apps_when_hidden">Quando a fileira de programas se oculta, os apps ficam no lugar ou descem.</string>
     <string name="help_show_icons">O pequeno ícone do app em cada cartão. Colorido o mostra na cor do próprio app.</string>
-    <string name="help_row_name">O nome acima da fileira. Automático usa o nome que seus apps dão.</string>
     <string name="help_hidden_shows">Programas que você ocultou da fileira. Pressione OK para mostrar todos de novo.</string>
     <string name="help_home_button">O Início abre o Plume. Segure o Início para abrir o painel da própria TV.</string>
     <string name="help_default_launcher">No Android TV, o Plume pode ser o app de início. O Google TV mantém o próprio: use \"Início abre o Plume\" nele.</string>
@@ -289,8 +285,6 @@
     </plurals>
     <string name="fire_os_no_input">O Fire TV não deixou o Plume mudar para esta entrada. Segure o Início e escolha Entradas.</string>
     <string name="section_style">Estilo</string>
-    <string name="group_home_screen">Tela inicial</string>
-    <string name="group_tv">TV</string>
     <string name="help_theme">O Automático fica claro do nascer ao pôr do sol e escuro à noite.</string>
     <string name="help_glass">Desligado: blocos sólidos. Fosco: o papel de parede desfocado atrás dos blocos. Transparente: o papel de parede nítido atrás deles.</string>
     <string name="help_app_animations">O app cresce a partir do seu bloco ao abrir.</string>

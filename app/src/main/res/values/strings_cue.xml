@@ -168,4 +168,8 @@
     <!-- Tomorrow's lowest, then highest temperature. -->
     <!-- Tomorrow's highest temperature, then today's. -->
     <string name="isl_score_live">Live · %1$s</string>
+    <!-- The Cue page's rows that open each group's own page. -->
+    <string name="isl_alerts_page">Alerts</string>
+    <string name="isl_music_page">Music</string>
+    <string name="isl_sports_page">Sports</string>
 </resources>

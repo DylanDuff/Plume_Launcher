@@ -2320,7 +2320,6 @@ class MainActivity : Activity() {
         val currentScene = allScenes.firstOrNull { "video:${it.file}" == current }
         val files = dir.listFiles { f -> f.extension.equals("mp4", true) }?.sortedBy { it.name } ?: emptyList()
         val own = files.filterNot { file -> allScenes.any { it.file == file.name } }
-        val keepOne = prefs.getBoolean("video_keep_one", false)
 
 
         val rows = listOf(
@@ -2335,20 +2334,12 @@ class MainActivity : Activity() {
             page(file.nameWithoutExtension, if (current == "video:${file.name}") CHOSEN else "") {
                 previewVideo(forDark, file) { pickVideoWallpaper(forDark, file.nameWithoutExtension) }
             }
-        } + listOf(
-            page(getString(R.string.video_keep_one), toggle(keepOne)) {
-                val next = !keepOne
-                prefs.edit().putBoolean("video_keep_one", next).apply()
-                if (next) cleanUnusedVideoWallpapers(dir)
-                returnToControl(R.string.video_keep_one)
-            }
-        ) + if (files.isEmpty()) emptyList() else listOf(page(getString(R.string.remove_video)) {
+        } + if (files.isEmpty()) emptyList() else listOf(page(getString(R.string.remove_video)) {
             removeVideo(forDark, files) { returnToControl(R.string.remove_video) }
         })
 
         val styles = rows.map { r ->
-            if (r.first == getString(R.string.video_keep_one)) RowStyle(sub = getString(R.string.video_keep_one_desc))
-            else null
+            null
         }
 
         val initialIndex = when {
@@ -2496,9 +2487,6 @@ class MainActivity : Activity() {
         }
         updateCredit()
         if (choice == Bing.CHOICE) Bing.refresh(applicationContext, prefs, force = true)
-        if (prefs.getBoolean("video_keep_one", false)) {
-            wallpaperDir()?.let { cleanUnusedVideoWallpapers(it) }
-        }
         loadWallpaper(decodedUpload)
     }
 
@@ -3305,6 +3293,8 @@ class MainActivity : Activity() {
         pageExit = null
         pageBack = null
         settingsScrim.visibility = View.GONE
+        // Scenes tried while settings were open stay until they close, so comparing them never downloads one twice.
+        wallpaperDir()?.let { dir -> io.execute { cleanUnusedVideoWallpapers(dir) } }
         homeFocusable(allApps.visibility != View.VISIBLE) // the PIN can open over All apps
         (panelFrom?.takeIf { it.isAttachedToWindow } ?: controlButton).requestFocus()
         panelFrom = null
@@ -3461,7 +3451,6 @@ class MainActivity : Activity() {
             R.string.seerr to Triple(getString(R.string.seerr), getString(if (Seerr.config(this) != null) R.string.on else R.string.off)) { configureSeerr() },
             R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { steps[R.string.yt_opener]!!(1) },
             R.string.shows_from to Triple(getString(R.string.shows_from), resources.getQuantityString(R.plurals.rows_on, channelsOn, channelsOn)) { pickShowSources() },
-            R.string.row_name to Triple(getString(R.string.row_name), rowName()) { pickRowName() },
             R.string.show_icons to Triple(getString(R.string.show_icons), getString(if (cwColour()) R.string.colour else R.string.monochrome)) {
                 steps[R.string.show_icons]!!(1)
             },
@@ -3548,17 +3537,33 @@ class MainActivity : Activity() {
             wxAgain()
             CueSports.start(this)
         }
+        // Permissions: what the TV allows Plume, each with what depends on it (subs below). OK opens Android's screen for it.
+        val allowed = getString(R.string.isl_access_on)
+        val secure = checkSelfPermission(WRITE_SECURE) == PackageManager.PERMISSION_GRANTED
+        val listings = checkSelfPermission(TV_LISTINGS) == PackageManager.PERMISSION_GRANTED
+        rows[R.string.perm_accessibility] = Triple(getString(R.string.perm_accessibility), if (homeServiceOn()) allowed else getString(R.string.isl_access_off)) {
+            returnTo(R.string.perm_accessibility)
+            openHomeServiceSettings()
+        }
         rows[R.string.isl_access] = Triple(getString(R.string.isl_access), accessValue(listenerOn(), listenerScreen())) {
-            if (listenerOn() && !hasScreen(listenerScreen())) toast(getString(R.string.isl_access_on)) else openListenerAccess()
+            if (listenerOn() && !hasScreen(listenerScreen())) toast(allowed) else openAccess(listenerScreen(), R.string.isl_access)
         }
         rows[R.string.isl_overlay_access] = Triple(getString(R.string.isl_overlay_access),
             if (overlayBlocked()) getString(R.string.isl_overlay_low) else accessValue(overlayOn(), overlayScreen())) {
             when {
                 overlayBlocked() -> toast(getString(R.string.isl_overlay_low))
-                overlayOn() && !hasScreen(overlayScreen()) -> toast(getString(R.string.isl_access_on))
+                overlayOn() && !hasScreen(overlayScreen()) -> toast(allowed)
                 else -> openAccess(overlayScreen(), R.string.isl_overlay_access)
             }
         }
+        rows[R.string.perm_secure] = Triple(getString(R.string.perm_secure), if (secure) allowed else getString(R.string.isl_access_adb)) {
+            if (secure) toast(allowed) else secureSettingsPage()
+        }
+        rows[R.string.perm_listings] = Triple(getString(R.string.perm_listings), if (listings) allowed else getString(R.string.isl_access_off)) {
+            if (listings) toast(allowed) else requestPermissions(arrayOf(TV_LISTINGS), 1)
+        }
+        val permissionKeys = listOf(R.string.perm_accessibility, R.string.isl_access, R.string.isl_overlay_access, R.string.perm_secure, R.string.perm_listings)
+        val missing = permissionKeys.count { rows[it]!!.second != allowed }
         // On only with the access too. Turning it on without access asks for it; onResume undoes a refusal.
         rows[R.string.isl_alert_time] = Triple(getString(R.string.isl_alert_time),
             getString(R.string.isl_seconds, prefs.getLong("isl_alert_ms", CUE_ALERT_MS) / 1000)) { steps[R.string.isl_alert_time]!!(1) }
@@ -3575,7 +3580,7 @@ class MainActivity : Activity() {
         rows[R.string.isl_idle] = Triple(getString(R.string.isl_idle), getString(CUE_IDLE_NAMES[CUE_IDLES.indexOf(prefs.getLong("isl_idle", CUE_IDLE_MS)).coerceAtLeast(0)])) {
             steps[R.string.isl_idle]!!(1)
         }
-        rows[R.string.isl_timers] = Triple(getString(R.string.isl_timers), "›") { pickCueTimer() }
+        rows[R.string.isl_timers] = islRow(R.string.isl_timers, "isl_timers") { controls.refresh() } // off also hides the shade's Timers
         rows[R.string.isl_alerts] = islRow(R.string.isl_alerts, "isl_alerts")
         rows[R.string.isl_privacy] = Triple(getString(R.string.isl_privacy),
             getString(CUE_PRIVACY_NAMES[CUE_PRIVACY.indexOf(prefs.getString("isl_alert_privacy", "app")).coerceAtLeast(0)])) { steps[R.string.isl_privacy]!!(1) }
@@ -3588,8 +3593,47 @@ class MainActivity : Activity() {
         rows[R.string.isl_games] = Triple(getString(R.string.isl_games), CueSports.pinned(this).size.let { if (it == 0) "›" else getString(R.string.isl_n_pinned, it) }) { pickGames() }
         rows[R.string.isl_wx_rain_row] = islRow(R.string.isl_wx_rain_row, "isl_wx_rain", def = false, after = wxAgain)
         for (k in listOf(R.string.sort_apps, R.string.weather_units)) steps[k] = { rows[k]!!.third() }
-        rows[R.string.section_keys] = page(getString(R.string.section_keys), "${keysSummary()}  ›") { pickKeys() }
         val on = { b: Boolean -> getString(if (b) R.string.on else R.string.off) }
+        // Cue's groups: a row on the Cue page each, opening the group's page, which starts with its switch.
+        val cueGroups = listOf(
+            Triple(R.string.isl_alerts_page, R.string.isl_alerts, listOf(R.string.isl_alerts) +
+                if (isl.on("isl_alerts")) listOf(R.string.isl_privacy, R.string.isl_alert_apps, R.string.isl_overlay, R.string.isl_alert_time) else emptyList()),
+            Triple(R.string.isl_music_page, R.string.isl_music, listOfNotNull(R.string.isl_music, R.string.isl_idle.takeIf { isl.on("isl_music") })),
+            Triple(R.string.isl_sports_page, R.string.isl_sports, listOfNotNull(R.string.isl_sports, R.string.isl_games.takeIf { isl.on("isl_sports") })),
+        )
+        for ((group, first, _) in cueGroups) rows[group] = Triple(getString(first), "${on(rows[first]!!.second == TOGGLE_ON)}  ›") { renderSettings(first) }
+        // A group page's crumb is Cue, and Back lands on its row there.
+        val groupRow = cueGroups.associate { (group, first, _) -> first to group }
+        // A feature that lacks a permission says so under its name.
+        val needsListener = !listenerOn()
+        val subs = mapOf(
+            R.string.isl_alerts_page to getString(R.string.needs_listener).takeIf { needsListener && isl.on("isl_alerts") },
+            R.string.isl_alerts to getString(R.string.needs_listener).takeIf { needsListener && isl.on("isl_alerts") },
+            R.string.isl_music_page to getString(R.string.needs_listener).takeIf { needsListener && isl.on("isl_music") },
+            R.string.isl_music to getString(R.string.needs_listener).takeIf { needsListener && isl.on("isl_music") },
+            R.string.isl_overlay to (if (!isl.on("isl_overlay", false)) null else when {
+                overlayBlocked() -> getString(R.string.isl_overlay_low)
+                !overlayOn() -> getString(R.string.needs_overlay)
+                !homeServiceOn() -> getString(R.string.needs_home)
+                else -> null
+            }),
+            R.string.perm_accessibility to getString(R.string.perm_accessibility_uses),
+            R.string.isl_access to getString(R.string.perm_notifications_uses),
+            R.string.isl_overlay_access to getString(R.string.perm_overlay_uses),
+            R.string.perm_secure to getString(R.string.perm_secure_uses),
+            R.string.perm_listings to getString(R.string.perm_listings_uses),
+            R.string.updates to rows[R.string.updates]!!.second,
+        )
+        // Advanced: what is opened rarely.
+        rows[R.string.backup] = page(getString(R.string.backup), "›") { showBackup() }
+        rows[R.string.updates] = rows[R.string.updates]!!.let { (t, _, a) -> page(t, "›", a) }
+        rows[R.string.experiments] = Triple(getString(R.string.experiments), toggle(prefs.getBoolean("experiments", false))) {
+            prefs.edit().putBoolean("experiments", !prefs.getBoolean("experiments", false)).apply()
+            renderSettings(R.string.experiments)
+        }
+        rows[R.string.preview_home_setup] = page(getString(R.string.preview_home_setup)) { closeLauncherSettings(); previewHomeSetup() }
+        val debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        rows[R.string.section_keys] = page(getString(R.string.section_keys), "${keysSummary()}  ›") { pickKeys() }
         // The wallpaper has its own page of pictures; the photo timer and the shows sources live there too.
         if (at in WALLPAPER_KEYS) return pickWallpaper(dark)
         // In the order things sit on the home screen, top to bottom, then the TV itself.
@@ -3600,26 +3644,24 @@ class MainActivity : Activity() {
                 listOfNotNull(R.string.edit_apps_row, R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.app_names, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
-                R.string.row_name, R.string.show_icons, R.string.shows_from, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows,
+                R.string.show_icons, R.string.shows_from, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows,
                 R.string.seerr, R.string.seerr_row.takeIf { Seerr.config(this) != null && cardsMode() != ShowRows.MIXED }, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, if (weather == "off") on(false) else "${rows[R.string.weather_units]!!.second} · ${prefs.getString("geo_city", null) ?: rows[R.string.weather_location]!!.second}",
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
             Triple(R.string.isl_section, on(isl.on("isl_on")), if (!isl.on("isl_on")) listOf(R.string.isl_on, R.string.isl_timers)
-                else listOfNotNull(R.string.isl_access, R.string.isl_overlay_access, R.string.isl_on, R.string.isl_timers,
-                    R.string.isl_music, R.string.isl_idle.takeIf { isl.on("isl_music") },
-                    R.string.isl_alerts, R.string.isl_privacy.takeIf { isl.on("isl_alerts") }, R.string.isl_alert_apps.takeIf { isl.on("isl_alerts") },
-                    R.string.isl_overlay.takeIf { isl.on("isl_alerts") },
-                    R.string.isl_alert_time.takeIf { isl.on("isl_alerts") },
-                    R.string.isl_sports, R.string.isl_games.takeIf { isl.on("isl_sports") },
-                    R.string.isl_wx_rain_row)),
+                else listOf(R.string.isl_on, R.string.isl_timers, R.string.isl_wx_rain_row) + cueGroups.map { it.first }),
             Triple(R.string.section_screensaver, rows[R.string.screensaver]!!.second, listOf(R.string.screensaver, R.string.test_screensaver, R.string.screensaver_timing)),
             // Home app is Android TV's own way (Google TV and Fire OS keep their home); Fire OS never passes keys to us, so no smooth volume there.
             Triple(R.string.section_remote_home, if (homeSetUp()) getString(R.string.home_button) else on(false),
                 listOfNotNull(R.string.home_button, R.string.settings_key.takeIf { !fireTv() }, R.string.default_launcher.takeIf { !googleTv() && !fireTv() }, R.string.smooth_volume.takeIf { !fireTv() },
                     R.string.recent_previews.takeIf { Build.VERSION.SDK_INT >= 30 && !fireTv() },
-                    R.string.section_keys, R.string.setup_home, R.string.stock_home.takeIf { stockHome() != null })),
-        )
+                    R.string.section_keys, R.string.setup_home)),
+            Triple(R.string.section_permissions, if (missing == 0) getString(R.string.perm_all) else resources.getQuantityString(R.plurals.perm_missing, missing, missing),
+                permissionKeys),
+            Triple(R.string.section_advanced, "", listOfNotNull(R.string.backup, R.string.updates, R.string.stock_home.takeIf { stockHome() != null },
+                R.string.experiments, R.string.preview_home_setup.takeIf { debug })),
+        ) + cueGroups.map { (_, first, keys) -> Triple(first, "", keys) }
         val section = sections.firstOrNull { at in it.third }
         if (section != null) {
             lastSettings = section.first
@@ -3659,40 +3701,32 @@ class MainActivity : Activity() {
                 val cost = k == R.string.smooth_volume && prefs.getBoolean("smooth_volume", false)
                 val volumeNote = if (prefs.getBoolean(HomeOverride.RECENT_PREVIEWS, false) && Build.VERSION.SDK_INT >= 30)
                     R.string.smooth_volume_preview_pause else R.string.smooth_volume_cost
-                RowStyle(ROW_ICONS[k], sub = if (cost) getString(volumeNote) else null, choices = choices[k],
+                RowStyle(ROW_ICONS[k], sub = if (cost) getString(volumeNote) else subs[k], choices = choices[k],
                     help = help(k), area = SECTION_AREAS[section.first], art = ROW_ART[k],
                     // Without the adb permission, Home opens Plume is switched on in Android's Accessibility screen.
                     ext = k == R.string.home_button && !homeServiceOn() && checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED)
             }
             return showPage(getString(section.first), keys.map { rows[it]!! }, keys.indexOf(at), steps = keys.map { steps[it] }, styles = styles,
-                crumb = getString(R.string.plume_settings)) {
-                renderSettings(section.first)
+                crumb = getString(if (section.first in groupRow) R.string.isl_section else R.string.plume_settings)) {
+                renderSettings(groupRow[section.first] ?: section.first)
             }
         }
         val sectionRow = { key: Int ->
             val (k, value, keys) = sections.first { it.first == key }
-            Triple(k, page(getString(k), "›") { renderSettings(keys[0]) }, RowStyle(SECTION_ICONS[k], value, help = ROW_HELP[k]?.let { getString(it) }, area = SECTION_AREAS[k]))
+            Triple(k, page(getString(k), "›") { renderSettings(keys[0]) },
+                RowStyle(SECTION_ICONS[k], value.takeIf { it.isNotEmpty() }, help = ROW_HELP[k]?.let { getString(it) }, area = SECTION_AREAS[k]))
         }
-        val group = { text: Int -> Triple(-1, page(getString(text)) {}, RowStyle(header = true)) }
         val wall = currentWallpaper()
         // Until Home opens Plume one way or the other, a card on top leads to the setup; not after Home was turned off on purpose.
         val top = listOfNotNull(if (homeSetUp() || prefs.getBoolean("home_off", false)) null
                 else Triple(R.string.finish_setup, page(getString(R.string.finish_setup), "›") { closeLauncherSettings(); startHomeSetup() },
                     RowStyle(R.drawable.ms_home, getString(R.string.finish_setup_value), help = getString(R.string.help_finish_setup)))) +
-            Triple(WALLPAPER_CARD, page(getString(R.string.wallpaper), wallpaperName(wall)) { pickWallpaper(dark) },
-                RowStyle(thumb = wall to dark, help = getString(R.string.help_wallpaper), area = AREA_ALL, hero = true)) +
-            group(R.string.group_home_screen) +
-            // The screen's parts top to bottom (clock, apps, shows), then Cue, the look and the screensaver.
-            listOf(R.string.section_clock_weather, R.string.section_app_row, R.string.bottom_row, R.string.isl_section, R.string.section_style, R.string.section_screensaver).map(sectionRow) +
-            group(R.string.group_tv) +
-            sectionRow(R.string.section_remote_home) +
-            Triple(R.string.backup, page(getString(R.string.backup), "›") { showBackup() },
-                RowStyle(R.drawable.ms_folder, help = getString(R.string.help_backup))) +
-            Triple(R.string.updates, rows[R.string.updates]!!.let { (t, _, a) -> page(t, "›", a) },
-                RowStyle(R.drawable.ms_system_update, rows[R.string.updates]!!.second, help = getString(R.string.help_updates))) +
-            listOfNotNull(if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) null
-                else Triple(R.string.preview_home_setup, page(getString(R.string.preview_home_setup)) { closeLauncherSettings(); previewHomeSetup() },
-                    RowStyle(R.drawable.ms_code)))
+            // The wallpaper: a row like the others, its picture at the end where the chevron would be.
+            Triple(WALLPAPER_CARD, page(getString(R.string.wallpaper)) { pickWallpaper(dark) },
+                RowStyle(R.drawable.ms_wallpaper, wallpaperName(wall), thumb = wall to dark, help = getString(R.string.help_wallpaper), area = AREA_ALL)) +
+            // The look first, then the screen's parts top to bottom, then the TV: one list, no groups.
+            listOf(R.string.section_style, R.string.section_clock_weather, R.string.section_app_row, R.string.bottom_row, R.string.isl_section,
+                R.string.section_screensaver, R.string.section_remote_home, R.string.section_permissions, R.string.section_advanced).map(sectionRow)
         lastSettings = 0
         showPage(getString(R.string.plume_settings), top.map { it.second }, maxOf(0, top.indexOfFirst { it.first == at }), styles = top.map { it.third }, back = null)
     }
@@ -3809,20 +3843,6 @@ class MainActivity : Activity() {
     }
 
     /** Timer and stopwatch. Starting one closes the panel, so it shows on Cue at once. */
-    private fun pickCueTimer() {
-        val mins = { m: Int -> resources.getQuantityString(R.plurals.isl_minutes, m, m) }
-        fun start(key: String, go: () -> Unit) { closeLauncherSettings(); go(); isl.started(key) }
-        fun pickLength(focus: Int) {
-            showPage(getString(R.string.isl_timer), CUE_TIMERS.map { m -> page(mins(m)) { closeLauncherSettings(); isl.startTimer(m) } } +
-                page(getString(R.string.isl_custom), "›") { isl.customTimer { pickLength(CUE_TIMERS.size) } },
-                focus, crumb = getString(R.string.isl_timers)) { pickCueTimer() }
-        }
-        showPage(getString(R.string.isl_timers), listOf(
-            page(getString(R.string.isl_timer), "›") { pickLength(0) },
-            page(getString(R.string.isl_stopwatch)) { start("stopwatch") { CueTimers.startStopwatch(this) } },
-        ), crumb = getString(R.string.isl_section)) { renderSettings(R.string.isl_timers) }
-    }
-
     /** The apps that sent alerts so far, each on or off. */
     private fun pickAlertApps() {
         val seen = prefs.getStringSet("isl_alert_seen", emptySet())!!
@@ -4201,13 +4221,13 @@ class MainActivity : Activity() {
 
     /**
      * Extras for a settings row: an [icon] in front (outlined, filled while focused), a second line ([sub]), [choices]
-     * side by side or drawn as small pictures ([art]), a wallpaper picture ([thumb]), a [help] line and the home [area]
-     * it changes. [ext] marks a row that opens Android's settings, [header] a group's title and [hero] the big
-     * wallpaper card at the top of the main list.
+     * side by side or drawn as small pictures ([art]), a wallpaper picture at the end ([thumb], 16:9, filling the row's
+     * height), a [help] line and the home [area] it changes. [ext] marks a row that opens Android's settings and
+     * [header] a group's title.
      */
     internal class RowStyle(val icon: Int? = null, val sub: String? = null, val choices: List<Pair<String, Int?>>? = null,
                            val thumb: Pair<String, Boolean>? = null, val help: String? = null, val area: Int? = null,
-                           val art: String? = null, val ext: Boolean = false, val header: Boolean = false, val hero: Boolean = false,
+                           val art: String? = null, val ext: Boolean = false, val header: Boolean = false,
                            val dim: String? = null, val logo: String? = null)
 
     // Settings colours, one set for each surface (dark or light, solid or glass). Over glass the text is a little
@@ -4279,7 +4299,6 @@ class MainActivity : Activity() {
 
     private fun settingsRow(title: String, value: String, step: ((Int) -> Unit)? = null, style: RowStyle? = null, action: () -> Unit): View {
         if (style?.header == true) return groupTitle(title)
-        if (style?.hero == true) return heroRow(title, value, style, action)
         val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
         val options = style?.choices
         // Choices that would squeeze the title go under it, across the row.
@@ -4304,8 +4323,10 @@ class MainActivity : Activity() {
             end.addView(v, LinearLayout.LayoutParams(dp(size), dp(size)).apply { marginStart = dp(6) })
             restyle += { f -> v.setColorFilter(valueInk(f)) }
         }
+        // The picture fills the row 5 dp in from the plate's edge; its corners follow the plate's (12 - 5).
         style?.thumb?.let { (choice, forDark) ->
-            end.addView(wallpaperThumb(choice, forDark), LinearLayout.LayoutParams(dp(80), dp(45)))
+            val picture = wallpaperThumb(choice, forDark, big = true).apply { (background as GradientDrawable).cornerRadius = dp(7).toFloat() }
+            end.addView(picture, LinearLayout.LayoutParams(dp(103), dp(58)))
         }
         var below: View? = null
         when {
@@ -4342,7 +4363,8 @@ class MainActivity : Activity() {
             id = View.generateViewId()
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(if (stacked) 12 else 6), dp(16), dp(if (stacked) 14 else 6))
+            if (style?.thumb != null) setPadding(dp(16), dp(5), dp(5), dp(5))
+            else setPadding(dp(16), dp(if (stacked) 12 else 6), dp(16), dp(if (stacked) 14 else 6))
             minimumHeight = dp(if (sub != null) 68 else 56)
             addView(line, LinearLayout.LayoutParams(MATCH_PARENT, wrap))
             below?.let { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, wrap).apply { topMargin = dp(10); marginStart = if (iconView != null) dp(40) else 0 }) }
@@ -4363,36 +4385,6 @@ class MainActivity : Activity() {
     }
 
     private fun arrow(res: Int, color: Int) = getDrawable(res)!!.mutate().apply { setBounds(0, 0, dp(18), dp(18)); setTint(color) }
-
-    /** The wallpaper as a big picture at the top of the main list, its name under it: what people change most. */
-    private fun heroRow(title: String, name: String, style: RowStyle, action: () -> Unit): View {
-        val (choice, forDark) = style.thumb!!
-        val t = label(title, 16f).apply { setTextColor(restInk()); panelShadow() }
-        val n = label(name, 13f).apply { setTextColor(valueInk()); panelShadow() }
-        val chevron = icon(R.drawable.ms_chevron_right, 22, valueInk())
-        return LinearLayout(this).apply {
-            id = View.generateViewId()
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(10))
-            addView(wallpaperThumb(choice, forDark, big = true), LinearLayout.LayoutParams(MATCH_PARENT, dp(64)))
-            addView(LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(8), dp(10), dp(4), 0)
-                addView(LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    addView(t)
-                    addView(n)
-                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(chevron)
-            }, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            setOnClickListener { action() }
-            panelFocus(this, 18, style.help, style.area) { f ->
-                t.setTextColor(if (f) focusInk() else restInk())
-                n.setTextColor(valueInk(f))
-                chevron.setColorFilter(valueInk(f))
-            }
-        }
-    }
 
     /**
      * Every choice at once. The picked one has an outline and a light tint, never a solid fill, so the focused row stays
@@ -4467,7 +4459,7 @@ class MainActivity : Activity() {
         return box to paint
     }
 
-    /** A small picture of a wallpaper (plain ones are their colour), decoded small off the UI thread; [big] for the hero card. */
+    /** A small picture of a wallpaper (plain ones are their colour), decoded small off the UI thread; [big] for larger pictures. */
     private fun wallpaperThumb(choice: String, forDark: Boolean, big: Boolean = false) = ImageView(this).apply {
         background = GradientDrawable().apply {
             cornerRadius = dp(if (big) 14 else 8).toFloat()
@@ -4494,7 +4486,7 @@ class MainActivity : Activity() {
             setImageBitmap(cached)
         } else if (!choice.startsWith("plain:")) (if (remote) web else io).execute {
             val bmp = key?.let { thumbCache.get(it) } ?: try {
-                // 1920 px wide comes out 120 for a row, 480 for the hero card
+                // 1920 px wide comes out 120 small, 480 big
                 val small = BitmapFactory.Options().apply { inSampleSize = if (big) 4 else 16 }
                 when {
                     choice == Bing.CHOICE -> BitmapFactory.decodeFile(Bing.file(this@MainActivity).path, small)
@@ -6353,6 +6345,14 @@ class MainActivity : Activity() {
         return resources.getQuantityString(R.plurals.screensaver_minutes, minutes, minutes)
     }
 
+    /** Secure settings has no screen on a TV: it is granted once with adb. */
+    private fun secureSettingsPage() {
+        val hint = label(getString(R.string.perm_secure_adb) + "\n\nadb shell pm grant $packageName $WRITE_SECURE", 14f)
+            .apply { maxLines = 8; ellipsize = null; setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        showPage(getString(R.string.perm_secure), listOf(page(getString(R.string.done)) { renderSettings(R.string.perm_secure) }), top = hint,
+            crumb = getString(R.string.section_permissions)) { renderSettings(R.string.perm_secure) }
+    }
+
     private fun pickScreensaverDelay() {
         if (checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED) {
             val hint = label(getString(R.string.screensaver_delay_permission) + "\n\nadb shell pm grant $packageName $WRITE_SECURE", 14f)
@@ -7103,24 +7103,7 @@ class MainActivity : Activity() {
     @Volatile private var autoRowName: String? = null
 
     /** The bottom row's name: the user's own, else the one channel on, else Continue Watching. */
-    private fun rowName() = prefs.getString("row_name", null).orEmpty().ifEmpty { autoRowName ?: getString(R.string.continue_watching) }
-
-    private fun pickRowName() {
-        val field = textField(prefs.getString("row_name", null).orEmpty(), autoRowName ?: getString(R.string.continue_watching),
-            InputType.TYPE_TEXT_FLAG_CAP_WORDS, EditorInfo.IME_ACTION_DONE) { name ->
-            prefs.edit().putString("row_name", name).apply()
-            showTitle()
-            renderSettings(R.string.row_name)
-        }
-        val auto = page(getString(R.string.automatic), if (prefs.getString("row_name", null).isNullOrEmpty()) CHOSEN else "") {
-            prefs.edit().remove("row_name").apply()
-            showTitle()
-            renderSettings(R.string.row_name)
-        }
-        // Opens on Automatic, so the keyboard only comes up when you go Up to the box to type.
-        showPage(getString(R.string.row_name), listOf(auto), top = field.parent as View) { renderSettings(R.string.row_name) }
-        settingsList.getChildAt(1).nextFocusUpId = field.id
-    }
+    private fun rowName() = autoRowName ?: getString(R.string.continue_watching)
 
     /**
      * Only the columns [readPrograms] reads. A null projection makes the TV provider select every column Android
@@ -8163,11 +8146,15 @@ class MainActivity : Activity() {
         /** Rows whose choices are drawn as pictures (see OptionArt). */
         val ROW_ART = mapOf(R.string.row_size to "size", R.string.row_position to "position")
         val ROW_ICONS = mapOf(
+            R.string.isl_alerts_page to R.drawable.ms_badge, R.string.isl_music_page to R.drawable.ic_music_note, R.string.isl_sports_page to R.drawable.ms_public,
+            R.string.perm_accessibility to R.drawable.ms_accessibility_new, R.string.perm_secure to R.drawable.ms_admin_panel_settings,
+            R.string.perm_listings to R.drawable.ms_live_tv, R.string.backup to R.drawable.ms_folder, R.string.updates to R.drawable.ms_system_update,
+            R.string.experiments to R.drawable.ms_science, R.string.preview_home_setup to R.drawable.ms_code,
             R.string.theme to R.drawable.ms_contrast, R.string.glass to R.drawable.ms_blur_on, R.string.app_animations to R.drawable.ms_open_in_full,
             R.string.edit_apps_row to R.drawable.ms_swap_horiz, R.string.apps_in_row to R.drawable.ms_checklist, R.string.live_inputs to R.drawable.ic_hdmi, R.string.sort_apps to R.drawable.ms_sort,
             R.string.icon_style to R.drawable.ms_apps, R.string.icon_pack to R.drawable.ms_apps, R.string.row_size to R.drawable.ms_format_size, R.string.app_names to R.drawable.ms_label,
             R.string.row_position to R.drawable.ms_format_align_left,
-            R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, R.string.row_name to R.drawable.ms_edit,
+            R.string.show_row to R.drawable.ms_visibility, R.string.apps_when_hidden to R.drawable.ms_vertical_align_bottom, 
             R.string.show_icons to R.drawable.ms_badge, R.string.shows_from to R.drawable.ms_widgets, R.string.yt_opener to R.drawable.ms_play_circle,
             R.string.restore_hidden to R.drawable.ms_visibility_off, R.string.seerr to R.drawable.ic_tomato, R.string.seerr_row to R.drawable.ms_view_carousel,
             R.string.clock_style to R.drawable.ms_schedule, R.string.clock_size to R.drawable.ms_format_size,
@@ -8177,12 +8164,13 @@ class MainActivity : Activity() {
             R.string.home_button to R.drawable.ms_home, R.string.default_launcher to R.drawable.ms_home_app_logo, R.string.settings_key to R.drawable.ms_settings_remote, R.string.stock_home to R.drawable.ms_open_in_new, R.string.smooth_volume to R.drawable.ms_volume_up,
             R.string.recent_previews to R.drawable.ms_view_carousel,
             R.string.section_keys to R.drawable.ms_keyboard, R.string.setup_home to R.drawable.ms_restart_alt,
-            R.string.isl_on to R.drawable.ms_widgets, R.string.isl_access to R.drawable.ms_lock, R.string.isl_overlay_access to R.drawable.ms_open_in_new, R.string.isl_overlay to R.drawable.ms_open_in_full, R.string.isl_alert_time to R.drawable.ms_timer, R.string.isl_timers to R.drawable.ms_timer,
+            R.string.isl_on to R.drawable.ms_widgets, R.string.isl_access to R.drawable.ms_notifications, R.string.isl_overlay_access to R.drawable.ms_open_in_new, R.string.isl_overlay to R.drawable.ms_open_in_full, R.string.isl_alert_time to R.drawable.ms_timer, R.string.isl_timers to R.drawable.ms_timer,
             R.string.isl_music to R.drawable.ic_music_note, R.string.isl_idle to R.drawable.ms_schedule, R.string.isl_alerts to R.drawable.ms_badge,
             R.string.isl_privacy to R.drawable.ms_visibility_off, R.string.isl_alert_apps to R.drawable.ms_checklist, R.string.isl_sports to R.drawable.ms_public,
             R.string.isl_games to R.drawable.ms_play_circle, R.string.isl_wx_rain_row to R.drawable.ms_water,
         )
         val SECTION_ICONS = mapOf(
+            R.string.section_permissions to R.drawable.ms_verified_user, R.string.section_advanced to R.drawable.ms_tune,
             R.string.section_style to R.drawable.ms_palette, R.string.section_clock_weather to R.drawable.ms_partly_cloudy_day,
             R.string.section_app_row to R.drawable.ms_view_carousel, R.string.bottom_row to R.drawable.ms_video_library,
             R.string.section_screensaver to R.drawable.ms_bedtime, R.string.section_remote_home to R.drawable.ms_settings_remote,
@@ -8190,6 +8178,11 @@ class MainActivity : Activity() {
         )
         /** The help line shown at the bottom of Plume settings while a row is selected. */
         val ROW_HELP = mapOf(
+            R.string.section_permissions to R.string.help_permissions, R.string.section_advanced to R.string.help_advanced,
+            R.string.perm_accessibility to R.string.help_perm_accessibility, R.string.perm_secure to R.string.help_perm_secure,
+            R.string.perm_listings to R.string.help_perm_listings, R.string.experiments to R.string.help_experiments,
+            R.string.backup to R.string.help_backup, R.string.updates to R.string.help_updates,
+            R.string.isl_alerts_page to R.string.help_isl_alerts, R.string.isl_music_page to R.string.help_isl_music, R.string.isl_sports_page to R.string.help_isl_sports,
             R.string.section_style to R.string.help_style, R.string.section_clock_weather to R.string.help_clock_weather,
             R.string.theme to R.string.help_theme, R.string.glass to R.string.help_glass, R.string.app_animations to R.string.help_app_animations,
             R.string.app_names to R.string.help_app_names, R.string.row_position to R.string.help_row_position, R.string.show_row to R.string.help_show_row,
@@ -8200,7 +8193,7 @@ class MainActivity : Activity() {
             R.string.weather_location to R.string.help_location,
             R.string.edit_apps_row to R.string.help_rearrange, R.string.apps_in_row to R.string.help_choose_apps, R.string.live_inputs to R.string.help_live_inputs,
             R.string.sort_apps to R.string.help_order, R.string.icon_style to R.string.help_icon_style, R.string.icon_pack to R.string.help_icon_pack, R.string.row_size to R.string.help_row_size,
-            R.string.apps_when_hidden to R.string.help_apps_when_hidden, R.string.row_name to R.string.help_row_name,
+            R.string.apps_when_hidden to R.string.help_apps_when_hidden,
             R.string.show_icons to R.string.help_show_icons,
             R.string.shows_from to R.string.help_shows_from, R.string.yt_opener to R.string.help_yt_opener, R.string.cards_rows to R.string.help_cards_rows,
 R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timing to R.string.help_screensaver_delay,

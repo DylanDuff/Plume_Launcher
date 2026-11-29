@@ -19,8 +19,6 @@
     <string name="use_video">Use This Video</string>
     <string name="remove_video">Remove a Video…</string>
     <string name="video_sources_credit">Choose a moving scene for your home screen. Downloads start on selection.</string>
-    <string name="video_keep_one">Delete Unused Scenes</string>
-    <string name="video_keep_one_desc">Your own videos and screensaver scenes stay</string>
     <string name="video_downloading">Downloading video: %1$d%%</string>
     <string name="video_download_failed">Could not download or play this video. Check the network and storage.</string>
     <string name="video_cannot_play">This TV cannot play this video. Choose another wallpaper.</string>
@@ -112,7 +110,6 @@
         <item quantity="other">Show %d again</item>
     </plurals>
     <string name="none_hidden">None hidden</string>
-    <string name="row_name">Row Name</string>
     <string name="watch_next_tab">Watch Next</string>
     <string name="bottom_row">Shows Row</string>
     <string name="automatic">Automatic</string>
@@ -314,7 +311,6 @@
     <string name="help_icon_style">Press Left or Right to try each style. The row changes while you press.</string>
     <string name="help_apps_when_hidden">When the shows row hides, the apps stay in place or move down.</string>
     <string name="help_show_icons">The small app icon on each card. Colour shows it in the app\'s own colour.</string>
-    <string name="help_row_name">The name above the row. Automatic uses the name your apps give it.</string>
     <string name="cards_rows">Rows</string>
     <string name="cards_mixed">Mixed</string>
     <string name="cards_title">By Title</string>
@@ -438,8 +434,6 @@
     </plurals>
     <string name="fire_os_no_input">Fire TV didn\'t let Plume switch to this input. Hold Home and pick Inputs.</string>
     <string name="section_style">Style</string>
-    <string name="group_home_screen">Home Screen</string>
-    <string name="group_tv">TV</string>
     <string name="help_style">Theme, glass, and how apps open.</string>
     <string name="help_theme">Auto is light from sunrise to sunset and dark at night.</string>
     <string name="help_glass">Off: solid tiles. Frosted: the wallpaper blurred behind the tiles.</string>
@@ -519,4 +513,30 @@
     <string name="wall_tv_photos_detail">Browse folders or make a slideshow</string>
     <string name="wall_phone_detail">Scan a QR code to send photos or videos</string>
     <string name="wall_open_folder_hint">Press OK to open the folder.</string>
+    <string name="section_permissions">Permissions</string>
+    <string name="help_permissions">What\'s allowed on this TV, and what each permission is for.</string>
+    <string name="perm_all">All allowed</string>
+    <plurals name="perm_missing">
+        <item quantity="one">%d needs access</item>
+        <item quantity="other">%d need access</item>
+    </plurals>
+    <string name="perm_accessibility">Accessibility</string>
+    <string name="perm_accessibility_uses">Home, Control Shade, remote keys</string>
+    <string name="help_perm_accessibility">Also runs Smooth Volume, previews and Cue alerts over apps. Turn it on with Home Opens Plume in Remotes.</string>
+    <string name="perm_notifications_uses">Cue, Now Playing</string>
+    <string name="perm_overlay_uses">Cue alerts over apps</string>
+    <string name="perm_secure">Secure Settings</string>
+    <string name="perm_secure_uses">Screensaver timing, Home</string>
+    <string name="help_perm_secure">Sets the screensaver timeout, and turns the Home service on without Android\'s screen.</string>
+    <string name="perm_secure_adb">This TV has no screen for this permission. Grant it once with ADB from a computer on the same network:</string>
+    <string name="perm_listings">TV Listings</string>
+    <string name="perm_listings_uses">Shows row</string>
+    <string name="help_perm_listings">Reads Continue Watching and the rows your apps add.</string>
+    <string name="needs_listener">Needs notification access</string>
+    <string name="needs_overlay">Needs show over apps</string>
+    <string name="needs_home">Needs accessibility</string>
+    <string name="section_advanced">Advanced</string>
+    <string name="help_advanced">Backup, updates and experiments.</string>
+    <string name="experiments">Experiments</string>
+    <string name="help_experiments">Features still being worked on. They may change or go away.</string>
 </resources>

@@ -243,7 +243,7 @@ internal class CueView(private val a: MainActivity) {
         if (!on("isl_on")) return emptyList()
         val all = ArrayList<CueItem>()
         mediaItem(now)?.let { all += it }
-        all += CueTimers.items(now)
+        if (on("isl_timers")) all += CueTimers.items(now)
         all += CueAlerts.items(now, prefs)
         if (on("isl_sports")) all += CueSports.items(now)
         all += CueWeather.items(now)

@@ -243,7 +243,6 @@
         <item quantity="other">%d touches</item>
     </plurals>
     <string name="n_on">Actives : %1$d</string>
-    <string name="row_name">Nom de la rangée</string>
     <string name="bottom_row">Rangée du bas</string>
     <string name="automatic">Automatique</string>
     <string name="fire_os_no_input">Fire TV n\'a pas laissé Plume changer d\'entrée. Maintenez Accueil et choisissez Entrées.</string>

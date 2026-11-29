@@ -26,8 +26,6 @@
     <string name="use_video">Usar este vídeo</string>
     <string name="remove_video">Quitar un vídeo…</string>
     <string name="video_sources_credit">Elige una escena en movimiento para tu pantalla de inicio. La descarga empieza al seleccionarla.</string>
-    <string name="video_keep_one">Eliminar escenas sin usar</string>
-    <string name="video_keep_one_desc">Tus vídeos y las escenas del salvapantallas se conservan</string>
     <string name="video_downloading">Descargando vídeo: %1$d%%</string>
     <string name="video_download_failed">No se pudo descargar ni reproducir este vídeo. Comprueba la red y el almacenamiento.</string>
     <string name="video_cannot_play">Esta TV no puede reproducir este vídeo. Elige otro fondo.</string>
@@ -101,7 +99,6 @@
         <item quantity="other">Mostrar %d de nuevo</item>
     </plurals>
     <string name="none_hidden">Ninguno oculto</string>
-    <string name="row_name">Nombre de la fila</string>
     <string name="bottom_row">Fila de contenidos</string>
     <string name="automatic">Automático</string>
     <string name="all_on">Todas activas</string>
@@ -227,7 +224,6 @@
     <string name="help_icon_style">Pulsa ‹ › para probar cada estilo. La fila cambia mientras pulsas.</string>
     <string name="help_apps_when_hidden">Cuando la fila de contenidos se oculta, las apps se quedan en su sitio o bajan.</string>
     <string name="help_show_icons">El icono pequeño de la app en cada tarjeta. Color lo muestra con el color propio de la app.</string>
-    <string name="help_row_name">El nombre encima de la fila. Automático usa el nombre que le dan tus apps.</string>
     <string name="help_hidden_shows">Contenidos que ocultaste de la fila. Pulsa OK para volver a mostrarlos todos.</string>
     <string name="help_screensaver_delay">Elige cuánto espera la TV antes de iniciar el salvapantallas. También cambia el tiempo de inactividad de la TV.</string>
     <string name="screensaver_delay_permission">Para ajustar el tiempo aquí, concede este permiso a Plume una vez con ADB. También puedes usar los ajustes de Android.</string>
@@ -334,8 +330,6 @@
     </plurals>
     <string name="fire_os_no_input">Fire TV no dejó que Plume cambiara a esta entrada. Mantén pulsado Inicio y elige Entradas.</string>
     <string name="section_style">Estilo</string>
-    <string name="group_home_screen">Pantalla de inicio</string>
-    <string name="group_tv">TV</string>
     <string name="help_style">Mantén pulsado OK sobre un icono de la barra superior para editarla.</string>
     <string name="help_theme">Auto usa el tema claro desde el amanecer hasta el atardecer y el oscuro por la noche.</string>
     <string name="help_glass">Desactivado: recuadros opacos. Esmerilado: el fondo desenfocado detrás de los recuadros. Transparente: el fondo nítido detrás de ellos.</string>

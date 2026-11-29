@@ -77,7 +77,6 @@ internal fun cueClock(ms: Long, countdown: Boolean = true): String {
 /** Cue's sizes and choices, shared by its view and its settings. */
 internal const val CUE_ROUND = 24 // dp; the pill is 36 high, so it stays a full pill, and the open card is softly round
 internal const val CUE_IDLE_MS = 5 * 60_000L // paused this long, the pill steps aside
-internal val CUE_TIMERS = listOf(1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120) // minutes Plume settings offers
 internal val CUE_RECENT = listOf(1, 5, 10, 30) // the timer icon's lengths before people start their own
 
 /** The timer icon's lengths after a [used] timer: it comes first, a repeat is not listed twice, at most 4. */
