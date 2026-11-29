@@ -172,4 +172,7 @@
     <string name="isl_alerts_page">Alerts</string>
     <string name="isl_music_page">Music</string>
     <string name="isl_sports_page">Sports</string>
+    <string name="isl_privacy_full_help">Shows what the alert says, and who is calling.</string>
+    <string name="isl_privacy_app_help">Shows which app sent an alert, not what it says. Calls show without the caller\'s name.</string>
+    <string name="isl_privacy_hidden_help">Shows only calls, without the caller\'s name. Other alerts stay off Cue.</string>
 </resources>

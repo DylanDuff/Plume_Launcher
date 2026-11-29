@@ -457,7 +457,7 @@
     <string name="help_my_uploads">The photos and videos you sent from your phone.</string>
     <string name="help_surprise">Plays a scene picked at random.</string>
     <string name="theme_wallpaper">Wallpaper</string>
-    <string name="help_theme_wallpaper">Wallpaper picks light or dark from your picture, and the glass takes its colours.</string>
+    <string name="help_theme_wallpaper">Light or dark to suit your wallpaper. Tiles take on its colours.</string>
     <string name="clock_style">Clock Style</string>
     <string name="clock_light">Light</string>
     <string name="clock_bold">Bold</string>
@@ -539,4 +539,6 @@
     <string name="help_advanced">Backup, updates and experiments.</string>
     <string name="experiments">Experiments</string>
     <string name="help_experiments">Features still being worked on. They may change or go away.</string>
+    <string name="theme_light_help">Light tiles and dark text, all the time.</string>
+    <string name="theme_dark_help">Dark tiles and light text, all the time.</string>
 </resources>

@@ -21,10 +21,10 @@ uploaded videos stay out of both shuffles.
 - [x] Row Name dropped; Rows defaults to Per Channel
 - [x] Delete Unused Scenes always on, cleared when settings close
 
-**Phase 3: controls**
-- [ ] One switch shape
-- [ ] Menus for choices (popupMenu under the row, per-option help: Theme, Alert Privacy); OK no longer cycles
-- [ ] Open YouTube With as a page; Show on Cue with Left/Right
+**Phase 3: controls** (installed 2026-11-29)
+- [x] One switch shape
+- [x] Menus for choices (popupMenu under the row, per-option help: Theme, Alert Privacy); OK no longer cycles
+- [x] Open YouTube With as a page; Show on Cue is a menu too (short choices rule) rather than Left/Right
 
 **Phase 4: wallpaper pages**
 - [ ] No In Use row; tick at the top right of the source in use

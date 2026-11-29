@@ -3356,10 +3356,6 @@ class MainActivity : Activity() {
                 renderApps()
                 renderSettings(R.string.app_names)
             },
-            R.string.yt_opener to { d ->
-                prefs.edit().putString("yt_opener", ytOpeners().step(ytOpener(), d)).apply()
-                renderSettings(R.string.yt_opener)
-            },
             R.string.show_row to { d ->
                 prefs.edit().putString("row_show", ROW_SHOW.keys.toList().step(rowShow(), d)).apply()
                 placeRow(animate = false)
@@ -3449,7 +3445,7 @@ class MainActivity : Activity() {
                 renderSettings(R.string.seerr_row)
             },
             R.string.seerr to Triple(getString(R.string.seerr), getString(if (Seerr.config(this) != null) R.string.on else R.string.off)) { configureSeerr() },
-            R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { steps[R.string.yt_opener]!!(1) },
+            R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { pickYtOpener() },
             R.string.shows_from to Triple(getString(R.string.shows_from), resources.getQuantityString(R.plurals.rows_on, channelsOn, channelsOn)) { pickShowSources() },
             R.string.show_icons to Triple(getString(R.string.show_icons), getString(if (cwColour()) R.string.colour else R.string.monochrome)) {
                 steps[R.string.show_icons]!!(1)
@@ -3677,13 +3673,14 @@ class MainActivity : Activity() {
                     else -> ROW_HELP[k]?.let { getString(it) }
                 }
             }
-            // Choices show side by side (or under the title when long); the row's value is the picked one's name.
+            // A row with a few short choices opens a menu of them under itself; Size and Position draw theirs as pictures.
+            // The row's value is the picked one's name.
             val choices = mapOf(
                 R.string.theme to listOf(R.string.theme_light to R.drawable.ms_light_mode, R.string.theme_dark to R.drawable.ms_dark_mode,
                     R.string.theme_wallpaper to R.drawable.ms_wallpaper, R.string.theme_auto to R.drawable.ms_routine).map { (s, i) -> getString(s) to i },
                 R.string.glass to listOf(R.string.off, R.string.glass_frosted).map { getString(it) to null },
                 R.string.sort_apps to listOf(R.string.manual, R.string.most_used).map { getString(it) to null },
-                R.string.yt_opener to ytOpeners().map { (appLabel(this, it) ?: it) to null },
+                R.string.icon_style to ICON_STYLES.values.map { getString(it) to null },
                 R.string.app_names to listOf(R.string.on_focus, R.string.always, R.string.never).map { getString(it) to null },
                 R.string.row_size to ROW_SIZES.values.map { getString(it.first) to null },
                 R.string.row_position to ROW_ALIGN.values.map { getString(it.first) to null },
@@ -3701,12 +3698,27 @@ class MainActivity : Activity() {
                 val cost = k == R.string.smooth_volume && prefs.getBoolean("smooth_volume", false)
                 val volumeNote = if (prefs.getBoolean(HomeOverride.RECENT_PREVIEWS, false) && Build.VERSION.SDK_INT >= 30)
                     R.string.smooth_volume_preview_pause else R.string.smooth_volume_cost
-                RowStyle(ROW_ICONS[k], sub = if (cost) getString(volumeNote) else subs[k], choices = choices[k],
+                RowStyle(ROW_ICONS[k], sub = if (cost) getString(volumeNote) else subs[k], choices = choices[k].takeIf { k in ROW_ART }, menu = k in choices && k !in ROW_ART,
                     help = help(k), area = SECTION_AREAS[section.first], art = ROW_ART[k],
                     // Without the adb permission, Home opens Plume is switched on in Android's Accessibility screen.
                     ext = k == R.string.home_button && !homeServiceOn() && checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED)
             }
-            return showPage(getString(section.first), keys.map { rows[it]!! }, keys.indexOf(at), steps = keys.map { steps[it] }, styles = styles,
+            // OK opens a menu row's menu (and never changes a choice by itself); Left and Right step only the picture choices.
+            val pageRows = keys.map { k ->
+                val (title, value, _) = rows[k]!!
+                when {
+                    k in ROW_ART -> Triple(title, value) {}
+                    k in choices -> Triple(title, value) {
+                        val options = choices.getValue(k)
+                        val now = options.indexOfFirst { it.first == value }.coerceAtLeast(0)
+                        choiceMenu(options, now, help(k), MENU_HELP[k].orEmpty().map { getString(it) }.ifEmpty { if (k == R.string.theme) themeHelp() else emptyList() }) { i ->
+                            if (i != now) steps.getValue(k)(i - now)
+                        }
+                    }
+                    else -> rows[k]!!
+                }
+            }
+            return showPage(getString(section.first), pageRows, keys.indexOf(at), steps = keys.map { if (it in ROW_ART) steps[it] else null }, styles = styles,
                 crumb = getString(if (section.first in groupRow) R.string.isl_section else R.string.plume_settings)) {
                 renderSettings(groupRow[section.first] ?: section.first)
             }
@@ -3870,14 +3882,18 @@ class MainActivity : Activity() {
         } + listOf(
             page(getString(R.string.isl_games_now), "›") { pickLiveNow() },
             page(getString(R.string.isl_teams), teams.joinToString(", ") { it.abbreviation }.ifEmpty { "›" }) { pickSport() },
+            // How many fit: a menu, like the other short choices.
             page(getString(R.string.isl_games_max), resources.getQuantityString(R.plurals.isl_n_games, max, max)) {
-                prefs.edit().putInt("isl_sports_max", max % 3 + 1).apply()
-                gamesChanged()
-                // Going from 3 back to 1 drops the oldest picks, so the focus stays on this row by its place from the end.
-                pickGames(pins.size + 2 - (pins.size - minOf(pins.size, max % 3 + 1)))
+                choiceMenu((1..3).map { resources.getQuantityString(R.plurals.isl_n_games, it, it) to null }, max - 1, getString(R.string.help_isl_games), emptyList()) { i ->
+                    prefs.edit().putInt("isl_sports_max", i + 1).apply()
+                    gamesChanged()
+                    // Fewer games drops the oldest picks, so the focus stays on this row by its place from the end.
+                    pickGames(minOf(pins.size, i + 1) + 2)
+                }
             },
         )
-        showPage(getString(R.string.isl_games), rows, focus.coerceIn(0, rows.size - 1), crumb = getString(R.string.isl_section)) { renderSettings(R.string.isl_games) }
+        val styles = rows.map { null as RowStyle? }.toMutableList().apply { this[size - 1] = RowStyle(menu = true) }
+        showPage(getString(R.string.isl_games), rows, focus.coerceIn(0, rows.size - 1), styles = styles, crumb = getString(R.string.isl_sports)) { renderSettings(R.string.isl_games) }
     }
 
     private fun gamesChanged() {
@@ -4221,14 +4237,14 @@ class MainActivity : Activity() {
 
     /**
      * Extras for a settings row: an [icon] in front (outlined, filled while focused), a second line ([sub]), [choices]
-     * side by side or drawn as small pictures ([art]), a wallpaper picture at the end ([thumb], 16:9, filling the row's
+     * drawn as small pictures ([art]), [menu] for a row whose value opens a menu of its choices, a wallpaper picture at the end ([thumb], 16:9, filling the row's
      * height), a [help] line and the home [area] it changes. [ext] marks a row that opens Android's settings and
      * [header] a group's title.
      */
     internal class RowStyle(val icon: Int? = null, val sub: String? = null, val choices: List<Pair<String, Int?>>? = null,
                            val thumb: Pair<String, Boolean>? = null, val help: String? = null, val area: Int? = null,
                            val art: String? = null, val ext: Boolean = false, val header: Boolean = false,
-                           val dim: String? = null, val logo: String? = null)
+                           val menu: Boolean = false, val logo: String? = null)
 
     // Settings colours, one set for each surface (dark or light, solid or glass). Over glass the text is a little
     // stronger and has a soft shadow, as the wallpaper's colour shows through the panel. Focus is always the brightest.
@@ -4302,7 +4318,7 @@ class MainActivity : Activity() {
         val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
         val options = style?.choices
         // Choices that would squeeze the title go under it, across the row.
-        val stacked = style?.art != null || options != null && (options.size > 2 || title.length + options.sumOf { it.first.length } > 26)
+        val stacked = style?.art != null // picture choices go under the title, across the row
         val restyle = mutableListOf<(Boolean) -> Unit>()
         val name = label(title, 16f).apply { setTextColor(restInk()); panelShadow() }
         val sub = style?.sub?.let { label(it, 13f).apply { setTextColor(valueInk()); panelShadow() } }
@@ -4331,7 +4347,7 @@ class MainActivity : Activity() {
         var below: View? = null
         when {
             options != null -> {
-                val (view, paint) = if (style.art != null) artChoices(style.art, options, value) else choices(options, value, stacked, style.dim)
+                val (view, paint) = artChoices(style.art!!, options, value)
                 restyle += paint
                 if (stacked) below = view else end.addView(view)
             }
@@ -4355,6 +4371,7 @@ class MainActivity : Activity() {
                     }
                 }
                 if (opens) endIcon(R.drawable.ms_chevron_right, 22)
+                if (style?.menu == true) endIcon(R.drawable.ms_unfold_more, 22)
             }
         }
         if (style?.ext == true) endIcon(R.drawable.ms_open_in_new, 18)
@@ -4385,52 +4402,6 @@ class MainActivity : Activity() {
     }
 
     private fun arrow(res: Int, color: Int) = getDrawable(res)!!.mutate().apply { setBounds(0, 0, dp(18), dp(18)); setTint(color) }
-
-    /**
-     * Every choice at once. The picked one has an outline and a light tint, never a solid fill, so the focused row stays
-     * the brightest thing on the panel. Left and Right still step through them. Returns the view and its focus restyle.
-     */
-    private fun choices(options: List<Pair<String, Int?>>, picked: String, stacked: Boolean = false, dim: String? = null): Pair<View, (Boolean) -> Unit> {
-        val pills = options.map { (text, iconRes) ->
-            label(text, 14f).apply {
-                if (text == dim) alpha = .35f // there but not available here
-                gravity = Gravity.CENTER
-                // Under the title the choices share the row's width, icon above name, so four of them still fit.
-                if (stacked) { maxLines = 2; setPadding(dp(4), dp(6), dp(4), dp(6)) } else setPadding(dp(10), dp(5), dp(10), dp(5))
-                panelShadow()
-                if (text == picked) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                iconRes?.let { res ->
-                    val d = getDrawable(if (text == picked) filled(res) else res)!!.mutate().apply { setBounds(0, 0, dp(if (stacked) 20 else 16), dp(if (stacked) 20 else 16)) }
-                    if (stacked) setCompoundDrawablesRelative(null, d, null, null) else setCompoundDrawablesRelative(d, null, null, null)
-                    compoundDrawablePadding = dp(if (stacked) 4 else 5)
-                }
-            }
-        }
-        val box = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            pills.forEachIndexed { i, p ->
-                addView(p, LinearLayout.LayoutParams(if (stacked) 0 else LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, if (stacked) 1f else 0f)
-                    .apply { if (i > 0) marginStart = dp(4) })
-            }
-        }
-        val line = (resources.displayMetrics.density * 1.5f).toInt()
-        val paint = { focused: Boolean ->
-            pills.forEachIndexed { i, p ->
-                val on = options[i].first == picked
-                val c = if (on) (if (focused) focusInk() else restInk()) else valueInk(focused)
-                p.setTextColor(c)
-                p.compoundDrawablesRelative.filterNotNull().forEach { it.setTint(c) }
-                val accent = glassLook().accent()
-                p.background = if (!on) null else GradientDrawable().apply {
-                    cornerRadius = dp(9).toFloat()
-                    setColor(accent?.let { it and 0xFFFFFF or ((if (focused) 0x4D else 0x33) shl 24) } ?: ink(if (focused) .16f else .09f))
-                    setStroke(line, accent ?: ink(if (focused) .85f else .45f))
-                }
-            }
-        }
-        paint(false)
-        return box to paint
-    }
 
     /** Choices drawn as small pictures of what they do ([OptionArt]), each with its name under it. */
     private fun artChoices(kind: String, options: List<Pair<String, Int?>>, picked: String): Pair<View, (Boolean) -> Unit> {
@@ -4528,24 +4499,26 @@ class MainActivity : Activity() {
 
     private fun toggle(on: Boolean) = if (on) TOGGLE_ON else TOGGLE_OFF
 
-    /** On/off: a filled track with a big knob right when on, an outline with a small knob left when off. */
+    /** On/off: one track and one 18 dp knob; on and off differ only in the track's colour and the knob's side. */
     private fun switch(on: Boolean): Pair<View, (Boolean) -> Unit> {
-        val knob = View(this)
+        val knob = View(this).apply {
+            elevation = dp(1).toFloat() // a soft shadow, so the knob reads on a pale track
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+        }
         val track = FrameLayout(this).apply {
-            addView(knob, FrameLayout.LayoutParams(dp(if (on) 18 else 12), dp(if (on) 18 else 12), Gravity.CENTER_VERTICAL or if (on) Gravity.END else Gravity.START).apply {
-                marginStart = dp(6)
+            addView(knob, FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER_VERTICAL or if (on) Gravity.END else Gravity.START).apply {
+                marginStart = dp(3)
                 marginEnd = dp(3)
             })
         }
         val paint = { focused: Boolean ->
-            val c = if (on) (if (focused) focusInk() else restInk()) else valueInk(focused)
             track.background = GradientDrawable().apply {
                 cornerRadius = dp(12).toFloat()
-                if (on) setColor(glassLook().accent() ?: c) else setStroke(dp(2), c)
+                setColor(if (on) glassLook().accent() ?: (if (focused) focusInk() else restInk()) else ink(if (focused) .28f else .2f))
             }
             knob.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(if (!on) c else if (dark) Color.BLACK else Color.WHITE)
+                setColor(if (dark && on) Color.BLACK else Color.WHITE) // a dark track's light "on" takes a dark knob
             }
         }
         paint(false)
@@ -5489,7 +5462,8 @@ class MainActivity : Activity() {
         menu.elevation = if (dark) 0f else dp(8).toFloat()
         // Over the anchor's left edge, but kept inside the row's 48 dp side margin near the right of the screen.
         val x = minOf(at[0], resources.displayMetrics.widthPixels - dp(48) - menu.width)
-        val y = if (below) at[1] + anchor.height + dp(8) else maxOf(dp(8), at[1] - list.measuredHeight - dp(8))
+        val fitsBelow = at[1] + anchor.height + dp(8) + list.measuredHeight <= resources.displayMetrics.heightPixels - dp(8)
+        val y = if (below && fitsBelow) at[1] + anchor.height + dp(8) else maxOf(dp(8), at[1] - list.measuredHeight - dp(8))
         menu.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
         list.getChildAt(focus.coerceIn(0, list.childCount - 1)).requestFocus()
     }
@@ -6343,6 +6317,35 @@ class MainActivity : Activity() {
         if (ms <= 0 || ms % 60_000 != 0L) return ""
         val minutes = (ms / 60_000).toInt()
         return resources.getQuantityString(R.plurals.screensaver_minutes, minutes, minutes)
+    }
+
+    /** The apps that can open YouTube links: a page, as the list comes from the TV. */
+    private fun pickYtOpener() {
+        val now = ytOpener()
+        val apps = ytOpeners()
+        showPage(getString(R.string.yt_opener), apps.map { pkg ->
+            page(appLabel(this, pkg) ?: pkg, if (pkg == now) CHOSEN else "") {
+                prefs.edit().putString("yt_opener", pkg).apply()
+                renderSettings(R.string.yt_opener)
+            }
+        }, apps.indexOf(now).coerceAtLeast(0), crumb = getString(R.string.bottom_row)) { renderSettings(R.string.yt_opener) }
+    }
+
+    /** Theme's choices explained while its menu is open; Auto says where and when today. */
+    private fun themeHelp() = listOf(getString(R.string.theme_light_help), getString(R.string.theme_dark_help),
+        getString(R.string.help_theme_wallpaper), autoNote())
+
+    /**
+     * A row's choices as a menu under it, the Control Shade's Timers menu: it opens on the one in use (✓), Up and
+     * Down move, OK picks and closes, Back closes. The help line follows the focused choice when it has its own help.
+     */
+    private fun choiceMenu(options: List<Pair<String, Int?>>, picked: Int, rowHelp: String?, optionHelp: List<String>, pick: (Int) -> Unit) {
+        val anchor = currentFocus ?: return
+        popupMenu(anchor, below = true, focus = picked) { dismiss ->
+            options.mapIndexed { i, (name, icon) ->
+                settingsRow(name, if (i == picked) CHOSEN else "", style = RowStyle(icon, help = optionHelp.getOrNull(i) ?: rowHelp)) { dismiss(); pick(i) }
+            }
+        }
     }
 
     /** Secure settings has no screen on a TV: it is granted once with adb. */
@@ -8145,6 +8148,8 @@ class MainActivity : Activity() {
         val WALLPAPER_KEYS = setOf(R.string.wallpaper, R.string.folder_photo_changes)
         /** Rows whose choices are drawn as pictures (see OptionArt). */
         val ROW_ART = mapOf(R.string.row_size to "size", R.string.row_position to "position")
+        /** Menus whose choices each explain themselves in the help line (Theme's come from themeHelp()). */
+        val MENU_HELP = mapOf(R.string.isl_privacy to listOf(R.string.isl_privacy_full_help, R.string.isl_privacy_app_help, R.string.isl_privacy_hidden_help))
         val ROW_ICONS = mapOf(
             R.string.isl_alerts_page to R.drawable.ms_badge, R.string.isl_music_page to R.drawable.ic_music_note, R.string.isl_sports_page to R.drawable.ms_public,
             R.string.perm_accessibility to R.drawable.ms_accessibility_new, R.string.perm_secure to R.drawable.ms_admin_panel_settings,
