@@ -2,6 +2,40 @@
 
 Decisions and open points for the settings panel, kept as we discuss the prototype. Newest decisions first.
 
+## Implementation (batch 1)
+
+Started 2026-11-29. Ticked as each lands in the app; installed on the TV after each phase.
+Answers: Timers off hides them on Cue and the Control Shade's Timers item; Spanish keeps its own casing; your
+uploaded videos stay out of both shuffles.
+
+**Phase 1: labels and text** (installed 2026-11-29; other languages keep their old wording until translated)
+- [x] Title Case for settings labels (English only)
+- [x] Renames: Remotes, Override Control Shade, Weather (Cue), Live Wallpapers, Sent from Phone, Photo of the Day, Change Every, Add from Phone
+- [x] Help text: shorter, no "Plume", Control Shade; fix Glass (Clear), Style (top bar), Timers help
+
+**Phase 2: layout**
+- [ ] Main list: no groups; Wallpaper row with a 16:9 preview; Style after Wallpaper
+- [ ] Permissions page; Cue loses its access rows; "Needs …" second lines
+- [ ] Advanced page: Backup, Updates, Open Google TV Home, Experiments, debug preview
+- [ ] Cue: Timers switch (off hides Cue timers + shade item), Weather under Timers, Alerts/Music/Sports subpages
+- [ ] Row Name dropped; Rows defaults to Per Channel
+- [ ] Delete Unused Scenes always on, cleared when settings close
+
+**Phase 3: controls**
+- [ ] One switch shape
+- [ ] Menus for choices (popupMenu under the row, per-option help: Theme, Alert Privacy); OK no longer cycles
+- [ ] Open YouTube With as a page; Show on Cue with Left/Right
+
+**Phase 4: wallpaper pages**
+- [ ] No In Use row; tick at the top right of the source in use
+- [ ] Sent from Phone page (uploads, Add from Phone, Shuffle Your Photos); TV and USB Photos dropped, folder wallpapers migrated
+- [ ] Live Wallpapers: grouped by provider, Uploaded page, Shuffle Scenes
+- [ ] Photo of the Day page with Set as Wallpaper
+- [ ] Shuffle group on the Wallpaper page (Change Every, Shuffle Now)
+
+**Phase 5: shuffle and caching**
+- [ ] Now + next for Unsplash, your photos and scenes; clean-up rules
+
 ## Decisions
 
 - 2026-11-29: Cue's Rain and Snow Soon is labelled **Weather** (`isl_wx_rain_row`); its help still says it's rain or
