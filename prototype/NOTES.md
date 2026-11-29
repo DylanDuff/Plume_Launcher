@@ -51,6 +51,8 @@ Started 2026-11-29, made in the app and the prototype together.
   crumb, title and help start 16dp in (the rows' content edge); panel padding 32 top and sides, 10 bottom (was 40/32/32, then 28/24, then 10/10, then 20 top); 20dp
   title → list, 12dp list → help; help always three lines. The list fades out under the header (16–28dp) and the
   help (28–32dp) only when there's more to scroll that way (app: ScrollView fading edge; prototype: CSS mask).
+- [x] Page notes (Backup, Rows, Add a Key, key pages, Photo of the Day, Live Wallpapers…) share one style: 14sp,
+  16dp in like the title (`pageNote`). Backup's had no inset at all.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).
 - [x] Prototype brought in line with batch 1 as built: Theme's per-choice help, Photo of the Day without a
   "Today:" line, Show on Cue as a menu, Glass/Appearance/Theme help as in the app.

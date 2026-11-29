@@ -1951,7 +1951,7 @@ class MainActivity : Activity() {
     /** Photo of the Day: what it is, and a row that sets it, so the tile never changes the wallpaper by itself. */
     private fun pickBing(forDark: Boolean) {
         val on = currentWallpaper(forDark) == Bing.CHOICE
-        val about = label(getString(R.string.bing_about), 14f).apply { maxLines = 4; setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        val about = pageNote(getString(R.string.bing_about))
         showPage(getString(R.string.bing_daily), listOf(page(getString(R.string.set_as_wallpaper), if (on) CHOSEN else "") {
             setWallpaper(forDark, Bing.CHOICE)
             previewWallpaper(Bing.CHOICE) { pickBing(forDark) }
@@ -2280,7 +2280,7 @@ class MainActivity : Activity() {
         }
         val focus = rows.indexOfFirst { it.first == focusOn }.takeIf { it >= 0 } ?: inUse.coerceAtLeast(0)
         showPage(getString(R.string.video_wallpapers), rows, focus, styles = styles, crumb = getString(R.string.wallpaper),
-            top = label(getString(R.string.video_sources_credit), 13f).apply { maxLines = 2; setPadding(dp(14), dp(4), dp(14), dp(12)) }) {
+            top = pageNote(getString(R.string.video_sources_credit), 2)) {
             pickWallpaper(forDark, getString(R.string.video_wallpapers))
         }
     }
@@ -2480,9 +2480,7 @@ class MainActivity : Activity() {
     private fun <T> unsplashLoad(title: String, ask: (String) -> T, back: () -> Unit, show: (T) -> Unit) {
         val key = Unsplash.key(this) ?: return back()
         var active = true
-        showPage(title, emptyList(), top = label(getString(R.string.unsplash_loading), 14f).apply {
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-        }, crumb = getString(R.string.wallpaper)) { back() }
+        showPage(title, emptyList(), top = pageNote(getString(R.string.unsplash_loading)), crumb = getString(R.string.wallpaper)) { back() }
         pageExit = { active = false }
         web.execute {
             val result = runCatching { ask(key) }
@@ -2770,10 +2768,7 @@ class MainActivity : Activity() {
         }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label(spec.help, 14f).apply {
-                maxLines = 5
-                setPadding(dp(14), dp(8), dp(14), dp(8))
-            })
+            addView(pageNote(spec.help, 5))
             fields.forEach { addView(it.parent as View) }
         }
         val rows = listOfNotNull(
@@ -2808,10 +2803,7 @@ class MainActivity : Activity() {
                 setImageBitmap(qrBitmap(transfer.url, dp(190), rounded = true))
                 contentDescription = getString(R.string.key_from_phone)
             }, LinearLayout.LayoutParams(dp(190), dp(190)))
-            addView(label(getString(R.string.key_scan), 14f).apply {
-                maxLines = 4
-                setPadding(dp(14), dp(10), dp(14), dp(6))
-            })
+            addView(pageNote(getString(R.string.key_scan), 4).apply { setPadding(paddingLeft, dp(10), paddingRight, dp(6)) })
         }
         val cancel = { credentials(spec, typed, back, done) }
         showPage(getString(R.string.key_from_phone), listOf(page(getString(R.string.cancel), action = cancel)),
@@ -2907,10 +2899,7 @@ class MainActivity : Activity() {
     /** Waits for the next key press (Back and the arrows are left alone so the page can always be left). */
     private fun learnKey() {
         if (HomeOverride.running == null) return Toast.makeText(this, getString(R.string.home_on_hint), Toast.LENGTH_LONG).show()
-        val hint = label(getString(R.string.key_press_prompt), 15f).apply {
-            maxLines = 5
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-        }
+        val hint = pageNote(getString(R.string.key_press_prompt), 5)
         Remap.learn = { e ->
             val id = Remap.id(e) // read now: the framework recycles the event as soon as the service returns
             ui.post { Remap.learn = null; keyPage(id) }
@@ -3994,7 +3983,7 @@ class MainActivity : Activity() {
             getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(field.windowToken, 0)
             saveClockFormat(title, format, value)
         }
-        val preview = label("", 14f).apply { maxLines = 3; setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        val preview = pageNote("", 3)
         val hint = getString(if (format == ClockFormat.DATE) R.string.date_format_hint else R.string.time_format_hint)
         lateinit var field: EditText
         field = textField(pattern, hint, InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, EditorInfo.IME_ACTION_DONE) { save(it, field) }
@@ -4011,7 +4000,7 @@ class MainActivity : Activity() {
         })
         val top = (field.parent as LinearLayout).apply {
             val help = if (format == ClockFormat.DATE) R.string.date_format_tokens else R.string.time_format_tokens
-            addView(label(getString(help), 12f).apply { maxLines = 3; setPadding(dp(14), dp(8), dp(14), 0) })
+            addView(pageNote(getString(help), 3).apply { setPadding(paddingLeft, dp(8), paddingRight, 0) })
             addView(preview)
         }
         showPage(getString(R.string.clock_format_custom), listOf(page(getString(R.string.done)) { save(field.text.toString().trim(), field) }),
@@ -4429,6 +4418,13 @@ class MainActivity : Activity() {
         }
     }
 
+    /** A note on a page, above or among its rows: one size, starting 16dp in, where the title and the rows' content start. */
+    private fun pageNote(text: String, lines: Int = 6) = label(text, 14f).apply {
+        maxLines = lines
+        ellipsize = null
+        setPadding(dp(16), dp(4), dp(16), dp(12))
+    }
+
     private fun showHelp(text: String?) = findViewById<TextView>(R.id.settingsHelp).apply {
         this.text = text
     }
@@ -4556,7 +4552,7 @@ class MainActivity : Activity() {
 
     private fun pickIconPack() {
         var active = true
-        showPage(getString(R.string.icon_pack), emptyList(), top = label(getString(R.string.icon_pack_loading), 14f)) {
+        showPage(getString(R.string.icon_pack), emptyList(), top = pageNote(getString(R.string.icon_pack_loading))) {
             renderSettings(R.string.icon_pack)
         }
         pageExit = { active = false }
@@ -4572,7 +4568,7 @@ class MainActivity : Activity() {
                         renderSettings(R.string.icon_pack)
                     }
                 }, focus = choices.indexOfFirst { it.pkg == (chosen ?: "") }.coerceAtLeast(0),
-                    top = label(getString(if (packs.isEmpty()) R.string.icon_pack_empty else R.string.help_icon_pack), 14f)
+                    top = pageNote(getString(if (packs.isEmpty()) R.string.icon_pack_empty else R.string.help_icon_pack))
                         .apply { maxLines = 6; ellipsize = null }) { renderSettings(R.string.icon_pack) }
             }
         }
@@ -6286,16 +6282,14 @@ class MainActivity : Activity() {
 
     /** Secure settings has no screen on a TV: it is granted once with adb. */
     private fun secureSettingsPage() {
-        val hint = label(getString(R.string.perm_secure_adb) + "\n\nadb shell pm grant $packageName $WRITE_SECURE", 14f)
-            .apply { maxLines = 8; ellipsize = null; setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        val hint = pageNote(getString(R.string.perm_secure_adb) + "\n\nadb shell pm grant $packageName $WRITE_SECURE", 8)
         showPage(getString(R.string.perm_secure), listOf(page(getString(R.string.done)) { renderSettings(R.string.perm_secure) }), top = hint,
             crumb = getString(R.string.section_permissions)) { renderSettings(R.string.perm_secure) }
     }
 
     private fun pickScreensaverDelay() {
         if (checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED) {
-            val hint = label(getString(R.string.screensaver_delay_permission) + "\n\nadb shell pm grant $packageName $WRITE_SECURE", 14f)
-                .apply { maxLines = 8; ellipsize = null }
+            val hint = pageNote(getString(R.string.screensaver_delay_permission) + "\n\nadb shell pm grant $packageName $WRITE_SECURE", 8)
             return showPage(getString(R.string.screensaver_timing),
                 listOf(page(getString(R.string.act_settings), "") { openScreensaverSettings() }), top = hint) {
                 renderSettings(R.string.screensaver_timing)
@@ -6403,7 +6397,7 @@ class MainActivity : Activity() {
         showPage(getString(R.string.backup), listOf(
             page(getString(R.string.save_settings), "") { transferSettings(false) },
             page(getString(R.string.load_settings), "") { confirmLoadSettings() },
-        ), top = label(getString(R.string.help_settings_transfer), 14f).apply { maxLines = 6; ellipsize = null }) {
+        ), top = pageNote(getString(R.string.help_settings_transfer))) {
             renderSettings(R.string.backup)
         }
     }
@@ -6416,7 +6410,7 @@ class MainActivity : Activity() {
         showPage(getString(R.string.load_settings), listOf(
             page(getString(R.string.load_settings), "") { transferSettings(true) },
             page(getString(R.string.cancel), "") { showBackup() },
-        ), top = label(getString(R.string.settings_load_warning, path), 14f).apply { maxLines = 12; ellipsize = null }) {
+        ), top = pageNote(getString(R.string.settings_load_warning, path), 12)) {
             showBackup()
         }
     }
@@ -6443,7 +6437,7 @@ class MainActivity : Activity() {
                         recreate()
                     } else showPage(getString(R.string.save_settings), listOf(
                         page(getString(R.string.done), "") { showBackup() },
-                    ), top = label(getString(R.string.settings_saved, path), 14f).apply { maxLines = 12; ellipsize = null }) {
+                    ), top = pageNote(getString(R.string.settings_saved, path), 12)) {
                         showBackup()
                     }
                 }.onFailure { e ->
@@ -6464,7 +6458,7 @@ class MainActivity : Activity() {
             if (it.startsWith("#")) {
                 settingsList.addView(label(it.substring(1), 13f).apply {
                     setTypeface(typeface, Typeface.BOLD)
-                    setPadding(dp(14), dp(18), dp(14), dp(2))
+                    setPadding(dp(16), dp(18), dp(16), dp(2))
                 })
                 return@forEach
             }
@@ -6475,7 +6469,7 @@ class MainActivity : Activity() {
                 alpha = 0.7f
                 isFocusable = true
                 setOnFocusChangeListener { v, focused -> v.alpha = if (focused) 1f else 0.7f }
-                setPadding(dp(14), dp(10), dp(14), dp(2))
+                setPadding(dp(16), dp(10), dp(16), dp(2))
             })
         }
         settingsList.getChildAt(0).nextFocusDownId = View.NO_ID // showPage stops Down at its last row
@@ -6592,7 +6586,7 @@ class MainActivity : Activity() {
     private fun pickCity(query: String = "", found: List<City>? = null, status: String = "") {
         val field = textField(query, getString(R.string.city_hint), InputType.TYPE_TEXT_FLAG_CAP_WORDS, EditorInfo.IME_ACTION_SEARCH) { searchCity(it) }
         val top = (field.parent as LinearLayout).apply {
-            if (status.isNotEmpty()) addView(label(status, 12f).apply { alpha = 0.6f; setPadding(dp(14), dp(8), 0, 0) })
+            if (status.isNotEmpty()) addView(pageNote(status, 2).apply { setPadding(paddingLeft, dp(8), paddingRight, 0) })
         }
         val rows = listOf(page(getString(R.string.automatic_ip), if (manualCity()) "" else CHOSEN) {
             prefs.edit().remove("geo_manual").remove("geo_time").remove("wx_time").apply()
@@ -6843,9 +6837,7 @@ class MainActivity : Activity() {
         val kind = p.kind ?: return
         val id = p.tmdb ?: return
         showPanel()
-        showPage(getString(R.string.seerr_request_title, p.title), emptyList(), top = label(getString(R.string.seerr_loading), 14f).apply {
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-        }, crumb = getString(R.string.seerr_trending)) { closeLauncherSettings() }
+        showPage(getString(R.string.seerr_request_title, p.title), emptyList(), top = pageNote(getString(R.string.seerr_loading)), crumb = getString(R.string.seerr_trending)) { closeLauncherSettings() }
         var active = true
         pageExit = { active = false }
         web.execute {
@@ -7121,10 +7113,7 @@ class MainActivity : Activity() {
         // Split by source with one source only, the row looks like Mixed: say so, or the choice seems to do nothing.
         val note = getString(R.string.cards_rows_note) + if (current != ShowRows.MIXED && cardSources.size == 1) " " + getString(R.string.cards_rows_one) else ""
         showPage(getString(R.string.cards_rows), rows, focusAt, styles = CARDS_ROWS.keys.map { RowStyle(help = getString(help.getValue(it))) },
-            top = label(note, 15f).apply {
-                maxLines = 5
-                setPadding(dp(14), dp(4), dp(14), dp(10))
-            }) {
+            top = pageNote(note, 5)) {
             renderSettings(R.string.cards_rows)
         }
         cardsPage = true // the sources are known a moment after a choice: the note is drawn again then (see showWatchNext)
