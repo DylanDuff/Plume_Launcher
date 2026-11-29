@@ -105,6 +105,8 @@ Started 2026-11-29, made in the app and the prototype together.
 - [x] Jellyfin items show once (by item id) across Watch Next and Jellyfin's rows.
 - [ ] Jellyfin next: Jellyfin's own ratings,
   clear-logo cards.
+- [x] Shows Row: Jellyfin and Seerr move into Enabled Apps as tiles (sign-in when not set up, their controls when set
+  up); Grouping reads Traditional / Grouped / Merged in that order; App Mark is Provider Icon.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

@@ -2908,7 +2908,7 @@ class MainActivity : Activity() {
     ), back = back, done = done)
 
     /** Seerr's address and API key, for Rotten Tomatoes scores on show cards (see Seerr). */
-    private fun configureSeerr() = credentials(Credentials(
+    private fun configureSeerr(back: () -> Unit) = credentials(Credentials(
         getString(R.string.seerr), getString(R.string.seerr_help), getString(R.string.bottom_row), Seerr.form,
         listOf(getString(R.string.seerr_url), getString(R.string.seerr_key)), getString(R.string.seerr_invalid), getString(R.string.seerr_remove),
         saved = { Seerr.config(this)?.let { mapOf("url" to it.url, "key" to it.key) } },
@@ -2925,8 +2925,8 @@ class MainActivity : Activity() {
                 getString(R.string.seerr_unreachable)
             }
         },
-        removed = { renderSettings(R.string.seerr) },
-    ), back = { renderSettings(R.string.seerr) })
+        removed = back,
+    ), back = back)
 
     // ---------- folder wallpapers ----------
 
@@ -3369,11 +3369,6 @@ class MainActivity : Activity() {
                 placeRow(animate = false)
                 renderSettings(R.string.apps_when_hidden)
             },
-            R.string.rt_score to { _ ->
-                prefs.edit().putString("rt_score", if (audienceScore()) "critics" else "audience").apply()
-                redrawCards()
-                renderSettings(R.string.rt_score)
-            },
             R.string.show_icons to { d ->
                 // Off, Monochrome, Colour: Off keeps the colour choice for when the mark comes back.
                 val at = (markChoice() + d).mod(3)
@@ -3464,32 +3459,7 @@ class MainActivity : Activity() {
                 refreshWatchNext()
                 renderSettings(R.string.restore_hidden)
             },
-            R.string.jellyfin to Triple(getString(R.string.jellyfin), Jellyfin.config(this)?.user ?: getString(R.string.off)) { configureJellyfin() },
-            R.string.jf_player to Triple(getString(R.string.jf_player), jellyfinPlayer()?.let { appLabel(this, it) ?: it } ?: getString(R.string.jf_none)) { pickJellyfinPlayer() },
-            R.string.jf_next_up to Triple(getString(R.string.jf_next_up), toggle(jfRowOn("jf_next"))) {
-                prefs.edit().putBoolean("jf_next", !jfRowOn("jf_next")).apply()
-                jfAt = 0L // switched on, its list is fetched now
-                refreshWatchNext()
-                renderSettings(R.string.jf_next_up)
-            },
-            R.string.jf_latest to Triple(getString(R.string.jf_latest), toggle(jfRowOn("jf_latest"))) {
-                prefs.edit().putBoolean("jf_latest", !jfRowOn("jf_latest")).apply()
-                jfAt = 0L // switched on, its list is fetched now
-                refreshWatchNext()
-                renderSettings(R.string.jf_latest)
-            },
             R.string.refresh_home to Triple(getString(R.string.refresh_home), "") { refreshHome() },
-            R.string.seerr_row to Triple(getString(R.string.seerr_row), toggle(prefs.getBoolean("seerr_trending", true))) {
-                prefs.edit().putBoolean("seerr_trending", !prefs.getBoolean("seerr_trending", true)).apply()
-                trendAt = 0L
-                trend = emptyList()
-                refreshWatchNext()
-                renderSettings(R.string.seerr_row)
-            },
-            R.string.seerr to Triple(getString(R.string.seerr), getString(if (Seerr.config(this) != null) R.string.on else R.string.off)) { configureSeerr() },
-            R.string.rt_score to Triple(getString(R.string.rt_score), getString(if (audienceScore()) R.string.rt_audience else R.string.rt_critics)) {
-                steps[R.string.rt_score]!!(1)
-            },
             R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { pickYtOpener() },
             R.string.shows_from to Triple(getString(R.string.shows_from), resources.getQuantityString(R.plurals.rows_on, channelsOn, channelsOn)) { pickShowSources() },
             R.string.show_icons to Triple(getString(R.string.show_icons), getString(listOf(R.string.off, R.string.monochrome, R.string.colour)[markChoice()])) {
@@ -3690,9 +3660,7 @@ class MainActivity : Activity() {
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.shows_from, R.string.cards_rows, R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
                 R.string.show_icons, R.string.yt_opener.takeIf { ytOpeners().size > 1 },
-                R.string.jellyfin, R.string.jf_next_up.takeIf { jellyfinOn() }, R.string.jf_latest.takeIf { jellyfinOn() },
-                R.string.jf_player.takeIf { jellyfinOn() && jellyfinPlayers().size > 1 },
-                R.string.seerr, R.string.rt_score.takeIf { Seerr.config(this) != null }, R.string.seerr_row.takeIf { Seerr.config(this) != null && cardsMode() != ShowRows.MIXED }, R.string.restore_hidden)),
+                R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, clockValue,
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
@@ -3739,7 +3707,6 @@ class MainActivity : Activity() {
                 R.string.show_row to ROW_SHOW.values.map { getString(it) to null },
                 R.string.apps_when_hidden to listOf(R.string.stays_put, R.string.moves_down).map { getString(it) to null },
                 R.string.show_icons to listOf(R.string.off, R.string.monochrome, R.string.colour).map { getString(it) to null },
-                R.string.rt_score to listOf(R.string.rt_critics, R.string.rt_audience).map { getString(it) to null },
                 R.string.weather_units to listOf("°C" to null, "°F" to null),
                 R.string.isl_idle to CUE_IDLE_NAMES.map { getString(it) to null },
                 R.string.isl_alert_time to CUE_ALERT_TIMES.map { getString(R.string.isl_seconds, it / 1000) to null },
@@ -4932,7 +4899,7 @@ class MainActivity : Activity() {
 
     /** The home row shows marks only by default (see rowNames); the All apps grid always labels them. */
     private fun appTile(a: App, labeled: Boolean = true, window: Boolean = false): View {
-        val component = if (a.pkg.startsWith(HDMI)) null else a.launch.component?.flattenToString()
+        val component = if (a.pkg.startsWith(HDMI) || a.pkg.startsWith(SERVICE)) null else a.launch.component?.flattenToString()
         val bannerRow = !labeled && !window && isBannerStyle(iconStyle())
         if (bannerRow) {
             // Order: the person's uploaded banner, then banner-shaped pack art, then the app's own banner. All go
@@ -4951,7 +4918,7 @@ class MainActivity : Activity() {
             }
         }
         val logo = LOGOS[a.pkg]
-        val custom = (if (!labeled && !a.pkg.startsWith(HDMI) && !isBannerStyle(iconStyle())) AppPictures.read(this, a.pkg, banner = false) else null)
+        val custom = (if (!labeled && !a.pkg.startsWith(HDMI) && !a.pkg.startsWith(SERVICE) && !isBannerStyle(iconStyle())) AppPictures.read(this, a.pkg, banner = false) else null)
             ?.apply { if (!colourIcons()) colorFilter = GREYSCALE }
             ?: customIcon(a.pkg)
         val name = a.label.takeIf { labeled }
@@ -4964,6 +4931,7 @@ class MainActivity : Activity() {
             custom != null -> tile(name, custom, false, a.pkg) { launch(a) }
             a.pkg.startsWith(HDMI) -> tile(name, a.icon, true, a.pkg,
                 tint = BRAND_COLOURS[hdmiIcon(a.label, true)]?.takeIf { colour }) { launch(a) }
+            a.pkg.startsWith(SERVICE) -> tile(name, a.icon, true, a.pkg) { launch(a) }
             logo != null -> tile(name.takeIf { !logo.second }, getDrawable(logo.first)!!, true, a.pkg,
                 wordmarkInset = if (!logo.second) null else wordmarkInset(labeled),
                 tint = if (onColour && BRAND_COLOURS[a.pkg] != null) Color.WHITE else BRAND_COLOURS[a.pkg]?.takeIf { colour }) { launch(a) }
@@ -7047,7 +7015,7 @@ class MainActivity : Activity() {
     }
 
     /** The Jellyfin apps that open an item: a page, as the list comes from the TV. */
-    private fun pickJellyfinPlayer() {
+    private fun pickJellyfinPlayer(back: () -> Unit) {
         val now = jellyfinPlayer()
         val apps = jellyfinPlayers()
         showPage(getString(R.string.jf_player), apps.map { pkg ->
@@ -7055,13 +7023,13 @@ class MainActivity : Activity() {
                 prefs.edit().putString("jf_player", pkg).apply()
                 jfAt = 0L // the cards carry the player's mark
                 refreshWatchNext()
-                renderSettings(R.string.jf_player)
+                back()
             }
-        }, apps.indexOf(now).coerceAtLeast(0), crumb = getString(R.string.bottom_row)) { renderSettings(R.string.jf_player) }
+        }, apps.indexOf(now).coerceAtLeast(0), crumb = getString(R.string.bottom_row)) { back() }
     }
 
     /** Jellyfin's address and sign-in, for its rows on Home (see Jellyfin). */
-    private fun configureJellyfin() = credentials(Credentials(
+    private fun configureJellyfin(back: () -> Unit) = credentials(Credentials(
         getString(R.string.jellyfin), getString(R.string.jellyfin_help), getString(R.string.bottom_row), Jellyfin.form,
         listOf(getString(R.string.jellyfin_url), getString(R.string.jellyfin_user), getString(R.string.jellyfin_password)),
         getString(R.string.jellyfin_invalid), getString(R.string.jellyfin_remove),
@@ -7079,8 +7047,8 @@ class MainActivity : Activity() {
                 getString(R.string.jellyfin_unreachable)
             }
         },
-        removed = { renderSettings(R.string.jellyfin) },
-    ), back = { renderSettings(R.string.jellyfin) })
+        removed = back,
+    ), back = back)
 
     /** Refresh Home Screen: the apps, the rows and every server's lists read again now, not at their next turn. */
     private fun refreshHome() {
@@ -7292,18 +7260,88 @@ class MainActivity : Activity() {
         val writers = watchSources().map { it.pkg }.toSet() // read once: it asks the package manager about every app
         val channels = appChannels().distinctBy { (_, p, n) -> channelKey(p, n) }
         val owners = channels.map { it.second }.toSet()
-        val list = apps.filter { it.pkg in writers || it.pkg in owners }.sortedBy { it.label.lowercase() }
-        if (list.isEmpty()) return toast(getString(R.string.no_cw_apps))
+        val list = (apps.filter { it.pkg in writers || it.pkg in owners } + serviceApps()).sortedBy { it.label.lowercase() }
         fun cwOff() = prefs.getStringSet("cw_off", emptySet())!!
         fun flipped() = prefs.getStringSet("ch_flip", emptySet())!!
-        fun on(a: App) = (a.pkg in writers && a.pkg !in cwOff()) ||
+        fun on(a: App) = serviceOn(a.pkg) ?: (a.pkg in writers && a.pkg !in cwOff()) ||
             channels.any { (_, p, n) -> p == a.pkg && channelOn(n, channelKey(p, n), flipped(), channelsAllOn()) }
         choose(AppChoice(R.string.shows_from, R.string.choose_shows_hint, { list }, ::on,
-            pick = { a, tile, mark -> appShowsMenu(a, tile, a.pkg in writers, channels.filter { it.second == a.pkg }, mark) },
+            pick = { a, tile, mark ->
+                if (a.pkg.startsWith(SERVICE)) serviceMenu(a.pkg, tile, mark)
+                else appShowsMenu(a, tile, a.pkg in writers, channels.filter { it.second == a.pkg }, mark)
+            },
             setting = R.string.shows_from) {
             watchKey = null
             refreshWatchNext()
         })
+    }
+
+    /** Jellyfin and Seerr in Enabled Apps: services, not apps, drawn as a plain mark like the HDMI tiles. */
+    private fun serviceApps() = listOf(
+        App(SERVICE_JELLYFIN, getString(R.string.jellyfin), Intent(), getDrawable(R.drawable.so_server_minimalistic)!!),
+        App(SERVICE_SEERR, getString(R.string.seerr_name), Intent(), getDrawable(R.drawable.so_tomato)!!),
+    )
+
+    /** A service tile's tick: on once it is set up and gives Home something; null for an app. */
+    private fun serviceOn(pkg: String) = when (pkg) {
+        SERVICE_JELLYFIN -> jellyfinOn() && (jfRowOn("jf_next") || jfRowOn("jf_latest"))
+        SERVICE_SEERR -> Seerr.config(this) != null
+        else -> null
+    }
+
+    /**
+     * A service's tile in Enabled Apps: not set up yet, its sign-in page (back to the grid after); set up, its controls in a
+     * menu under the tile, as an app's rows are: switches flip in place, the rest open their page or a small menu.
+     */
+    private fun serviceMenu(pkg: String, tile: View, mark: () -> Unit, focus: Int = 0) {
+        val toGrid = { pickShowSources() }
+        fun page(open: (back: () -> Unit) -> Unit) {
+            closeAllApps()
+            showPanel()
+            open(toGrid)
+        }
+        val jellyfin = pkg == SERVICE_JELLYFIN
+        if (if (jellyfin) !jellyfinOn() else Seerr.config(this) == null) return page { if (jellyfin) configureJellyfin(it) else configureSeerr(it) }
+        popupMenu(tile, below = true, focus = focus) { dismiss ->
+            val rows = ArrayList<View>()
+            fun row(name: String, value: String, change: () -> Unit) {
+                val at = rows.size
+                rows += settingsRow(name, value) { dismiss(); change(); mark(); serviceMenu(pkg, tile, mark, at) }
+            }
+            fun open(name: String, value: String, go: () -> Unit) { rows += settingsRow(name, value) { dismiss(); go() } }
+            fun onOff(b: Boolean) = getString(if (b) R.string.on else R.string.off)
+            if (jellyfin) {
+                for ((key, label) in listOf("jf_next" to R.string.jf_next_up, "jf_latest" to R.string.jf_latest)) row(getString(label), onOff(jfRowOn(key))) {
+                    prefs.edit().putBoolean(key, !jfRowOn(key)).apply()
+                    jfAt = 0L // switched on, its list is fetched now
+                    refreshWatchNext()
+                }
+                if (jellyfinPlayers().size > 1) open(getString(R.string.jf_player), jellyfinPlayer()?.let { appLabel(this, it) ?: it } ?: getString(R.string.jf_none)) { page(::pickJellyfinPlayer) }
+                open(getString(R.string.service_account), Jellyfin.config(this)?.user.orEmpty()) { page(::configureJellyfin) }
+            } else {
+                open(getString(R.string.rt_score), getString(if (audienceScore()) R.string.rt_audience else R.string.rt_critics)) {
+                    // A choice of two, from a menu of its own: OK never flips a choice.
+                    popupMenu(tile, below = true, focus = if (audienceScore()) 1 else 0) { done ->
+                        listOf("critics" to R.string.rt_critics, "audience" to R.string.rt_audience).map { (value, label) ->
+                            settingsRow(getString(label), if (prefs.getString("rt_score", "critics") == value) CHOSEN else "") {
+                                done()
+                                prefs.edit().putString("rt_score", value).apply()
+                                redrawCards()
+                                serviceMenu(pkg, tile, mark)
+                            }
+                        }
+                    }
+                }
+                if (cardsMode() != ShowRows.MIXED) row(getString(R.string.seerr_row), onOff(prefs.getBoolean("seerr_trending", true))) {
+                    prefs.edit().putBoolean("seerr_trending", !prefs.getBoolean("seerr_trending", true)).apply()
+                    trendAt = 0L
+                    trend = emptyList()
+                    refreshWatchNext()
+                }
+                open(getString(R.string.service_account), getString(R.string.seerr_set_up)) { page(::configureSeerr) }
+            }
+            rows
+        }
     }
 
     /** One app's shows: Continue watching (it [writes] Watch Next) and each of its [channels]. OK flips one; the menu stays. */
@@ -8527,7 +8565,7 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         val ROW_SHOW = linkedMapOf("always" to R.string.always, "down" to R.string.on_down, "never" to R.string.never) // "Show row"
         val CLOCK_SIZES = linkedMapOf(38 to R.string.clock_small, 48 to R.string.clock_medium, 60 to R.string.clock_large) // sp
         val CLOCK_STYLES = linkedMapOf("light" to R.string.clock_light, "bold" to R.string.clock_bold, "serif" to R.string.clock_serif)
-        val CARDS_ROWS = linkedMapOf(ShowRows.MIXED to R.string.cards_mixed, ShowRows.BY_TITLE to R.string.cards_title, ShowRows.PER_CHANNEL to R.string.cards_each) // "Grouping"
+        val CARDS_ROWS = linkedMapOf(ShowRows.PER_CHANNEL to R.string.cards_each, ShowRows.BY_TITLE to R.string.cards_title, ShowRows.MIXED to R.string.cards_mixed) // "Grouping"
         const val BADGE = 0xFFFF453A.toInt()
         // Dark mode tokens, for AMOLED: true black, and near-black cards that read as cards because their edge
         // catches light (brightest along the top), the way light-mode cards use a soft shadow.
@@ -8550,6 +8588,9 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
             "au.com.stan.and", "au.com.streamotion.ares", "com.mubi", "com.google.android.videos",
             "com.plexapp.android", "tv.emby.embyatv", "org.xbmc.kodi",
         )
+        const val SERVICE = "service:" // Enabled Apps' tiles for Jellyfin and Seerr, which aren't apps
+        const val SERVICE_JELLYFIN = "service:jellyfin"
+        const val SERVICE_SEERR = "service:seerr"
         const val JELLYFIN_NEXT = "jellyfin:next" // Jellyfin's rows' keys, for the rows' order
         const val JELLYFIN_LATEST = "jellyfin:latest"
         const val JF_MS = 10 * 60_000L // Jellyfin's rows are fetched again after ten minutes

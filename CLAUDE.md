@@ -34,7 +34,7 @@ on slow TVs). Do not add libraries.
 - Sources: Android TV Watch Next plus other apps' preview channels (`TvContract`), read with
   `READ_TV_LISTINGS`. `programColumns()` must list columns explicitly (some TVs lack `split_id`).
 - `cards_rows` pref: `mixed` (one row), `title` (one row, Left/Right on the title switches source),
-  `stack` (A Row per Source, the default; the setting is labelled Grouping). See `ShowRows`. The row's name always comes from its apps (no Row Name setting).
+  `stack` (Traditional, the default; the setting is Grouping: Traditional / Grouped / Merged). See `ShowRows`. The row's name always comes from its apps (no Row Name setting).
 - Per channel: the first source fills the shows row; every other source is a stacked row in `@id/stack`,
   inflated from `shows_row.xml` (ids cleared). `HomeScroll` wraps the one-screen `content` plus the stack,
   keeps `content` exactly one screen tall, and glides so the focused stacked row sits at `anchor`. Only the
@@ -58,8 +58,11 @@ on slow TVs). Do not add libraries.
 
 ## Shows sources and order
 
-- **Apps and rows** (`pickShowSources`) is an `AppChoice` in the All apps grid; OK opens `appShowsMenu` for that
-  app. `cw_off` (packages) filters Watch Next items only; `ch_flip` holds channels flipped from `channelOn`'s default.
+- **Enabled Apps** (`pickShowSources`) is an `AppChoice` in the All apps grid; OK opens `appShowsMenu` for that
+  Jellyfin and Seerr are tiles there too (`serviceApps`, `SERVICE_*` pseudo-packages drawn like HDMI tiles): not set up,
+  OK opens their Key page (back to the grid); set up, `serviceMenu` holds their controls.
+  app. Jellyfin and Seerr are tiles there too (`serviceApps`, `SERVICE_*` pseudo-packages, drawn like HDMI
+  tiles): not set up, OK opens their Key page (back to the grid); set up, `serviceMenu` holds their controls. `cw_off` (packages) filters Watch Next items only; `ch_flip` holds channels flipped from `channelOn`'s default.
   `appChannels()` lists `TYPE_PREVIEW` channels only (TCL Live TV writes hundreds of broadcast channels).
 - `AppChoice` (title, hint, apps, on, pick, setting) is the one grid picker; Choose apps uses it too.
 - Row order: `rows_order` pref (source keys), applied by `ShowRows.ordered`; Move row (`movingRow`) reorders the
