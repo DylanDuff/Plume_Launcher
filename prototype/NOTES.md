@@ -4,6 +4,10 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **No groups on the main list.** One list: (Finish Setup), Wallpaper, Style, Clock & Weather, Apps
+  Row, Shows Row, Cue, Screensaver, Home & Remote, **Advanced**. Advanced (icon tune, second line = the version /
+  "What's new in 1.8") opens a page with Backup, Updates, an **Experiments** switch (pref `experiments`, off; not
+  wired to anything yet) and, on debug builds, Preview Home Setup Popups.
 - 2026-11-29: **One switch shape.** Same 44x24 track and same 18dp white knob (soft shadow) on and off; only the
   track colour and the knob's side change. Off: ink 20% (28% focused), knob left. On: ink 80% (full focused),
   knob right. Replaces Material 3's outlined-off / small-knob style in `switch()`.
@@ -11,7 +15,7 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
   value) only Left and Right step; OK does nothing. In Kotlin: those rows' actions stop calling `steps[k](1)`
   (Theme, Glass, Order, Icon Style, Size, App Names, Position, When to Show, When Hidden, App Mark, Units, Clock
   Style/Size, Cue's choices, Open YouTube With). Games → Show on Cue, which only OK cycles, needs Left/Right too.
-- 2026-11-29: **Style sits right under Wallpaper** in the Home screen group: Wallpaper, Style, Clock & Weather,
+- 2026-11-29: **Style sits right under Wallpaper**: Wallpaper, Style, Clock & Weather,
   Apps Row, Shows Row, Cue, Screensaver.
 - 2026-11-29: **Live Wallpapers groups scenes by provider** (NASA Earth, Apple Aerial, Amazon Fire TV), as the
   prototype shows, not by category (Nature, Space…) as the app does today. In Kotlin: `pickVideoWallpaper` groups

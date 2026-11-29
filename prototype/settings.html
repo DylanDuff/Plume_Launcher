@@ -398,7 +398,7 @@ const DEFAULTS = {
     isl_alert_ms: 2, isl_sports: false, isl_wx_rain: false, pinned: ["nba:1"], teams: [], games_max: 2,
     screensaver: "gallery", ss_folder: "Holidays", aerial_down: ["nasa:0"], ss_delay: 15,
     settings_key: false, smooth_volume: false, recent_previews: false, keys: {},
-    wallpaper: "bing", wp_every: 30, notes_seen: false,
+    wallpaper: "bing", wp_every: 30, notes_seen: false, experiments: false,
 };
 const ENV_DEFAULTS = {
     kind: "google", hdmi: true, seerr: false, home: true, homeOff: false, adb: false, debug: true, sdk30: true, stock: true,
@@ -815,13 +815,18 @@ const PAGES = {
         title: "Plume Settings", main: true,
         rows: [
             !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
-            header("Home Screen"),
             nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
-            ...["style", "clock", "apps", "shows", "cue", "screensaver"].map(sectionRow),
-            header("TV"),
-            sectionRow("remote"),
+            ...["style", "clock", "apps", "shows", "cue", "screensaver", "remote"].map(sectionRow),
+            nav("advanced", "Advanced", { icon: "tune", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "Backup, updates and experiments.", ok: () => go("advanced") }),
+        ].filter(Boolean),
+    }),
+    // Advanced: what you open rarely. The version line moves up to its row on the main list.
+    advanced: () => ({
+        title: "Advanced", crumb: "Plume Settings",
+        rows: [
             nav("backup", "Backup", { icon: "folder", chev: true, help: "Save or restore your display and layout settings.", ok: () => go("backup") }),
             nav("updates", "Updates", { icon: "system_update", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "The installed version and what changed in it.", ok: () => go("updates") }),
+            toggle("experiments", "Experiments", "experiments", { icon: "science", help: "Features still being worked on. They may change or go away." }),
             E.debug && nav("preview_home_setup", "Preview Home Setup Popups", { icon: "code", ok: () => closePanel("Closes the panel and previews the Home setup popups.") }),
         ].filter(Boolean),
     }),
@@ -1214,7 +1219,7 @@ function sectionRow(key) {
 }
 
 /* The page tree for the map (and the path a jump rebuilds). Pages with an argument use a sample one. */
-let stack = [{ id: "main", arg: null, focus: 1 }];
+let stack = [{ id: "main", arg: null, focus: 0 }];
 let panelOpen = true;
 let popupState = null;
 let lastKey = null; // the page shown last render, to decide the slide direction
