@@ -42,7 +42,6 @@
     <string name="every_60">Every Hour</string>
     <string name="every_1440">Every Day</string>
     <string name="add_from_phone">Add from Phone</string>
-    <string name="choose_from_tv">Choose a Folder</string>
     <string name="remove_photo_row">Remove a Photo</string>
     <string name="photos_permission">Plume needs access to photos to show your folders</string>
     <string name="home_off_hint">Turn off \"Plume: Home button\" in Settings → System → Accessibility</string>
@@ -294,7 +293,6 @@
     <string name="auto_note_down">Auto stays dark today: the sun does not rise in %1$s.</string>
     <string name="auto_note_clock">Auto is light from %1$s to %2$s. Set a location in Weather to follow sunrise and sunset.</string>
     <string name="your_area">your area</string>
-    <string name="help_appearance">Light or dark, and the picture behind your apps.</string>
     <string name="help_clock_weather">The weather under the clock, and the place it is for.</string>
     <string name="help_apps_row">Which apps are in the row, their order and how they look.</string>
     <string name="help_shows_row">The row under your apps: Continue Watching and the channels your apps add.</string>
@@ -382,7 +380,6 @@
     <string name="align_left">Left</string>
     <string name="align_centre">Centre</string>
     <string name="align_right">Right</string>
-    <string name="section_appearance">Wallpaper &amp; theme</string>
     <string name="section_app_row">Apps Row</string>
     <string name="section_screensaver">Screensaver</string>
     <string name="sources">Sources</string>
@@ -440,8 +437,6 @@
     <string name="help_app_animations">The app grows out of its tile when it opens.</string>
     <string name="help_wallpaper">Press OK to choose a wallpaper.</string>
     <string name="help_wp_tile">Press OK to try it. Press any button to come back.</string>
-    <string name="my_uploads">Your Uploads</string>
-    <string name="manage_videos">Manage Videos</string>
     <string name="wp_preview_hint">Press any button to go back to settings</string>
     <string name="smooth_volume_cost">Home opens slower</string>
     <string name="help_app_names">When the app names show under the tiles.</string>
@@ -453,7 +448,6 @@
     <string name="help_preview">Starts the screensaver now. Press any button to stop it.</string>
     <string name="help_photo_every">How often a shuffling wallpaper moves to the next photo or scene.</string>
     <string name="help_add_from_phone">Scan the QR code with your phone, then send a photo or a video.</string>
-    <string name="help_folder">A slideshow of the photos in a folder on this TV or a USB drive.</string>
     <string name="help_my_uploads">The photos and videos you sent from your phone.</string>
     <string name="help_surprise">Plays a scene picked at random.</string>
     <string name="theme_wallpaper">Wallpaper</string>
@@ -481,38 +475,20 @@
     <string name="media_previous">Previous</string>
     <string name="media_play_pause">Play or pause</string>
     <string name="media_next">Next</string>
-    <string name="wall_in_use">In Use</string>
     <string name="wall_my_photos">Sent from Phone</string>
-    <string name="wall_edit_photos">Edit Photos</string>
     <string name="wall_shuffle_now">Shuffle Now</string>
     <string name="wall_preview">Preview</string>
     <string name="wall_single_photo">Your photo</string>
-    <string name="wall_select_hint">Press OK to select or deselect the photo.</string>
-    <string name="wall_preview_hint">Press OK to preview the photo.</string>
     <string name="wall_apply_photo_hint">Press OK to set this photo as wallpaper.</string>
-    <string name="wall_select_photos">Select photos</string>
-    <string name="wall_whole_folder">Use whole folder</string>
-    <string name="wall_numbered_photo">Photo %1$d</string>
-    <plurals name="wall_selected_count">
-        <item quantity="one">%1$d selected</item>
-        <item quantity="other">%1$d selected</item>
-    </plurals>
     <string name="wall_checked">%1$s, selected</string>
-    <string name="wall_previous_photos">Previous photos</string>
-    <string name="wall_next_photos">Next photos</string>
-    <string name="wall_preview_slideshow">Preview slideshow</string>
     <string name="wall_preview_apply">OK to apply · Back to cancel</string>
     <string name="wall_preview_apply_multiple">%1$d of %2$d · Left or Right to browse · OK to apply · Back to cancel</string>
     <string name="wall_loading_photo">Loading photo…</string>
     <string name="wall_photo_unavailable">This photo is unavailable.</string>
-    <string name="wall_no_folders_hint">No photos found on the TV or USB drive.</string>
     <string name="wall_every_week">Every Week</string>
     <string name="wall_every_30_days">Every 30 Days</string>
     <string name="wall_browse">Browse Wallpapers</string>
-    <string name="wall_tv_photos">TV and USB photos</string>
-    <string name="wall_tv_photos_detail">Browse folders or make a slideshow</string>
     <string name="wall_phone_detail">Scan a QR code to send photos or videos</string>
-    <string name="wall_open_folder_hint">Press OK to open the folder.</string>
     <string name="section_permissions">Permissions</string>
     <string name="help_permissions">What\'s allowed on this TV, and what each permission is for.</string>
     <string name="perm_all">All allowed</string>
@@ -541,4 +517,14 @@
     <string name="help_experiments">Features still being worked on. They may change or go away.</string>
     <string name="theme_light_help">Light tiles and dark text, all the time.</string>
     <string name="theme_dark_help">Dark tiles and light text, all the time.</string>
+    <string name="wall_shuffle_group">Shuffle</string>
+    <string name="wall_shuffle_now_help">Moves to the next photo or scene now.</string>
+    <string name="set_as_wallpaper">Set as Wallpaper</string>
+    <string name="bing_about">A new photo from Bing\'s home page every day.</string>
+    <string name="uploaded">Uploaded</string>
+    <string name="help_uploaded">Videos you sent from your phone, and the way to send more.</string>
+    <plurals name="n_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
 </resources>

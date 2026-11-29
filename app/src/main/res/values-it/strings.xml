@@ -29,7 +29,6 @@
     <string name="every_60">Ogni ora</string>
     <string name="every_1440">Ogni giorno</string>
     <string name="add_from_phone">Aggiungi dal telefono…</string>
-    <string name="choose_from_tv">Scegli una cartella su questa TV…</string>
     <string name="remove_photo_row">Rimuovi una foto…</string>
     <string name="photos_permission">Plume deve accedere alle foto per mostrare le cartelle</string>
     <string name="home_off_hint">Disattiva \"Plume: pulsante Home\" in Impostazioni → Sistema → Accessibilità</string>
@@ -163,7 +162,6 @@
     <string name="auto_note_down">Auto resta scuro oggi: il sole non sorge in %1$s.</string>
     <string name="auto_note_clock">Auto è chiaro dalle %1$s alle %2$s. Imposta una località in Orologio e meteo per seguire alba e tramonto.</string>
     <string name="your_area">la tua zona</string>
-    <string name="help_appearance">Chiaro o scuro, e l\'immagine dietro le app.</string>
     <string name="help_clock_weather">Il meteo sotto l\'orologio, e il luogo a cui si riferisce.</string>
     <string name="help_apps_row">Quali app sono nella riga, il loro ordine e il loro aspetto.</string>
     <string name="help_shows_row">La riga sotto le app: Continua a guardare e i canali che le app aggiungono.</string>
@@ -226,7 +224,6 @@
     <string name="align_left">Sinistra</string>
     <string name="align_centre">Centro</string>
     <string name="align_right">Destra</string>
-    <string name="section_appearance">Sfondo e tema</string>
     <string name="section_app_row">Riga app</string>
     <string name="section_screensaver">Salvaschermo</string>
     <string name="sources">Ingressi</string>

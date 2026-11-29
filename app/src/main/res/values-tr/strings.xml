@@ -28,7 +28,6 @@
     <string name="every_60">Her saat</string>
     <string name="every_1440">Her gün</string>
     <string name="add_from_phone">Telefondan ekle…</string>
-    <string name="choose_from_tv">Bu TV\'den bir klasör seçin…</string>
     <string name="remove_photo_row">Fotoğraf kaldır…</string>
     <string name="photos_permission">Plume\'un klasörlerinizi gösterebilmesi için fotoğraflara erişim izni gerekiyor</string>
     <string name="home_off_hint">Ayarlar → Sistem → Erişilebilirlik bölümünden \"Plume: Ana Ekran tuşu\" seçeneğini kapatın</string>
@@ -179,7 +178,6 @@
     <string name="align_left">Sol</string>
     <string name="align_centre">Orta</string>
     <string name="align_right">Sağ</string>
-    <string name="section_appearance">Görünüm</string>
     <string name="section_app_row">Uygulama satırı</string>
     <string name="section_screensaver">Ekran Koruyucu</string>
     <string name="sources">Kaynaklar</string>

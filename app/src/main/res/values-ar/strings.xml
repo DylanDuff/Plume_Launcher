@@ -28,7 +28,6 @@
     <string name="every_60">كل ساعة</string>
     <string name="every_1440">كل يوم</string>
     <string name="add_from_phone">إضافة من الهاتف…</string>
-    <string name="choose_from_tv">اختيار مجلد على هذا التلفاز…</string>
     <string name="remove_photo_row">إزالة صورة…</string>
     <string name="photos_permission">يحتاج Plume إلى إذن الصور لعرض مجلداتك</string>
     <string name="home_off_hint">أوقف \"Plume: زر الرئيسية\" من الإعدادات ← النظام ← تسهيل الاستخدام</string>
@@ -194,7 +193,6 @@
     <string name="align_left">يسار</string>
     <string name="align_centre">وسط</string>
     <string name="align_right">يمين</string>
-    <string name="section_appearance">المظهر</string>
     <string name="section_app_row">صف التطبيقات</string>
     <string name="section_screensaver">شاشة التوقف</string>
     <string name="bing_daily">صورة اليوم من Bing</string>

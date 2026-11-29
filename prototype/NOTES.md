@@ -26,12 +26,12 @@ uploaded videos stay out of both shuffles.
 - [x] Menus for choices (popupMenu under the row, per-option help: Theme, Alert Privacy); OK no longer cycles
 - [x] Open YouTube With as a page; Show on Cue is a menu too (short choices rule) rather than Left/Right
 
-**Phase 4: wallpaper pages**
-- [ ] No In Use row; tick at the top right of the source in use
-- [ ] Sent from Phone page (uploads, Add from Phone, Shuffle Your Photos); TV and USB Photos dropped, folder wallpapers migrated
-- [ ] Live Wallpapers: grouped by provider, Uploaded page, Shuffle Scenes
-- [ ] Photo of the Day page with Set as Wallpaper
-- [ ] Shuffle group on the Wallpaper page (Change Every, Shuffle Now)
+**Phase 4: wallpaper pages** (installed 2026-11-29)
+- [x] No In Use row; tick at the top right of the source in use
+- [x] Sent from Phone page (Add from Phone, your photos); TV and USB Photos dropped, folder wallpapers fall back to Photo of the Day. Shuffle Your Photos lands in Phase 5
+- [x] Live Wallpapers: grouped by provider, Uploaded page. Shuffle Scenes lands in Phase 5
+- [x] Photo of the Day page with Set as Wallpaper (Bing gives no place name, so the page has no "Today:" line)
+- [x] Shuffle group on the Wallpaper page (Change Every, Shuffle Now)
 
 **Phase 5: shuffle and caching**
 - [ ] Now + next for Unsplash, your photos and scenes; clean-up rules

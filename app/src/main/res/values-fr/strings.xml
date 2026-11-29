@@ -28,7 +28,6 @@
     <string name="every_60">Toutes les heures</string>
     <string name="every_1440">Tous les jours</string>
     <string name="add_from_phone">Ajouter depuis le téléphone…</string>
-    <string name="choose_from_tv">Choisir un dossier sur cette TV…</string>
     <string name="remove_photo_row">Retirer une photo…</string>
     <string name="photos_permission">Plume a besoin d\'accéder aux photos pour afficher vos dossiers</string>
     <string name="home_off_hint">Désactivez « Plume : bouton Accueil » dans Paramètres → Système → Accessibilité</string>
@@ -203,7 +202,6 @@
     <string name="align_left">Gauche</string>
     <string name="align_centre">Centre</string>
     <string name="align_right">Droite</string>
-    <string name="section_appearance">Apparence</string>
     <string name="section_app_row">Ligne d\'applis</string>
     <string name="section_screensaver">Écran de veille</string>
     <string name="sources">Sources</string>
