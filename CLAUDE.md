@@ -140,8 +140,8 @@ on slow TVs). Do not add libraries.
 
 ## Settings panel conventions
 
-- The main list is one list (no groups): Appearance (Wallpaper first, a row with its picture at the end), Clock &
-  Weather, Apps Row, Shows Row, Remotes, Screensaver, Cue, Permissions, Advanced. Changes are made in the app and in
+- The main list is one list (no groups): Appearance (Wallpaper first, a row with its picture at the end; Clock & Weather is a page inside it, `groupParent`/`groupRow`),
+  Apps Row, Shows Row, Remotes, Screensaver, Cue, Permissions, Advanced. Changes are made in the app and in
   `prototype/settings.html` together, so the two stay in sync. A section is a `Triple` in `renderSettings`'s
   `sections`; Cue's Alerts/Music/Sports are sections too, with Cue as their crumb (`cueGroups`, `groupRow`).
 - Labels are Title Case (English); help, second lines and status values are sentence case. Help text doesn't name

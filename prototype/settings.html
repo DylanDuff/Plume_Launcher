@@ -718,11 +718,11 @@ const SECTIONS = {
         summary: () => `${rowName()} · ${ROW_SHOW.find((r) => r[0] === P.row_show)[1]}`,
         rows: () => [
             nav("shows_from", "Enabled Apps", { icon: "tv", value: plural(channelsOn(), "%d row on", "%d rows on"), help: "Choose each app's shows: what you are watching in it, and the rows it offers, like Recommended.", ok: () => go("showSources") }),
+            nav("cards_rows", "Grouping", { icon: "library", value: CARDS_ROWS.find((c) => c[0] === P.cards_rows)[1], help: "Whether your shows share one row or get a row for each app and channel.", ok: () => go("cardsRows") }),
             menuChoice("show_row", "When to Show", "row_show", ROW_SHOW, { icon: "eye", help: "On Down hides the row until you press Down on the remote." }),
             P.row_show !== "always" && menuChoice("apps_when_hidden", "When Hidden", "row_drop", [[false, "Apps Stay"], [true, "Apps Move Down"]], { icon: "align-bottom", help: "When the shows row hides, the apps stay in place or move down." }),
             menuChoice("show_icons", "App Mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "tag", help: "The small app icon on each card. Colour shows it in the app's own colour." }),
             E.multiYt && nav("yt_opener", "Open YouTube With", { icon: "play-circle", value: YT_OPENERS.find((o) => o[0] === P.yt_opener)[1], ok: () => go("ytOpener"), help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would." }),
-            nav("cards_rows", "Grouping", { icon: "library", value: CARDS_ROWS.find((c) => c[0] === P.cards_rows)[1], help: "Whether your shows share one row or get a row for each app and channel.", ok: () => go("cardsRows") }),
             nav("seerr", "Rotten Tomatoes Scores", { icon: "tomato", value: E.seerr ? "On" : "Off", help: "Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.", ok: () => go("seerrKey") }),
             E.seerr && P.cards_rows !== "mixed" && toggle("seerr_row", "Trending from Seerr", "seerr_trending", { icon: "eye", help: "A row of what\'s trending this week on your Seerr server, released titles only. Shows when Grouping isn\'t All in One Row." }),
             nav("restore_hidden", "Hidden Shows", { icon: "filter-close", value: P.hidden_watch === 0 ? "None hidden" : `Show ${P.hidden_watch} again`, help: "Shows you hid from the row. Press OK to show all of them again.", ok: () => { P.hidden_watch = 0; } }),
@@ -747,7 +747,7 @@ const SECTIONS = {
     },
     style: {
         t: "Appearance", icon: "palette",
-        help: "Wallpaper, theme, glass, and how apps open.",
+        help: "Wallpaper, theme, the clock and weather, glass, and how apps open.",
         summary: () => `${wallpaperName()} · ${THEMES.find((x) => x[0] === P.theme)[1]}`,
         rows: () => [
             nav("wallpaper", "Wallpaper", { icon: "gallery-wide", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
@@ -757,6 +757,7 @@ const SECTIONS = {
                 help: P.theme === "auto" ? autoNote() : P.theme === "wallpaper" ? "Light or dark to suit your wallpaper. Tiles take on its colours." : "Auto is light from sunrise to sunset and dark at night.",
                 after: restart,
             }),
+            sectionRow("clock"),
             menuChoice("glass", "Glass", "glass_style", [["off", "Off"], ["frosted", "Frosted"]], {
                 icon: "blur_on", help: "Off: solid tiles. Frosted: the wallpaper blurred behind the tiles.",
             }),
@@ -842,7 +843,7 @@ const PAGES = {
         title: "Plume Settings", main: true,
         rows: [
             !E.home && !E.homeOff && nav("finish_setup", "Finish Setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Finish setup to change that.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
-            ...["style", "clock", "apps", "shows", "remote", "screensaver", "cue", "permissions"].map(sectionRow),
+            ...["style", "apps", "shows", "remote", "screensaver", "cue", "permissions"].map(sectionRow),
             nav("advanced", "Advanced", { icon: "tuning-2", chev: true, help: "Backup, updates and experiments.", ok: () => go("advanced") }),
         ].filter(Boolean),
     }),

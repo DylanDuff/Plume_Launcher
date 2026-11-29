@@ -3544,8 +3544,12 @@ class MainActivity : Activity() {
             Triple(R.string.isl_sports_page, R.string.isl_sports, listOfNotNull(R.string.isl_sports, R.string.isl_games.takeIf { isl.on("isl_sports") })),
         )
         for ((group, first, _) in cueGroups) rows[group] = Triple(getString(first), "${on(rows[first]!!.second == TOGGLE_ON)}  ›") { renderSettings(first) }
-        // A group page's crumb is Cue, and Back lands on its row there.
-        val groupRow = cueGroups.associate { (group, first, _) -> first to group }
+        // Clock & Weather is a page inside Appearance, opened from its row there.
+        val clockValue = if (weather == "off") on(false) else "${rows[R.string.weather_units]!!.second} · ${prefs.getString("geo_city", null) ?: rows[R.string.weather_location]!!.second}"
+        rows[R.string.section_clock_weather] = page(getString(R.string.section_clock_weather), "$clockValue  ›") { renderSettings(R.string.clock_style) }
+        // A group page's crumb is its parent, and Back lands on its row there.
+        val groupParent = mapOf(R.string.section_clock_weather to R.string.section_style)
+        val groupRow = cueGroups.associate { (group, first, _) -> first to group } + (R.string.section_clock_weather to R.string.section_clock_weather)
         // A feature that lacks a permission says so under its name.
         val needsListener = !listenerOn()
         // Appearance's first row: the wallpaper, its name under it and its picture at the end.
@@ -3585,14 +3589,14 @@ class MainActivity : Activity() {
         // In the order things sit on the home screen, top to bottom, then the TV itself.
         val sections = listOf(
             Triple(R.string.section_style, "${wallpaperName(wall)} · ${rows[R.string.theme]!!.second}",
-                listOf(WALLPAPER_CARD, R.string.theme, R.string.glass, R.string.app_animations)),
+                listOf(WALLPAPER_CARD, R.string.theme, R.string.section_clock_weather, R.string.glass, R.string.app_animations)),
             Triple(R.string.section_app_row, "${rows[R.string.apps_in_row]!!.second} · ${rows[R.string.row_position]!!.second}",
                 listOfNotNull(R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.app_names, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
-            Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.shows_from, R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
-                R.string.show_icons, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows,
+            Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.shows_from, R.string.cards_rows, R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
+                R.string.show_icons, R.string.yt_opener.takeIf { ytOpeners().size > 1 },
                 R.string.seerr, R.string.seerr_row.takeIf { Seerr.config(this) != null && cardsMode() != ShowRows.MIXED }, R.string.restore_hidden)),
-            Triple(R.string.section_clock_weather, if (weather == "off") on(false) else "${rows[R.string.weather_units]!!.second} · ${prefs.getString("geo_city", null) ?: rows[R.string.weather_location]!!.second}",
+            Triple(R.string.section_clock_weather, clockValue,
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
             Triple(R.string.isl_section, on(isl.on("isl_on")), if (!isl.on("isl_on")) listOf(R.string.isl_on, R.string.isl_timers)
@@ -3648,7 +3652,7 @@ class MainActivity : Activity() {
                 val cost = k == R.string.smooth_volume && prefs.getBoolean("smooth_volume", false)
                 val volumeNote = if (prefs.getBoolean(HomeOverride.RECENT_PREVIEWS, false) && Build.VERSION.SDK_INT >= 30)
                     R.string.smooth_volume_preview_pause else R.string.smooth_volume_cost
-                RowStyle(ROW_ICONS[k], sub = if (cost) getString(volumeNote) else subs[k], choices = choices[k].takeIf { k in ROW_ART }, thumb = (wall to dark).takeIf { k == WALLPAPER_CARD }, menu = k in choices && k !in ROW_ART,
+                RowStyle(ROW_ICONS[k] ?: SECTION_ICONS[k], sub = if (cost) getString(volumeNote) else subs[k], choices = choices[k].takeIf { k in ROW_ART }, thumb = (wall to dark).takeIf { k == WALLPAPER_CARD }, menu = k in choices && k !in ROW_ART,
                     help = help(k), area = SECTION_AREAS[section.first], art = ROW_ART[k],
                     // Without the adb permission, Home opens Plume is switched on in Android's Accessibility screen.
                     ext = k == R.string.home_button && !homeServiceOn() && checkSelfPermission(WRITE_SECURE) != PackageManager.PERMISSION_GRANTED)
@@ -3669,7 +3673,7 @@ class MainActivity : Activity() {
                 }
             }
             return showPage(getString(section.first), pageRows, keys.indexOf(at), steps = keys.map { if (it in ROW_ART) steps[it] else null }, styles = styles,
-                crumb = getString(if (section.first in groupRow) R.string.isl_section else R.string.plume_settings)) {
+                crumb = getString(if (section.first in groupRow) groupParent[section.first] ?: R.string.isl_section else R.string.plume_settings)) {
                 renderSettings(groupRow[section.first] ?: section.first)
             }
         }
@@ -3683,7 +3687,7 @@ class MainActivity : Activity() {
                 else Triple(R.string.finish_setup, page(getString(R.string.finish_setup), "›") { closeLauncherSettings(); startHomeSetup() },
                     RowStyle(R.drawable.so_home_2, getString(R.string.finish_setup_value), help = getString(R.string.help_finish_setup)))) +
             // The look (wallpaper first) and the screen's parts top to bottom, then the TV: one list, no groups.
-            listOf(R.string.section_style, R.string.section_clock_weather, R.string.section_app_row, R.string.bottom_row, R.string.section_remote_home,
+            listOf(R.string.section_style, R.string.section_app_row, R.string.bottom_row, R.string.section_remote_home,
                 R.string.section_screensaver, R.string.isl_section, R.string.section_permissions, R.string.section_advanced).map(sectionRow)
         lastSettings = 0
         showPage(getString(R.string.plume_settings), top.map { it.second }, maxOf(0, top.indexOfFirst { it.first == at }), styles = top.map { it.third }, back = null)
