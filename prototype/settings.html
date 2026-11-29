@@ -880,8 +880,15 @@ const PAGES = {
             nav("surprise_me", "Surprise Me", { help: "Plays a scene picked at random.", ok: () => setWallpaper("video:Random scene") }),
             pick("shuffle_scenes", "Shuffle Scenes", P.wallpaper === "shuffle:scenes", () => setWallpaper("shuffle:scenes"), { help: "Scenes from the whole collection, changing on the Shuffle interval. The next one downloads in the background; each change downloads a large video, so Every Day or longer is recommended." }),
             ...Object.entries(SCENE_GROUPS).map(([k, g]) => nav(`group:${k}`, g.name, { value: `${g.scenes.length}`, chev: true, ok: () => go("aerialGroup", k) })),
-            nav("add_from_phone", "Add from Phone", { help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "video") }),
-            pick("video:beach.mp4", "beach", P.wallpaper === "video:beach", () => setWallpaper("video:beach"), { sub: "Your video" }),
+            nav("live_uploaded", "Uploaded", { value: plural(UPLOADS.filter((u) => u.endsWith(".mp4")).length, "%d video", "%d videos"), chev: true, help: "Videos you sent from your phone, and the way to send more.", ok: () => go("liveUploaded") }),
+        ],
+    }),
+    // Your own videos, with the way to send more on top.
+    liveUploaded: () => ({
+        title: "Uploaded",
+        rows: [
+            nav("add_from_phone", "Add from Phone", { icon: "qr_code", sub: "Scan a QR code to send photos or videos", help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "video") }),
+            pick("video:beach.mp4", "beach", P.wallpaper === "video:beach", () => setWallpaper("video:beach")),
             nav("remove_video", "Remove a Video…", { ok: () => toast("Lists your videos; OK asks to delete one") }),
         ],
     }),

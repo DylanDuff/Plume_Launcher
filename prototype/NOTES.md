@@ -4,6 +4,9 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: Live Wallpapers groups your own videos under one **Uploaded** row (value "N videos") that opens an
+  Uploaded page: Add from Phone first, then your videos, then Remove a Video…. They were three separate rows on
+  Live Wallpapers.
 - 2026-11-29: **Shuffle for your photos and for scenes.** Sent from Phone gets a Shuffle Your Photos row (every
   photo you sent, in turn); Live Wallpapers gets Shuffle Scenes (downloaded scenes in turn, as the Aerial Views
   screensaver already plays them). The Wallpaper page's group becomes **Shuffle**: Change Every (was Change Photo
