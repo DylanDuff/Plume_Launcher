@@ -69,7 +69,7 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
     height: 540px;
     background: var(--panel);
     color: var(--rest);
-    padding: 40px 40px 16px 28px;
+    padding: 40px 32px 32px; /* sides match; the footer has room to breathe */
     display: flex;
     flex-direction: column;
     transition: transform .22s cubic-bezier(0,0,.2,1);
@@ -80,33 +80,43 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 #head.slide-l, #list.slide-l { animation: slideL .2s cubic-bezier(0,0,.2,1); }
 @keyframes slideR { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes slideL { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
-#crumb { font-size: 14px; padding-left: 14px; color: var(--value); margin-bottom: 2px; }
-#title { font-size: 24px; font-weight: 500; padding-left: 14px; color: var(--focus); }
+/* Header: the crumb line always keeps its place (empty on the main list), so the title sits at the same height on
+   every page. Crumb, title and help start 16dp in, where the rows' content starts. */
+#crumb { font-size: 14px; line-height: 18px; height: 18px; padding-left: 16px; color: var(--value); margin-bottom: 4px; }
+#title { font-size: 24px; line-height: 30px; font-weight: 500; padding-left: 16px; color: var(--focus); }
 #scroll {
     flex: 1;
     min-height: 0;
-    margin-top: 16px;
+    margin-top: 20px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
     margin-left: -8px;
     margin-right: -8px;
     padding: 0 8px 8px;
+    /* Rows fade out under the header and the help as they scroll away, rather than being cut off. Only an edge with
+       more to scroll fades (fade-top / fade-bottom). */
+    --fade-top: 0px;
+    --fade-bottom: 0px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
 }
+#scroll.fade-top { --fade-top: 16px; }
+#scroll.fade-bottom { --fade-bottom: 32px; }
 #scroll::-webkit-scrollbar { display: none; }
+/* Footer: always three lines, so the list keeps one height on every page. */
 #help {
-    margin-top: 6px;
-    padding: 0 14px;
+    margin-top: 12px;
+    padding: 0 16px;
     font-size: 14px;
     line-height: 1.15;
     color: var(--value);
     display: -webkit-box;
     -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
     overflow: hidden;
-    min-height: calc(2 * 1.15em);
+    min-height: calc(3 * 1.15em);
 }
-#help.l3 { -webkit-line-clamp: 3; min-height: calc(3 * 1.15em); }
-#help.l2 { -webkit-line-clamp: 2; }
 
 /* Rows (settingsRow) */
 .row {
@@ -687,7 +697,7 @@ const SECTIONS = {
             nav("apps_in_row", "Choose Apps", { icon: "checklist", value: P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`, help: "Choose the apps in the row. The others stay in All apps.", ok: () => go("chooseApps") }),
             E.hdmi && toggle("live_inputs", "Show Inputs with a Signal", "inputs_live", { icon: "settings_input_hdmi", help: "An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show." }),
             menuChoice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most Used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start." }),
-            menuChoice("icon_style", "Icon Style", "icon_style", ICON_STYLES, { icon: "apps", help: "Press Left or Right to try each style. The row changes while you press." }),
+            menuChoice("icon_style", "Icon Style", "icon_style", ICON_STYLES, { icon: "apps", help: "How the apps in the row look: their icon or their banner, in colour or monochrome." }),
             nav("icon_pack", "Icon Pack", { icon: "apps", value: P.icon_pack ?? "Default", help: "Select an installed icon pack. Apps without a matching icon keep their current artwork.", ok: () => go("iconPack") }),
             choice("row_size", "Size", "row_size", ROW_SIZES, { icon: "format_size", art: "size", help: "Bigger apps, and fewer across the screen. Press Left or Right to try each size." }),
             menuChoice("app_names", "App Names", "names", [["focus", "On Focus"], ["always", "Always"], ["never", "Never"]], { icon: "label", help: "When the app names show under the tiles." }),
@@ -1291,6 +1301,13 @@ function runMenu(k) {
     menuState = null;
     item.run();
 }
+/** Fade an edge of the list only when there is more to scroll that way. */
+function updateFades() {
+    const el = document.getElementById("scroll");
+    el.classList.toggle("fade-top", el.scrollTop > 1);
+    el.classList.toggle("fade-bottom", el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+}
+document.getElementById("scroll").addEventListener("scroll", updateFades);
 function renderMenu() {
     if (!menuState || current.page.full) return;
     const anchor = document.querySelector(`#list [data-i="${menuState.row}"]`);
@@ -1334,7 +1351,7 @@ function render() {
         renderFull(page, rows, s.focus);
     } else {
         document.getElementById("crumb").textContent = page.crumb ? `${page.crumb}  ›` : "";
-        document.getElementById("crumb").style.display = page.crumb ? "" : "none";
+        // The crumb's line stays, empty on the main list, so the title never moves.
         document.getElementById("title").textContent = page.title;
         document.getElementById("list").innerHTML = listHtml(rows, s.focus, page);
         for (const id of ["head", "list"]) {
@@ -1346,7 +1363,6 @@ function render() {
             }
         }
         const helpEl = document.getElementById("help");
-        helpEl.className = page.main ? "l2" : "l3";
         helpEl.textContent = rows[s.focus]?.help ?? "";
         const lit = document.querySelector("#list .lit");
         lit?.scrollIntoView({ block: "nearest", behavior: dir ? "auto" : "smooth" });
@@ -1356,6 +1372,7 @@ function render() {
         if (!input && document.activeElement?.closest?.("#stage")) document.activeElement.blur();
     }
     renderMenu();
+    requestAnimationFrame(updateFades);
     renderPopup();
     savePlace();
 }

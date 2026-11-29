@@ -343,35 +343,42 @@
             android:layout_height="match_parent"
             android:layout_gravity="end"
             android:orientation="vertical"
-            android:paddingStart="28dp"
+            android:paddingStart="32dp"
             android:paddingTop="40dp"
-            android:paddingEnd="40dp"
-            android:paddingBottom="16dp">
+            android:paddingEnd="32dp"
+            android:paddingBottom="32dp">
 
-            <!-- "Plume settings ›" above a section's title, so you know where Back goes. -->
+            <!-- "Plume settings ›" above a section's title, so you know where Back goes. Its line stays (empty on the
+                 main list), so the title sits at the same height on every page. Header and help start 16dp in, where
+                 the rows' content starts. -->
             <TextView
                 android:id="@+id/settingsCrumb"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingStart="14dp"
+                android:layout_marginBottom="4dp"
+                android:paddingStart="16dp"
+                android:singleLine="true"
                 android:textSize="14sp"
-                android:visibility="gone" />
+                android:visibility="invisible" />
 
             <TextView
                 android:id="@+id/settingsTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:paddingStart="14dp"
+                android:paddingStart="16dp"
                 android:text="@string/plume_settings"
                 android:textSize="24sp" />
 
-            <!-- Scrolls once the rows outgrow the screen; focus moving down scrolls it along. -->
+            <!-- Scrolls once the rows outgrow the screen; focus moving down scrolls it along. Rows fade out under the
+                 header and the help as they leave, rather than being cut off (an edge fades only with more to scroll). -->
             <ScrollView
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="20dp"
                 android:layout_weight="1"
+                android:fadingEdgeLength="28dp"
+                android:requiresFadingEdge="vertical"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -381,18 +388,18 @@
                     android:orientation="vertical" />
             </ScrollView>
 
-            <!-- Keep space for help so the list stays in place as focus moves. -->
+            <!-- Always three lines, so the list keeps one height on every page and stays put as focus moves. -->
             <TextView
                 android:id="@+id/settingsHelp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="12dp"
                 android:lineSpacingMultiplier="1.15"
                 android:ellipsize="end"
                 android:maxLines="3"
                 android:minLines="3"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:textSize="14sp" />
         </dev.plume.GlassBox>
     </FrameLayout>

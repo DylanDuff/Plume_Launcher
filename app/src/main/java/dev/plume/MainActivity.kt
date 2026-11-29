@@ -1994,7 +1994,6 @@ class MainActivity : Activity() {
             footer.forEach { (_, view) -> addView(view) }
         }
         showPage(title, emptyList(), top = grid, crumb = crumb) { back() }
-        findViewById<TextView>(R.id.settingsHelp).setLines(2)
         (focus ?: selected ?: grid.getFocusables(View.FOCUS_DOWN).firstOrNull())?.requestFocus()
     }
 
@@ -4071,9 +4070,8 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.settingsTitle).text = title
         findViewById<TextView>(R.id.settingsCrumb).apply {
             text = crumb?.let { "$it  ›" }
-            visibility = if (crumb == null) View.GONE else View.VISIBLE
+            visibility = if (crumb == null) View.INVISIBLE else View.VISIBLE // its line stays, so the title never moves
         }
-        findViewById<TextView>(R.id.settingsHelp).setLines(if (back == null) 2 else 3)
         showHelp(null)
         settingsList.removeAllViews()
         top?.let { settingsList.addView(it) }

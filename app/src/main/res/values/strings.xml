@@ -306,7 +306,7 @@
     <string name="choose_apps_hint">OK adds an app to the row or takes it out. The others stay in All apps.</string>
     <string name="help_choose_apps">Choose the apps in the row. The others stay in All apps.</string>
     <string name="help_order">Manual keeps your order. Most used puts the apps you open most at the start.</string>
-    <string name="help_icon_style">Press Left or Right to try each style. The row changes while you press.</string>
+    <string name="help_icon_style">How the apps in the row look: their icon or their banner, in colour or monochrome.</string>
     <string name="help_apps_when_hidden">When the shows row hides, the apps stay in place or move down.</string>
     <string name="help_show_icons">The small app icon on each card. Colour shows it in the app\'s own colour.</string>
     <string name="cards_rows">Rows</string>
