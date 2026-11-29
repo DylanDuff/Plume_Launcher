@@ -1,0 +1,2092 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plume settings prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Serif:wght@300&family=Roboto+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">
+<style>
+/*
+ * A white (no glass) replica of Plume's settings panel. The stage is the TV's 960x540dp canvas, 1 CSS px = 1 dp,
+ * scaled to fit. Colours follow PanelInk for the light theme without glass: fg #111214 at fixed alphas.
+ */
+:root {
+    --fg: 17, 18, 20;
+    --rest: rgba(var(--fg), .8);
+    --value: rgba(var(--fg), .56);
+    --value-lit: rgba(var(--fg), .8);
+    --focus: rgb(var(--fg));
+    --icon: rgba(var(--fg), .65);
+    --panel: #f2f3f5;
+    --chrome: #1b1d21;
+    --chrome-2: #24272c;
+    --chrome-line: #33373d;
+    --chrome-text: #d9dce1;
+    --chrome-dim: #8b9099;
+    --accent: #8ab4f8;
+    --note: #f6b100;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+    font-family: Roboto, system-ui, sans-serif;
+    background: #111316;
+    color: var(--chrome-text);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+}
+.ms {
+    font-family: "Material Symbols Outlined";
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+    user-select: none;
+}
+.ms.fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+
+/* ---------- Tool chrome (outside the TV) ---------- */
+#bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+    padding: 8px 14px;
+    background: var(--chrome);
+    border-bottom: 1px solid var(--chrome-line);
+    font-size: 13px;
+}
+#bar strong { font-weight: 500; color: #fff; margin-right: 6px; }
+#bar label { display: inline-flex; align-items: center; gap: 5px; color: var(--chrome-text); cursor: pointer; }
+#bar select, #bar button, .side button {
+    background: var(--chrome-2);
+    color: var(--chrome-text);
+    border: 1px solid var(--chrome-line);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font: inherit;
+    cursor: pointer;
+}
+#bar button:hover, .side button:hover { border-color: var(--chrome-dim); }
+#bar .sep { width: 1px; height: 18px; background: var(--chrome-line); }
+#bar details { position: relative; }
+#bar summary { cursor: pointer; color: var(--chrome-dim); }
+#bar details[open] .more {
+    position: absolute;
+    top: 26px;
+    left: 0;
+    z-index: 20;
+    background: var(--chrome);
+    border: 1px solid var(--chrome-line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: grid;
+    gap: 7px;
+    width: 260px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.5);
+}
+#bar .keys { margin-left: auto; color: var(--chrome-dim); font-size: 12px; }
+kbd {
+    font-family: "Roboto Mono", monospace;
+    font-size: 11px;
+    border: 1px solid var(--chrome-line);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 0 4px;
+    color: var(--chrome-text);
+}
+main { display: grid; grid-template-columns: 250px 1fr 300px; min-height: 0; }
+.side {
+    background: var(--chrome);
+    overflow-y: auto;
+    font-size: 13px;
+    min-height: 0;
+}
+#map { border-right: 1px solid var(--chrome-line); padding: 10px 0 30px; }
+#side { border-left: 1px solid var(--chrome-line); padding: 12px 14px 30px; display: flex; flex-direction: column; gap: 16px; }
+.side h3 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--chrome-dim);
+}
+#map h3 { padding: 0 14px; }
+#map ul { list-style: none; margin: 0; padding: 0; }
+#map li > a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px calc(14px + var(--depth) * 14px);
+    color: var(--chrome-text);
+    text-decoration: none;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+}
+#map li > a:hover { background: var(--chrome-2); }
+#map li > a.here { background: var(--chrome-2); border-left-color: var(--accent); color: #fff; }
+#map li > a .count {
+    margin-left: auto;
+    background: var(--note);
+    color: #000;
+    border-radius: 8px;
+    font-size: 10px;
+    padding: 0 5px;
+    font-weight: 500;
+}
+#map li > a .ms { font-size: 16px; color: var(--chrome-dim); }
+dl.inspect { margin: 0; display: grid; grid-template-columns: 78px 1fr; gap: 4px 8px; }
+dl.inspect dt { color: var(--chrome-dim); }
+dl.inspect dd { margin: 0; word-break: break-word; }
+dl.inspect code, .issue code { font-family: "Roboto Mono", monospace; font-size: 11.5px; color: #c3e88d; }
+.issue {
+    border-left: 3px solid #f28b82;
+    background: rgba(242,139,130,.08);
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin-top: 6px;
+    line-height: 1.4;
+}
+.issue.link { cursor: pointer; }
+.issue.link:hover { background: rgba(242,139,130,.15); }
+#noteBox {
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    background: var(--chrome-2);
+    color: #fff;
+    border: 1px solid var(--chrome-line);
+    border-radius: 6px;
+    padding: 8px;
+    font: 13px/1.4 Roboto, sans-serif;
+}
+#noteBox:focus { outline: none; border-color: var(--note); }
+.noteFor { color: var(--chrome-dim); margin-bottom: 6px; }
+.notes-list { display: grid; gap: 6px; }
+.notes-list .n {
+    background: var(--chrome-2);
+    border-radius: 6px;
+    padding: 6px 8px;
+    cursor: pointer;
+    line-height: 1.35;
+}
+.notes-list .n:hover { outline: 1px solid var(--chrome-dim); }
+.notes-list .n b { font-weight: 500; color: #fff; display: block; font-size: 12px; }
+.notes-list .n small { color: var(--chrome-dim); display: block; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+/* ---------- The TV ---------- */
+#wrap { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+#stage {
+    position: absolute;
+    width: 960px;
+    height: 540px;
+    left: 50%;
+    top: 50%;
+    transform-origin: 0 0;
+    overflow: hidden;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px #000, 0 20px 60px rgba(0,0,0,.6);
+    background: #000;
+    color: #fff;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+}
+#stage.restart { animation: restart .45s ease; }
+@keyframes restart { 0% { filter: none; } 35% { filter: brightness(0); } 100% { filter: none; } }
+
+/* Home screen behind the panel */
+#home { position: absolute; inset: 0; }
+#home .wall { position: absolute; inset: 0; }
+#home .clock {
+    position: absolute;
+    left: 48px;
+    top: 36px;
+    line-height: 1;
+    text-shadow: 0 1px 8px rgba(0,0,0,.25);
+}
+#home .clock .time { font-weight: 300; letter-spacing: -.01em; }
+#home .clock .date { font-size: 15px; margin-top: 8px; opacity: .92; }
+#home .cue {
+    position: absolute;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px 7px 10px;
+    border-radius: 22px;
+    font-size: 13px;
+    background: rgba(255,255,255,.2);
+    backdrop-filter: blur(14px);
+}
+#home .cue .ms { font-size: 18px; }
+#home .ctl {
+    position: absolute;
+    right: 44px;
+    top: 34px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255,255,255,.2);
+    backdrop-filter: blur(14px);
+}
+#home .apps { position: absolute; left: 48px; right: 48px; display: flex; gap: 16px; transition: top .25s; }
+#home .tile { flex: none; display: flex; flex-direction: column; gap: 7px; }
+#home .tile .face {
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-weight: 500;
+    overflow: hidden;
+}
+#home .tile .name { font-size: 12px; text-align: center; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#home .shows { position: absolute; left: 48px; right: 0; }
+#home .shows .title { font-size: 15px; font-weight: 500; margin-bottom: 10px; opacity: .9; }
+#home .cards { display: flex; gap: 20px; }
+#home .card { width: 199px; height: 112px; border-radius: 12px; flex: none; position: relative; overflow: hidden; }
+#home .card .mark {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(0,0,0,.45);
+}
+
+/* The settings panel's dim, with a soft window over the part of the home screen a section changes */
+#spot {
+    position: absolute;
+    border-radius: 16px;
+    box-shadow: 0 0 0 2000px rgba(0,0,0,.6);
+    transition: left .26s cubic-bezier(0,0,.2,1), top .26s cubic-bezier(0,0,.2,1), width .26s cubic-bezier(0,0,.2,1), height .26s cubic-bezier(0,0,.2,1), opacity .2s;
+    pointer-events: none;
+}
+#stage.closed #spot { opacity: 0; }
+
+#panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 440px;
+    height: 540px;
+    background: var(--panel);
+    color: var(--rest);
+    padding: 40px 40px 16px 28px;
+    display: flex;
+    flex-direction: column;
+    transition: transform .22s cubic-bezier(0,0,.2,1);
+}
+#stage.closed #panel { transform: translateX(460px); }
+#stage.full #panel { visibility: hidden; }
+#head.slide-r, #list.slide-r { animation: slideR .2s cubic-bezier(0,0,.2,1); }
+#head.slide-l, #list.slide-l { animation: slideL .2s cubic-bezier(0,0,.2,1); }
+@keyframes slideR { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slideL { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
+#crumb { font-size: 14px; padding-left: 14px; color: var(--value); margin-bottom: 2px; }
+#title { font-size: 24px; font-weight: 500; padding-left: 14px; color: var(--focus); }
+#scroll {
+    flex: 1;
+    min-height: 0;
+    margin-top: 16px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    margin-left: -8px;
+    margin-right: -8px;
+    padding: 0 8px 8px;
+}
+#scroll::-webkit-scrollbar { display: none; }
+#help {
+    margin-top: 6px;
+    padding: 0 14px;
+    font-size: 14px;
+    line-height: 1.15;
+    color: var(--value);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: calc(2 * 1.15em);
+}
+#help.l3 { -webkit-line-clamp: 3; min-height: calc(3 * 1.15em); }
+#help.l2 { -webkit-line-clamp: 2; }
+
+/* Rows (settingsRow) */
+.row {
+    position: relative;
+    margin-top: 4px;
+    padding: 6px 16px;
+    min-height: 56px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color .14s, box-shadow .14s;
+}
+.row.sub { min-height: 68px; }
+.row.stacked { padding: 12px 16px 14px; }
+.row.lit { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 3px 6px rgba(0,0,0,.08); }
+.line { display: flex; align-items: center; }
+.line > .ms { font-size: 24px; width: 24px; margin-right: 16px; color: var(--icon); }
+.lit .line > .ms { color: var(--focus); }
+.texts { flex: 1; min-width: 0; }
+.name { font-size: 16px; color: var(--rest); transition: color .16s; }
+.lit .name { color: var(--focus); }
+.second { font-size: 13px; color: var(--value); margin-top: 2px; }
+.lit .second { color: var(--value-lit); }
+.end { display: flex; align-items: center; margin-left: 12px; color: var(--value); flex: none; }
+.lit .end { color: var(--value-lit); }
+.end .val { font-size: 15px; margin-left: 16px; display: flex; align-items: center; white-space: nowrap; }
+.end .val .ms { font-size: 18px; }
+.end > .ms { font-size: 22px; margin-left: 6px; }
+.end > .ms.ext { font-size: 18px; }
+.pip {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--note);
+    box-shadow: 0 0 0 2px var(--panel);
+}
+
+/* Switch (switch()) */
+.switch { width: 44px; height: 24px; border-radius: 12px; position: relative; flex: none; }
+.switch.off { border: 2px solid var(--value); }
+.lit .switch.off { border-color: var(--value-lit); }
+.switch.off::after { content: ""; position: absolute; left: 4px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--value); }
+.lit .switch.off::after { background: var(--value-lit); }
+.switch.on { background: var(--rest); }
+.lit .switch.on { background: var(--focus); }
+.switch.on::after { content: ""; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+
+/* Choices (choices()) */
+.chips { display: flex; align-items: center; gap: 4px; }
+.chips.below { margin-top: 10px; }
+.chips.below.indent { margin-left: 40px; }
+.chip {
+    font-size: 14px;
+    padding: 5px 10px;
+    border-radius: 9px;
+    color: var(--value);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    border: 1.5px solid transparent;
+    white-space: nowrap;
+}
+.lit .chip { color: var(--value-lit); }
+.chip .ms { font-size: 16px; }
+.chips.below .chip { flex: 1; justify-content: center; padding: 6px 4px; flex-direction: column; gap: 4px; white-space: normal; text-align: center; line-height: 1.15; }
+.chips.below .chip .ms { font-size: 20px; }
+.chip.on { font-weight: 500; color: var(--rest); background: rgba(var(--fg), .09); border-color: rgba(var(--fg), .45); }
+.lit .chip.on { color: var(--focus); background: rgba(var(--fg), .16); border-color: rgba(var(--fg), .85); }
+.arts { display: flex; margin-top: 10px; margin-left: 40px; }
+.art { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--value); }
+.art.on { color: var(--rest); font-weight: 500; }
+.lit .art { color: var(--value-lit); }
+.lit .art.on { color: var(--focus); }
+.art svg { width: 76px; height: 42px; display: block; }
+
+/* Group titles, notes and inputs */
+.group { font-size: 13px; font-weight: 500; color: var(--value); padding: 18px 16px 4px; }
+.text { font-size: 15px; line-height: 1.3; color: var(--rest); padding: 10px 14px; white-space: pre-line; }
+.text.small { font-size: 13px; color: var(--value); padding-top: 4px; }
+.text code { font-family: "Roboto Mono", monospace; font-size: 12px; background: rgba(var(--fg), .06); padding: 6px 8px; display: block; border-radius: 8px; margin-top: 8px; color: var(--focus); white-space: pre-wrap; word-break: break-all; }
+.field { margin-top: 4px; }
+.field input {
+    width: 100%;
+    font: 16px Roboto, sans-serif;
+    color: var(--focus);
+    background: rgba(var(--fg), .06);
+    border: 1.5px solid transparent;
+    border-radius: 10px;
+    padding: 12px 14px;
+    outline: none;
+}
+.field.lit { background: none; box-shadow: none; }
+.field.lit input { background: #fff; border-color: rgba(var(--fg), .85); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.field input::placeholder { color: var(--value); }
+
+/* Hero (heroRow) and the wallpaper picture */
+.hero { padding: 8px 8px 10px; border-radius: 18px; }
+.hero .pic { height: 64px; border-radius: 10px; }
+.hero .line { padding: 10px 4px 0 8px; }
+.thumb { width: 80px; height: 45px; border-radius: 6px; flex: none; }
+
+/* Grids: Browse wallpapers, topics, the full-screen app pickers */
+.grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 4px 8px; margin-top: 4px; }
+.tile-row { padding: 8px; border-radius: 14px; cursor: pointer; position: relative; transition: background-color .14s, box-shadow .14s; }
+.tile-row.lit { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 3px 6px rgba(0,0,0,.08); }
+.tile-row .pic { aspect-ratio: 16/9; border-radius: 8px; display: grid; place-items: center; color: #fff; }
+.tile-row .pic .ms { font-size: 30px; }
+.tile-row .name { font-size: 14px; margin-top: 8px; padding: 0 2px; }
+.tile-row .second { padding: 0 2px; }
+
+#full {
+    position: absolute;
+    inset: 0;
+    background: var(--panel);
+    color: var(--rest);
+    padding: 40px 48px 20px;
+    display: none;
+    flex-direction: column;
+}
+#stage.full #full { display: flex; }
+#full .ft { font-size: 24px; font-weight: 500; color: var(--focus); }
+#full .fh { font-size: 14px; color: var(--value); margin-top: 6px; }
+#full .fs { flex: 1; overflow-y: auto; margin-top: 18px; scrollbar-width: none; padding: 4px; }
+#full .grid { gap: 14px; }
+.app .pic { font-weight: 500; font-size: 15px; }
+.app .badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    color: #111;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3);
+}
+.app .badge .ms { font-size: 16px; }
+.app.out .pic { opacity: .35; }
+
+/* Popups (homePopup) and toasts */
+#popup { position: absolute; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.55); }
+#popup.show { display: grid; }
+#popup .box { width: 520px; background: var(--panel); color: var(--rest); border-radius: 24px; padding: 28px 28px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+#popup .pt { font-size: 22px; font-weight: 500; color: var(--focus); }
+#popup .pb { font-size: 15px; line-height: 1.35; margin: 12px 0 14px; color: var(--rest); }
+#popup .row { min-height: 48px; }
+#toast {
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(32,33,36,.94);
+    color: #fff;
+    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity .2s, transform .2s;
+    pointer-events: none;
+    max-width: 640px;
+    text-align: center;
+}
+#toast.show { opacity: 1; transform: translateX(-50%); }
+#closedHint {
+    position: absolute;
+    right: 24px;
+    bottom: 20px;
+    font-size: 12px;
+    background: rgba(0,0,0,.55);
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: none;
+}
+#stage.closed #closedHint { display: block; }
+#qr {
+    width: 150px;
+    height: 150px;
+    margin: 6px 14px;
+    border-radius: 10px;
+    background:
+        conic-gradient(from 90deg at 18% 18%, #111 25%, transparent 0) 0 0 / 50% 50%,
+        repeating-linear-gradient(90deg, #111 0 6px, #fff 6px 12px),
+        #fff;
+    border: 10px solid #fff;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.1);
+}
+</style>
+</head>
+<body>
+<div id="bar">
+    <strong>Plume settings · prototype</strong>
+    <label>Device
+        <select id="kind">
+            <option value="google">Google TV</option>
+            <option value="android">Android TV</option>
+            <option value="fire">Fire TV</option>
+        </select>
+    </label>
+    <span class="sep"></span>
+    <label><input type="checkbox" data-env="hdmi"> HDMI sources</label>
+    <label><input type="checkbox" data-env="seerr"> Seerr set up</label>
+    <label><input type="checkbox" data-env="home"> Home set up</label>
+    <label><input type="checkbox" data-env="adb"> adb permission</label>
+    <label><input type="checkbox" data-env="debug"> Debug build</label>
+    <details>
+        <summary>More</summary>
+        <div class="more">
+            <label><input type="checkbox" data-env="homeOff"> Home turned off on purpose</label>
+            <label><input type="checkbox" data-env="sdk30"> Android 11 or later</label>
+            <label><input type="checkbox" data-env="stock"> TV has a stock home</label>
+            <label><input type="checkbox" data-env="multiYt"> Several apps open YouTube links</label>
+            <label><input type="checkbox" data-env="listener"> Notification access allowed</label>
+            <label><input type="checkbox" data-env="overlay"> Show over apps allowed</label>
+            <label><input type="checkbox" data-env="overlayBlocked"> Low-RAM TV (no overlay)</label>
+            <label><input type="checkbox" data-env="unsplashKey"> Unsplash key entered</label>
+            <label><input type="checkbox" data-env="located"> Weather location known</label>
+            <button id="reset">Reset settings to defaults</button>
+        </div>
+    </details>
+    <span class="keys"><kbd>↑↓←→</kbd> move · <kbd>Enter</kbd> OK · <kbd>Esc</kbd> Back · <kbd>N</kbd> note</span>
+</div>
+<main>
+    <nav id="map" class="side"></nav>
+    <section id="wrap">
+        <div id="stage">
+            <div id="home"></div>
+            <div id="spot"></div>
+            <div id="panel">
+                <div id="head"><div id="crumb"></div><div id="title"></div></div>
+                <div id="scroll"><div id="list"></div></div>
+                <div id="help"></div>
+            </div>
+            <div id="full"></div>
+            <div id="popup"><div class="box"></div></div>
+            <div id="toast"></div>
+            <div id="closedHint">Settings closed · Enter opens them</div>
+        </div>
+    </section>
+    <aside id="side" class="side">
+        <section>
+            <h3>Inspector</h3>
+            <dl class="inspect" id="inspect"></dl>
+            <div id="issue"></div>
+        </section>
+        <section>
+            <h3>Note on this row</h3>
+            <div class="noteFor" id="noteFor"></div>
+            <textarea id="noteBox" placeholder="Press N on a row, then type. Esc returns to the TV."></textarea>
+        </section>
+        <section>
+            <h3>All notes</h3>
+            <div class="row-actions">
+                <button id="exportMd">Download Markdown</button>
+                <button id="copyMd">Copy Markdown</button>
+                <button id="clearNotes">Clear all</button>
+            </div>
+            <div class="notes-list" id="notesList" style="margin-top:8px"></div>
+        </section>
+        <section>
+            <h3>To raise while reviewing</h3>
+            <div id="issues"></div>
+        </section>
+    </aside>
+</main>
+<script>
+"use strict";
+
+/* ===================================================================================================
+ * State. P mirrors the SharedPreferences keys (`prefs`); E is the device and the things Plume reads
+ * from Android (permissions, Seerr set up, ...). Both persist in localStorage so a review survives reloads.
+ * =================================================================================================== */
+
+const DEFAULTS = {
+    theme: "light", glass_style: "frosted", app_anim: true,
+    inputs_live: false, sort: "manual", icon_style: "mono", icon_pack: null, row_size: "standard", names: "focus", row_align: "left",
+    apps_off: ["kodi", "twitch", "max"],
+    row_show: "always", row_drop: false, row_name: null, cw_colour: false, cards_rows: "mixed", seerr_trending: true,
+    hidden_watch: 3, yt_opener: "youtube", cw_off: [], ch_flip: [],
+    clock_style: "light", clock_size: 48, date_fmt: null, time_fmt: null,
+    weather: true, wx_unit: "c", geo_city: null,
+    isl_on: true, isl_music: true, isl_idle: 5, isl_alerts: true, isl_alert_privacy: "app", isl_alert_off: [], isl_overlay: false,
+    isl_alert_ms: 2, isl_sports: false, isl_wx_rain: false, pinned: ["nba:1"], teams: [], games_max: 2,
+    screensaver: "gallery", ss_folder: "Holidays", aerial_down: ["nasa:0"], ss_delay: 15,
+    settings_key: false, smooth_volume: false, recent_previews: false, keys: {},
+    wallpaper: "bing", wp_every: 30, video_keep_one: false, notes_seen: false,
+};
+const ENV_DEFAULTS = {
+    kind: "google", hdmi: true, seerr: false, home: true, homeOff: false, adb: false, debug: true, sdk30: true, stock: true,
+    multiYt: false, listener: true, overlay: false, overlayBlocked: false, unsplashKey: false, located: true,
+};
+
+function load(key, defaults) {
+    try {
+        return { ...structuredClone(defaults), ...JSON.parse(localStorage.getItem(key) || "{}") };
+    } catch (e) {
+        return structuredClone(defaults);
+    }
+}
+let P = load("plume.proto.prefs", DEFAULTS);
+let E = load("plume.proto.env", ENV_DEFAULTS);
+let notes = load("plume.proto.notes", {});
+function save() {
+    localStorage.setItem("plume.proto.prefs", JSON.stringify(P));
+    localStorage.setItem("plume.proto.env", JSON.stringify(E));
+}
+function saveNotes() {
+    localStorage.setItem("plume.proto.notes", JSON.stringify(notes));
+}
+
+/* ===================================================================================================
+ * Sample data standing in for what the TV supplies.
+ * =================================================================================================== */
+
+const APPS = [
+    { pkg: "youtube", name: "YouTube", colour: "#FF0000" },
+    { pkg: "netflix", name: "Netflix", colour: "#E50914" },
+    { pkg: "prime", name: "Prime Video", colour: "#00A8E1" },
+    { pkg: "disney", name: "Disney+", colour: "#113CCF" },
+    { pkg: "plex", name: "Plex", colour: "#E5A00D" },
+    { pkg: "spotify", name: "Spotify", colour: "#1DB954" },
+    { pkg: "max", name: "Max", colour: "#002BE7" },
+    { pkg: "kodi", name: "Kodi", colour: "#17B2E7" },
+    { pkg: "twitch", name: "Twitch", colour: "#9146FF" },
+];
+// Preview channels per app (TYPE_PREVIEW only); `on` is channelOn's default.
+const CHANNELS = {
+    youtube: [{ name: "Recommended", on: true }, { name: "Trending", on: false }],
+    netflix: [{ name: "Top 10 in your country", on: true }],
+    prime: [{ name: "Included with Prime", on: true }, { name: "Live and upcoming", on: false }],
+    plex: [{ name: "On Deck", on: true }, { name: "Recently added", on: true }],
+    disney: [{ name: "Featured", on: false }],
+};
+const WATCH_NEXT_APPS = ["youtube", "netflix", "prime", "plex", "disney"];
+const SHOWS = [
+    { t: "Severance", d: "S2 E4", g: "linear-gradient(135deg,#2d4b6e,#a9c0d6)", src: "Apple TV" },
+    { t: "Dune: Part Two", d: "Movie", g: "linear-gradient(135deg,#7a3e10,#e5a463)", src: "Prime Video" },
+    { t: "The Bear", d: "S3 E2", g: "linear-gradient(135deg,#1f2b24,#6d8a6b)", src: "Disney+" },
+    { t: "Planet Earth III", d: "E5", g: "linear-gradient(135deg,#0d3b2e,#59b48e)", src: "Netflix" },
+    { t: "Shōgun", d: "S1 E7", g: "linear-gradient(135deg,#3b1010,#b5473a)", src: "Disney+" },
+];
+const ICON_PACKS = ["Arcticons", "Delta Icons", "Lawnicons"];
+const YT_OPENERS = [["youtube", "YouTube"], ["smarttube", "SmartTube"]];
+const SCENE_GROUPS = {
+    nasa: { name: "NASA Earth", scenes: ["Night lights over Europe", "Aurora over Canada", "Sahara at dawn"] },
+    apple: { name: "Apple Aerial", scenes: ["Hong Kong", "Greenland", "Grand Canyon", "London at night"] },
+    fire: { name: "Amazon Fire TV", scenes: ["Coral reef", "Snowy forest"] },
+};
+const FOLDERS = ["Camera", "Holidays", "USB drive / Wallpapers"];
+const UPLOADS = ["IMG_2041.jpg", "beach.mp4"];
+const TOPICS = [
+    ["wallpapers", "Wallpapers", "linear-gradient(135deg,#2c3e50,#4ca1af)"],
+    ["nature", "Nature", "linear-gradient(135deg,#134e5e,#71b280)"],
+    ["architecture", "Architecture", "linear-gradient(135deg,#606c88,#3f4c6b)"],
+    ["travel", "Travel", "linear-gradient(135deg,#ff7e5f,#feb47b)"],
+    ["textures", "Textures & patterns", "linear-gradient(135deg,#8e9eab,#eef2f3)"],
+    ["film", "Film", "linear-gradient(135deg,#232526,#414345)"],
+];
+const LEAGUES = {
+    nba: { name: "NBA", sport: "basketball", games: ["Pacers at 76ers · Q2 9:00", "Lakers at Celtics · Today 7:30 PM"], teams: ["76ers", "Celtics", "Lakers", "Pacers"] },
+    nfl: { name: "NFL", sport: "american_football", games: ["Bills at Chiefs · Q3 4:12"], teams: ["Bills", "Chiefs", "Eagles"] },
+    epl: { name: "Premier League", sport: "football", games: ["Arsenal v Chelsea · 63'"], teams: ["Arsenal", "Chelsea", "Liverpool"] },
+};
+const SPORT_GROUPS = { american_football: "American football", basketball: "Basketball", football: "Football", hockey: "Ice hockey" };
+const ALERT_APPS = ["Google Home", "Ring", "Nest Doorbell"];
+const KEY_SAMPLES = [["red", "Red button"], ["green", "Green button"], ["netflix", "Netflix button"], ["input", "Input button"]];
+const ACTIONS = [
+    ["", "Not set"], ["none", "Do nothing"], ["app", "Open an app or input…"],
+    ["media:play", "Play / Pause"], ["media:next", "Next"], ["media:prev", "Previous"], ["media:stop", "Stop"],
+    ["media:rew", "Rewind"], ["media:ff", "Fast-forward"], ["media:mute", "Mute"],
+    ["sys:back", "Back"], ["sys:recents", "Recent apps"], ["sys:notifications", "Notifications"], ["sys:quick", "Quick settings"],
+    ["sys:power", "Power menu"], ["sys:settings", "Android settings"], ["sys:network", "Network settings"],
+    ["open:all", "Plume All apps"], ["open:recents", "Plume recent apps"],
+];
+const CHANGELOG = [
+    "Meet Cue. A live glass tile at the top of your home screen. See your music, timers, alerts, rain and live scores at a glance. Pin a game, or follow your teams.",
+    "Alerts over any app. Calls, doorbells and finished timers show over your movie. Press Up to open one. Select Cue → Alerts over apps.",
+    "Recent apps. Press Home two times to see your open apps. Press Left or Right to jump between them.",
+    "Icon packs. Give every app a new look with an icon pack that you install. Select Apps row → Icon pack.",
+    "Wallpaper gallery. Browse every wallpaper source in one place. Preview a slideshow of your own photos before you apply it.",
+    "Silky scrolling. Hold a direction button and the rows glide. Soft sounds follow your every move.",
+    "Your app, your picture. Hold OK on an app and select Change picture. Upload a new icon or banner from your phone.",
+    "Settings backup. Save your home screen setup. Restore it on another TV in seconds.",
+    "Edit the top bar in place. Hold OK on an icon, then move, add or remove icons right on the bar.",
+    "Hola. Plume now speaks Spanish.",
+    "Plume has a new app icon and TV launcher banner.",
+    "App window previews. Recent apps show the last screen of each app, on Android 11 and later.",
+    "Timers. Start a timer or a stopwatch from the top bar. Your last 4 lengths are one press away.",
+    "Your clock, your format. Pick a date and time format in Clock & weather, or type your own.",
+    "More remote buttons. Assign Mute, Plume All apps or Plume recent apps to any button.",
+    "Screensaver control. Select Start after to choose when it starts, or Never. Preview every screensaver in Plume.",
+    "Sharper show art. Your shows uses pictures that fill the screen, in 4K on supported TVs. Add a TMDB key from your phone for even better art.",
+    "A cleaner home. All apps hides the mobile apps that came with your TV. Press Right on the last app to go back to the first.",
+    "A fresh Bing picture of the day greets you on a new install.",
+    "Shows row sources. Select Plume settings → Shows row → Rows, then Mixed, By title or Per channel.",
+    "The Shows row slides in the direction that you press, with dots that show where you are.",
+    "Plume settings shows more on each screen, and the home screen rows sit closer together.",
+    "On some TVs, the Apps button on your remote opens All apps.",
+    "Press OK one time to apply a photo that you uploaded from your phone.",
+    "Faster Home on Fire TV. Plume opens sooner after you press Home.",
+    "HDMI plays inside Plume on Fire TVs with DroidLogic inputs.",
+    "Plume shows a message when the TV blocks an app, and no longer closes.",
+    "Plus 10 more fixes for Fire TV, Shield, Google TV, Xiaomi, CVTE, Hisense and Philips TVs.",
+];
+const VERSION = "1.8";
+
+/* ===================================================================================================
+ * Small helpers.
+ * =================================================================================================== */
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const ms = (name, fill = false, cls = "") => `<span class="ms${fill ? " fill" : ""} ${cls}">${name}</span>`;
+const plural = (n, one, other) => (n === 1 ? one : other).replace("%d", n);
+const fire = () => E.kind === "fire";
+const googleTv = () => E.kind === "google";
+const toggleIn = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const EXAMPLE = new Date(2026, 10, 23, 17, 5, 9); // pickClockFormat's example: 23 Nov 2026, 17:05:09
+/** Android's DateFormat.format for the tokens Plume's presets and hints use. */
+function formatDate(pattern, d) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return pattern.replace(/'[^']*'|yyyy|yy|MMMM|MMM|MM|M|dd|d|EEEE|EEE|HH|H|hh|h|mm|ss|a/g, (t) => {
+        switch (t) {
+            case "yyyy": return d.getFullYear();
+            case "yy": return pad(d.getFullYear() % 100);
+            case "MMMM": return MONTHS[d.getMonth()];
+            case "MMM": return MONTHS[d.getMonth()].slice(0, 3);
+            case "MM": return pad(d.getMonth() + 1);
+            case "M": return d.getMonth() + 1;
+            case "dd": return pad(d.getDate());
+            case "d": return d.getDate();
+            case "EEEE": return DAYS[d.getDay()];
+            case "EEE": return DAYS[d.getDay()].slice(0, 3);
+            case "HH": return pad(d.getHours());
+            case "H": return d.getHours();
+            case "hh": return pad(d.getHours() % 12 || 12);
+            case "h": return d.getHours() % 12 || 12;
+            case "mm": return pad(d.getMinutes());
+            case "ss": return pad(d.getSeconds());
+            case "a": return d.getHours() < 12 ? "AM" : "PM";
+            default: return t.slice(1, -1);
+        }
+    });
+}
+const DATE_PRESETS = ["yyyy-MM-dd", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd EEEE"];
+const TIME_PRESETS = ["h:mm a", "HH:mm"];
+
+/** Wallpaper choices as pictures: CSS gradients standing in for the photos. */
+function wallpaperLook(choice = P.wallpaper) {
+    if (choice === "bing") return "linear-gradient(180deg,#f3b07c 0%,#d9735a 38%,#5b4a7a 70%,#1f2a44 100%)";
+    if (choice.startsWith("plain:")) return choice.slice(6);
+    if (choice.startsWith("folder:")) return "linear-gradient(160deg,#3a6073 0%,#16222a 100%)";
+    if (choice.startsWith("photo:")) return "linear-gradient(160deg,#c2a77d 0%,#5a4632 100%)";
+    if (choice.startsWith("video:")) return "radial-gradient(ellipse at 30% 30%,#2b5876 0%,#0b1726 60%,#04070d 100%)";
+    if (choice.startsWith("unsplash:")) return TOPICS.find((t) => t[0] === choice.split(":")[1])?.[2] ?? "#333";
+    if (choice.startsWith("unsplash-photo:")) return "linear-gradient(135deg,#355c7d,#6c5b7b,#c06c84)";
+    return "#333";
+}
+function wallpaperName(choice = P.wallpaper) {
+    if (choice === "bing") return "Photo of the day";
+    if (choice.startsWith("plain:")) return choice === "plain:#000" ? "Pure black" : "Soft white";
+    if (choice.startsWith("folder:")) return `Folder: ${choice.slice(7)}`;
+    if (choice.startsWith("photo:")) return "Your photo";
+    if (choice.startsWith("video:")) return choice.slice(6);
+    if (choice.startsWith("unsplash:")) return choice.split(":")[2];
+    if (choice.startsWith("unsplash-photo:")) return "Photo by Ana Ruiz on Unsplash";
+    return choice;
+}
+const shuffles = () => P.wallpaper.startsWith("folder:") || P.wallpaper.startsWith("unsplash:");
+
+const PHOTO_EVERY = [[1, "Every minute"], [5, "Every 5 min"], [10, "Every 10 min"], [15, "Every 15 min"], [30, "Every 30 min"],
+    [60, "Every hour"], [1440, "Every day"], [10080, "Every week"], [43200, "Every 30 days"]];
+const THEMES = [["light", "Light", "light_mode"], ["dark", "Dark", "dark_mode"], ["wallpaper", "Wallpaper", "wallpaper"], ["auto", "Auto", "routine"]];
+const ROW_SIZES = [["standard", "Standard", 8], ["large", "Large", 6], ["largest", "Largest", 4]];
+const ROW_ALIGN = [["left", "Left"], ["centre", "Centre"], ["right", "Right"]];
+const ICON_STYLES = [["mono", "Monochrome"], ["colour", "Colour"], ["banner", "Banner"], ["banner_mono", "Monochrome banner"]];
+const ROW_SHOW = [["always", "Always"], ["down", "On Down"], ["never", "Never"]];
+const CARDS_ROWS = [
+    ["mixed", "Mixed", "Every source in one row, newest first. There is nothing to switch."],
+    ["title", "By title", "One source at a time. Press Down from the apps to the title, then Left or Right to show another source. The arrows show where you can go."],
+    ["stack", "Per channel", "One row for each source, stacked under the apps. Press Down on a card to scroll to the next row, Up for the one before, as on the Google TV home screen."],
+];
+const CLOCK_STYLES = [["light", "Light"], ["bold", "Bold"], ["serif", "Serif"]];
+const CLOCK_SIZES = [[38, "Small"], [48, "Medium"], [60, "Large"]];
+const TIMER_LENGTHS = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120];
+const SS_DELAYS = [[0, "Never"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"], [30, "30 minutes"], [60, "60 minutes"]];
+
+const appsInRow = () => APPS.filter((a) => !P.apps_off.includes(a.pkg));
+const rowName = () => P.row_name || "Continue Watching";
+const channelKey = (pkg, name) => `${pkg}/${name}`;
+const channelOn = (pkg, ch) => ch.on !== P.ch_flip.includes(channelKey(pkg, ch.name));
+const channelsOn = () => (P.ch_flip.includes("watchnext") ? 0 : 1) +
+    Object.entries(CHANNELS).reduce((n, [pkg, list]) => n + list.filter((c) => channelOn(pkg, c)).length, 0);
+const weatherSummary = () => `${P.wx_unit === "f" ? "°F" : "°C"} · ${P.geo_city || "Automatic"}`;
+const tvScreensaver = () => ({ google: "Ambient mode", android: "Backdrop", fire: "Fire TV Ambient" })[E.kind];
+function screensaverName() {
+    if (P.screensaver === "gallery") return "Gallery";
+    if (P.screensaver === "aerial") return "Aerial Views";
+    if (P.screensaver === "folder") return `Folder: ${P.ss_folder}`;
+    return tvScreensaver();
+}
+const stockHomeName = () => ({ google: "Google TV Home", android: "Android TV Home", fire: "Fire TV Home" })[E.kind];
+const keysSummary = () => {
+    const n = Object.keys(P.keys).length;
+    return n === 0 ? "Not set" : plural(n, "%d key", "%d keys");
+};
+const actionName = (a) => ACTIONS.find((x) => x[0] === a)?.[1] ?? (a.startsWith("app:") ? a.slice(4) : "Not set");
+function autoNote() {
+    const city = P.geo_city || (E.located ? "London" : null);
+    return city ? `Auto is light from sunrise to sunset in ${city}. Today: 7:31 AM to 3:56 PM.`
+        : "Auto is light from 7:00 AM to 7:00 PM. Set a location in Weather to follow sunrise and sunset.";
+}
+
+/* ===================================================================================================
+ * Row constructors. A row is a plain object:
+ *   t (title), icon, sub (second line), value (text), chev (ends in ›), check (✓), sw (switch on/off),
+ *   opts + picked (choices), art ("size" | "position"), hero, tile, field, header, text,
+ *   ok() for OK, step(d) for Left/Right, help, and for the inspector: pref, fn, str (string key), cond, issue.
+ * =================================================================================================== */
+
+function choice(id, t, pref, opts, extra = {}) {
+    const index = () => Math.max(0, opts.findIndex((o) => o[0] === P[pref]));
+    const step = (d) => {
+        P[pref] = opts[(index() + d + opts.length) % opts.length][0];
+        extra.after?.();
+    };
+    return {
+        id, t, pref, step, ok: () => step(1),
+        opts: extra.plain ? null : opts.map((o) => ({ v: o[0], l: o[1], icon: typeof o[2] === "string" ? o[2] : null })),
+        picked: P[pref], value: opts[index()][1], ...extra,
+    };
+}
+function toggle(id, t, pref, extra = {}) {
+    const obj = extra.env ? E : P;
+    return {
+        id, t, pref: extra.env ? `(device) ${pref}` : pref, sw: !!obj[pref],
+        ok: () => {
+            obj[pref] = !obj[pref];
+            extra.after?.();
+        },
+        ...extra,
+    };
+}
+const nav = (id, t, extra = {}) => ({ id, t, ...extra });
+const header = (t) => ({ header: true, t });
+const text = (t, extra = {}) => ({ text: true, t, ...extra });
+/** A row in a list of options: ✓ on the chosen one, OK picks it. */
+const pick = (id, t, chosen, onPick, extra = {}) => ({ id, t, check: chosen, ok: onPick, ...extra });
+
+/* ===================================================================================================
+ * Sections: title, icon, summary (the main list's second line), help, home area, and their rows.
+ * =================================================================================================== */
+
+const SECTIONS = {
+    clock: {
+        t: "Clock & weather", icon: "partly_cloudy_day", area: "clock", str: "section_clock_weather",
+        help: "The weather under the clock, and the place it is for.",
+        summary: () => (P.weather ? weatherSummary() : "Off"),
+        rows: () => [
+            choice("clock_style", "Clock style", "clock_style", CLOCK_STYLES, { icon: "schedule", help: "The look of the clock’s numbers.", fn: "steps[R.string.clock_style] → clockFace()" }),
+            choice("clock_size", "Clock size", "clock_size", CLOCK_SIZES, { icon: "format_size", help: "How big the clock is on Home.", fn: "steps[R.string.clock_size] → CLOCK_SIZES" }),
+            nav("date_format", "Date format", { icon: "schedule", value: P.date_fmt ? formatDate(P.date_fmt, new Date()) : "Default", ok: () => go("dateFormat"), pref: "clock_date (ClockFormat.DATE.key)", fn: "clockFormatRow() → pickClockFormat(…, ClockFormat.DATE)" }),
+            nav("time_format", "Time format", { icon: "schedule", value: P.time_fmt ? formatDate(P.time_fmt, new Date()) : "Default", ok: () => go("timeFormat"), pref: "clock_time (ClockFormat.TIME.key)", fn: "clockFormatRow() → pickClockFormat(…, ClockFormat.TIME)" }),
+            toggle("weather", "Weather", "weather", { icon: "partly_cloudy_day", help: "Shows the weather under the clock.", pref: "weather (off/c/f), wx_unit keeps the unit", fn: "rows[R.string.weather] → showWeather()" }),
+            choice("weather_units", "Units", "wx_unit", [["c", "°C"], ["f", "°F"]], { icon: "thermostat", help: "Celsius or Fahrenheit.", pref: "wx_unit / weather", fn: "rows[R.string.weather_units]" }),
+            nav("weather_location", "Location", { icon: "location_on", value: P.geo_city || "Automatic", ok: () => go("location"), help: "For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address.", pref: "geo_city, geo_lat, geo_lon", fn: "pickCity()" }),
+        ],
+    },
+    apps: {
+        t: "Apps row", icon: "view_carousel", area: "apps", str: "section_app_row",
+        help: "Which apps are in the row, their order and how they look.",
+        summary: () => `${P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`} · ${ROW_ALIGN.find((a) => a[0] === P.row_align)[1]}`,
+        rows: () => [
+            nav("edit_apps_row", "Rearrange apps", { icon: "swap_horiz", help: "Move the apps in the row. You can also hold OK on an app.", ok: () => closePanel("Closes the panel and starts editing the row (startEdit)."), fn: "closeLauncherSettings(); startEdit(grab = null)" }),
+            nav("apps_in_row", "Choose apps", { icon: "checklist", value: P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`, help: "Choose the apps in the row. The others stay in All apps.", ok: () => go("chooseApps"), pref: "row_hidden (rowHiddenSet)", fn: "pickRowApps() → AppChoice" }),
+            E.hdmi && toggle("live_inputs", "Show inputs with a signal", "inputs_live", { icon: "settings_input_hdmi", help: "An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show.", cond: "sources.isNotEmpty() (the TV has HDMI inputs)", fn: "rows[R.string.live_inputs] → renderApps()" }),
+            choice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start.", fn: "rows[R.string.sort_apps]" }),
+            choice("icon_style", "Icon style", "icon_style", ICON_STYLES, { plain: true, icon: "apps", help: "Press Left or Right to try each style. The row changes while you press.", fn: "steps[R.string.icon_style] → ICON_STYLES", note: "No choices map entry: a text value stepped with ‹ ›." }),
+            nav("icon_pack", "Icon pack", { icon: "apps", value: P.icon_pack ?? "Default", help: "Select an installed icon pack. Apps without a matching icon keep their current artwork.", ok: () => go("iconPack"), pref: "icon_pack", fn: "pickIconPack()" }),
+            choice("row_size", "Size", "row_size", ROW_SIZES, { icon: "format_size", art: "size", help: "Bigger apps, and fewer across the screen. Press Left or Right to try each size.", fn: "steps[R.string.row_size] → ROW_SIZES, OptionArt(\"size\")" }),
+            choice("app_names", "App names", "names", [["focus", "On focus"], ["always", "Always"], ["never", "Never"]], { icon: "label", help: "When the app names show under the tiles.", fn: "steps[R.string.app_names]" }),
+            choice("row_position", "Position", "row_align", ROW_ALIGN, { icon: "format_align_left", art: "position", help: "Where the apps row sits on the screen.", fn: "steps[R.string.row_position] → alignRow(), OptionArt(\"position\")" }),
+        ],
+    },
+    shows: {
+        t: "Shows row", icon: "video_library", area: "shows", str: "bottom_row",
+        help: "The row under your apps: Continue Watching and the channels your apps add.",
+        summary: () => `${rowName()} · ${ROW_SHOW.find((r) => r[0] === P.row_show)[1]}`,
+        rows: () => [
+            choice("show_row", "When to show", "row_show", ROW_SHOW, { icon: "visibility", help: "On Down hides the row until you press Down on the remote.", fn: "steps[R.string.show_row] → placeRow()" }),
+            P.row_show !== "always" && choice("apps_when_hidden", "When hidden", "row_drop", [[false, "Apps stay"], [true, "Apps move down"]], { icon: "vertical_align_bottom", help: "When the shows row hides, the apps stay in place or move down.", cond: "rowShow() != \"always\"", fn: "steps[R.string.apps_when_hidden] → placeRow()" }),
+            nav("row_name", "Row name", { icon: "edit", value: rowName(), help: "The name above the row. Automatic uses the name your apps give it.", ok: () => go("rowName"), pref: "row_name", fn: "pickRowName()" }),
+            choice("show_icons", "App mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "badge", help: "The small app icon on each card. Colour shows it in the app's own colour.", fn: "steps[R.string.show_icons] → redrawCards()" }),
+            nav("shows_from", "Apps and rows", { icon: "widgets", value: plural(channelsOn(), "%d row on", "%d rows on"), help: "Choose each app's shows: what you are watching in it, and the rows it offers, like Recommended.", ok: () => go("showSources"), pref: "cw_off, ch_flip", fn: "pickShowSources() → AppChoice → appShowsMenu()" }),
+            E.multiYt && choice("yt_opener", "Open YouTube with", "yt_opener", YT_OPENERS, { icon: "play_circle", help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would.", cond: "ytOpeners().size > 1", fn: "steps[R.string.yt_opener]" }),
+            nav("cards_rows", "Rows", { icon: null, value: CARDS_ROWS.find((c) => c[0] === P.cards_rows)[1], help: "How the shows are grouped. Select it to see the choices and the buttons that each one uses.", ok: () => go("cardsRows"), pref: "cards_rows", fn: "pickCardsRows()", note: "ROW_ICONS has no icon for cards_rows, so this row has none." }),
+            nav("seerr", "Rotten Tomatoes scores", { icon: "nutrition", value: E.seerr ? "On" : "Off", help: "Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.", ok: () => go("seerrKey"), pref: "seerr_url, seerr_key (Seerr.config)", fn: "configureSeerr() → credentials(Credentials)", note: "Icon is ic_tomato in the app; shown here as a stand-in." }),
+            E.seerr && P.cards_rows !== "mixed" && toggle("seerr_row", "Trending from Seerr", "seerr_trending", { icon: "view_carousel", help: "A row of what's trending this week on your Seerr server, released titles only. Shows in By title and Per channel.", cond: "Seerr.config != null && cardsMode() != MIXED", fn: "rows[R.string.seerr_row] → refreshWatchNext()" }),
+            nav("restore_hidden", "Hidden shows", { icon: "visibility_off", value: P.hidden_watch === 0 ? "None hidden" : `Show ${P.hidden_watch} again`, help: "Shows you hid from the row. Press OK to show all of them again.", ok: () => { P.hidden_watch = 0; }, pref: "hidden_watch", fn: "rows[R.string.restore_hidden]" }),
+        ].filter(Boolean),
+    },
+    cue: {
+        t: "Cue", icon: "widgets", area: null, str: "isl_section",
+        help: "Music, timers, alerts and scores at the top of the home screen.",
+        summary: () => (P.isl_on ? "On" : "Off"),
+        rows: () => {
+            const cue = toggle("isl_on", "Cue", "isl_on", { icon: "widgets", help: "Off: Cue never shows. Timers still run.", fn: "islRow(R.string.isl_on, \"isl_on\")" });
+            const timers = nav("isl_timers", "Timers", { icon: "timer", chev: true, help: "Start a timer or the stopwatch. You can add Timers to the top bar.", ok: () => go("timers"), fn: "pickCueTimer()", issue: "Help says \"You can add Timers to the top bar\", but the top bar now has one icon (control center)." });
+            if (!P.isl_on) return [cue, timers];
+            const alerts = P.isl_alerts;
+            return [
+                nav("isl_access", "Notification access", { icon: "lock", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", help: "Needed for music and alerts from other apps. Plume reads only what Cue shows and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)"), fn: "openListenerAccess()" }),
+                nav("isl_overlay_access", "Show over apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen"), fn: "openAccess(overlayScreen(), …)" }),
+                cue, timers,
+                toggle("isl_music", "Music", "isl_music", { icon: "music_note", help: "Music that plays in other apps, with its controls.", fn: "islRow(R.string.isl_music)" }),
+                P.isl_music && choice("isl_idle", "Hide music when paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue.", pref: "isl_idle (ms)", cond: "isl.on(\"isl_music\")", fn: "steps[R.string.isl_idle] → CUE_IDLES" }),
+                toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", help: "Calls, doorbells and other alerts from apps.", fn: "islRow(R.string.isl_alerts)" }),
+                alerts && choice("isl_privacy", "Alert privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App only"], ["hidden", "Calls only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert.", cond: "isl.on(\"isl_alerts\")", fn: "steps[R.string.isl_privacy] → CUE_PRIVACY" }),
+                alerts && nav("isl_alert_apps", "Alert apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps"), pref: "isl_alert_seen, isl_alert_off", cond: "isl.on(\"isl_alerts\")", fn: "pickAlertApps()" }),
+                alerts && toggle("isl_overlay", "Alerts over apps", "isl_overlay", { icon: "open_in_full", help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on.", cond: "isl.on(\"isl_alerts\")", fn: "rows[R.string.isl_overlay] → openAccess() when not allowed" }),
+                alerts && choice("isl_alert_time", "Alert time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends.", pref: "isl_alert_ms", cond: "isl.on(\"isl_alerts\")", fn: "steps[R.string.isl_alert_time] → CUE_ALERT_TIMES" }),
+                toggle("isl_sports", "Sports", "isl_sports", { icon: "public", help: "Live scores of your games and teams, from ESPN.", fn: "islRow(R.string.isl_sports) → CueSports.start()" }),
+                P.isl_sports && nav("isl_games", "Games", { icon: "play_circle", value: P.pinned.length ? `${P.pinned.length} on Cue` : "", chev: P.pinned.length === 0, help: "Pick a game to follow it, or add your teams to see all their games.", ok: () => go("games"), pref: "pinned games, teams (CueSports)", cond: "isl.on(\"isl_sports\")", fn: "pickGames()" }),
+                toggle("isl_wx_rain_row", "Rain and snow soon", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & weather).", pref: "isl_wx_rain", fn: "islRow(…, def = false) → CueWeather" }),
+            ].filter(Boolean);
+        },
+    },
+    style: {
+        t: "Style", icon: "palette", area: "all", str: "section_style",
+        help: "Hold OK on a top-bar icon to edit the top bar.",
+        issue: "Style's help says \"Hold OK on a top-bar icon to edit the top bar\", but the top bar now has one icon (the control center).",
+        summary: () => `${THEMES.find((x) => x[0] === P.theme)[1]} · ${P.glass_style === "frosted" ? "Frosted" : "Off"}`,
+        rows: () => [
+            choice("theme", "Theme", "theme", THEMES, {
+                icon: "contrast",
+                help: P.theme === "auto" ? autoNote() : P.theme === "wallpaper" ? "Wallpaper picks light or dark from your picture, and the glass takes its colours." : "Auto is light from sunrise to sunset and dark at night.",
+                after: restart, fn: "steps[R.string.theme] → recreate() (reopen_settings)", note: "Changing it restarts the screen; the panel reopens on this row.",
+            }),
+            choice("glass", "Glass", "glass_style", [["off", "Off"], ["frosted", "Frosted"]], {
+                icon: "blur_on", help: "Off: solid tiles. Frosted: the wallpaper blurred behind the tiles. Clear: the wallpaper sharp behind them.",
+                fn: "steps[R.string.glass] → GLASS_STYLES, applyGlass()",
+                issue: "Glass help still describes a \"Clear\" option. Only Off and Frosted exist (GLASS_STYLES).",
+            }),
+            toggle("app_animations", "Open from tile", "app_anim", { icon: "open_in_full", help: "The app grows out of its tile when it opens.", fn: "rows[R.string.app_animations]" }),
+        ],
+    },
+    screensaver: {
+        t: "Screensaver", icon: "bedtime", area: null, str: "section_screensaver",
+        help: "What the TV shows when nobody uses it for a while.",
+        summary: screensaverName,
+        rows: () => [
+            nav("screensaver", "Screensaver", { icon: "bedtime", value: screensaverName(), help: "Paintings, Aerial Views, your photos, or the TV's own screensaver.", ok: () => go("ssPick"), fn: "pickScreensaver()" }),
+            nav("test_screensaver", "Preview", { icon: "play_circle", help: "Starts the screensaver now. Press any button to stop it.", ok: () => toast(`Starts ${screensaverName()} now (testScreensaver)`), fn: "testScreensaver()" }),
+            nav("screensaver_timing", "Start after", { icon: "timer", value: SS_DELAYS.find((d) => d[0] === P.ss_delay)?.[1] ?? "", help: "Choose how long the TV waits before it starts the screensaver. This also changes the TV inactivity timeout.", ok: () => go("startAfter"), pref: "Settings.Secure screensaver_enabled, screen_off_timeout", fn: "pickScreensaverDelay()" }),
+        ],
+    },
+    remote: {
+        t: "Home & remote", icon: "settings_remote", area: null, str: "section_remote_home",
+        help: "Make Home open Plume, and change what the buttons on your remote do.",
+        summary: () => (E.home ? "Home opens Plume" : "Off"),
+        rows: () => [
+            toggle("home_button", "Home opens Plume", "home", {
+                env: true, icon: "home", ext: !E.home && !E.adb,
+                help: fire() ? "Home opens Plume. For recent apps, hold OK on All apps." : "Home opens Plume. Press Home twice for recent apps. Hold Home to open the TV's own dashboard.",
+                after: () => { if (!E.home) E.homeOff = true; if (E.home && !E.adb) toast("Without the adb permission this opens Android's Accessibility screen"); },
+                fn: "toggleHomeButton()", note: "↗ shows when Plume lacks WRITE_SECURE_SETTINGS: the switch lives in Android's Accessibility screen.",
+            }),
+            !fire() && toggle("settings_key", "Settings button opens control center", "settings_key", { icon: "settings_remote", help: "The remote's gear button opens Plume's control center instead of Google TV's panel, from any app. Needs Home opens Plume.", pref: "Remap.SETTINGS_KEY", cond: "!fireTv()", fn: "rows[R.string.settings_key] → HomeOverride.applyKeyFilter()" }),
+            E.kind === "android" && nav("default_launcher", "Home app", { icon: "home_app_logo", value: E.home ? "Plume" : "Press to set", help: "On Android TV, Plume can be the home app. Google TV keeps its own: use Home opens Plume there.", ok: () => toast("Asks Android to make Plume the home app"), cond: "!googleTv() && !fireTv()", fn: "makeDefaultHome()" }),
+            !fire() && toggle("smooth_volume", "Smooth volume", "smooth_volume", {
+                icon: "volume_up", sub: P.smooth_volume ? (P.recent_previews && E.sdk30 ? "Paused for previews" : "Home opens slower") : null,
+                help: "Hold Volume to keep changing it. Home then shows the TV's own home screen for about a second before Plume opens. Off while remote keys are set.",
+                cond: "!fireTv()", fn: "rows[R.string.smooth_volume] → applyKeyFilter()",
+            }),
+            E.sdk30 && !fire() && toggle("recent_previews", "App window previews", "recent_previews", {
+                icon: "view_carousel", help: "Turn on Home opens Plume. Open an app, then press Home twice to see its last screen in Recent apps. Previews pause Smooth volume.",
+                ok: () => {
+                    if (P.recent_previews) return void (P.recent_previews = false);
+                    popup("App window previews", "Plume uses its Home accessibility service to capture the current screen when you press Home or open Recent apps from another app. Plume saves the last screen of up to six apps, only on this TV. It never shares them or puts them in a backup. Turn this off to delete them.",
+                        [["Enable previews", () => { P.recent_previews = true; }], ["Cancel", () => {}]]);
+                },
+                pref: "HomeOverride.RECENT_PREVIEWS", cond: "SDK >= 30 && !fireTv()", fn: "rows[R.string.recent_previews] → homePopup(disclosure)",
+            }),
+            nav("section_keys", "Remote keys", { icon: "keyboard", value: keysSummary(), chev: true, help: "Change what a button on your remote does when you press it or hold it.", ok: () => go("keys"), pref: "Remap entries", fn: "pickKeys()" }),
+            nav("setup_home", "Run setup again", { icon: "restart_alt", help: "Go through the Home button setup again.", ok: () => closePanel("Closes the panel and starts the Home setup (startHomeSetup)."), fn: "startHomeSetup()" }),
+            E.stock && nav("stock_home", `Open ${stockHomeName()}`, { icon: "open_in_new", chev: true, help: "Shows the TV's own home screen. Press Home, or open an app from it, and Plume takes over again.", ok: () => toast(`Opens ${stockHomeName()} (HomeWatch.visiting)`), cond: "stockHome() != null", fn: "openStockHome()" }),
+        ].filter(Boolean),
+    },
+};
+
+/* ===================================================================================================
+ * Pages. Each is a function of its argument returning { title, crumb, rows, area, fn, full, cols, hint }.
+ * They are called on every render, so values are always current.
+ * =================================================================================================== */
+
+function credentialsPage({ title, help, fields, configured, done, remove, fn }) {
+    return {
+        title, fn,
+        rows: [
+            text(help),
+            ...fields.map((f) => ({ id: `field:${f.key}`, field: true, t: f.hint, key: f.key, pref: f.key, fn })),
+            nav("done", "Done", { ok: () => (fields.every((f) => (fieldValues[f.key] || "").trim()) ? (done(), back()) : toast(fields[0].invalid)) }),
+            nav("from_phone", "Send from phone", { ok: () => go("phone", "key"), fn: "KeyTransfer" }),
+            configured && nav("remove", remove, { ok: () => { fields.forEach((f) => (fieldValues[f.key] = "")); configured && done(false); back(); } }),
+        ].filter(Boolean),
+    };
+}
+const fieldValues = {};
+
+const sectionPage = (key) => () => {
+    const s = SECTIONS[key];
+    return { title: s.t, crumb: "Plume settings", area: s.area, rows: s.rows(), fn: `renderSettings(R.string.${s.str}) → section rows` };
+};
+
+const PAGES = {
+    main: () => ({
+        title: "Plume settings", main: true, fn: "renderSettings()",
+        rows: [
+            !E.home && !E.homeOff && nav("finish_setup", "Finish setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup."), cond: "!homeSetUp() && !home_off", fn: "startHomeSetup()" }),
+            { id: "wallpaper_card", hero: true, t: "Wallpaper", value: wallpaperName(), help: "Press OK to choose a wallpaper.", area: "all", ok: () => go("wallpaper"), pref: "wp_light / wp_dark", fn: "heroRow() → pickWallpaper(dark)" },
+            header("Home screen"),
+            ...["clock", "apps", "shows", "cue", "style", "screensaver"].map(sectionRow),
+            header("TV"),
+            sectionRow("remote"),
+            nav("backup", "Backup", { icon: "folder", chev: true, help: "Save or restore your display and layout settings.", ok: () => go("backup"), fn: "showBackup()" }),
+            nav("updates", "Updates", { icon: "system_update", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "The installed version and what changed in it.", ok: () => go("updates"), pref: "notes_seen (notesUnseen)", fn: "showUpdates()" }),
+            E.debug && nav("preview_home_setup", "Preview Home setup popups", { icon: "code", ok: () => closePanel("Closes the panel and previews the Home setup popups."), cond: "FLAG_DEBUGGABLE", fn: "previewHomeSetup()" }),
+        ].filter(Boolean),
+    }),
+    clock: sectionPage("clock"),
+    apps: sectionPage("apps"),
+    shows: sectionPage("shows"),
+    cue: sectionPage("cue"),
+    style: sectionPage("style"),
+    screensaver: sectionPage("screensaver"),
+    remote: sectionPage("remote"),
+
+    /* Wallpaper */
+    wallpaper: () => ({
+        title: "Wallpaper", fn: "pickWallpaper(dark)", area: "all",
+        rows: [
+            { id: "in_use", t: "In use", sub: wallpaperName(), thumb: wallpaperLook(), chev: true, help: "Press OK to see this wallpaper's options.", ok: () => go("wpCurrent") },
+            header("Browse wallpapers"),
+            { id: "wall_my_photos", tile: true, t: "My Photos", icon: "photo_library", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpPhotos") },
+            { id: "aerial_views", tile: true, t: "Aerial Views", icon: "flight", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
+            { id: "unsplash", tile: true, t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey"), fn: "Unsplash: credentials() first when there is no key" },
+            { id: "bing_daily", tile: true, t: "Photo of the day", sub: P.wallpaper === "bing" ? "In use" : null, pic: wallpaperLook("bing"), help: "Press OK to try it. Press any button to come back.", ok: () => setWallpaper("bing") },
+        ],
+    }),
+    wpCurrent: () => ({
+        title: wallpaperName(), fn: "wallpaper page for the current choice",
+        rows: shuffles() ? [
+            nav("wall_edit_photos", "Edit photos", { ok: () => go(P.wallpaper.startsWith("unsplash:") ? "unsplashTopic" : "wpFolders", P.wallpaper.split(":")[1]) }),
+            nav("folder_photo_changes", "Change photo every", { value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often the next picture shows.", ok: () => go("photoEvery"), pref: "wp_every", fn: "pickPhotoEvery()" }),
+            nav("wall_shuffle_now", "Shuffle now", { ok: () => toast("Next photo") }),
+        ] : [
+            nav("wall_preview", "Preview", { help: "Press any button to go back to settings", ok: () => toast("Shows the wallpaper full screen until a key is pressed") }),
+        ],
+    }),
+    photoEvery: () => ({
+        title: "Change photo every", fn: "pickPhotoEvery()",
+        rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); }, { pref: "wp_every" })),
+    }),
+    wpPhotos: () => ({
+        title: "My Photos",
+        rows: [
+            nav("wall_tv_photos", "TV and USB photos", { sub: "Browse folders or make a slideshow", help: "A slideshow of the photos in a folder on this TV or a USB drive.", ok: () => go("wpFolders") }),
+            nav("my_uploads", "My uploads", { help: "The photos and videos you sent from your phone.", ok: () => go("wpUploads") }),
+            nav("add_from_phone", "Add from phone", { sub: "Scan a QR code to send photos or videos", help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "photo") }),
+        ],
+    }),
+    wpFolders: () => ({
+        title: "Choose a folder",
+        rows: FOLDERS.map((f) => pick(`folder:${f}`, f, P.wallpaper === `folder:${f}`, () => setWallpaper(`folder:${f}`), { help: "Press OK to open the folder." })),
+    }),
+    wpUploads: () => ({
+        title: "My uploads",
+        rows: UPLOADS.map((u) => pick(`upload:${u}`, u, P.wallpaper === `photo:${u}`, () => setWallpaper(u.endsWith(".mp4") ? `video:${u}` : `photo:${u}`), { help: "Press OK to set this photo as wallpaper." })),
+    }),
+    phone: (kind) => ({
+        title: kind === "key" ? "Send from phone" : "Add from your phone",
+        rows: [
+            { id: "qr", text: true, html: `<div id="qr"></div>` },
+            text(kind === "key" ? "Use trusted Wi-Fi. Scan the code, fill in the form on your phone, then select Done on the TV." : "Scan with your phone's camera, or open this address. Phone and TV must be on the same Wi-Fi.\nhttp://192.168.1.42:8080", { small: true }),
+            nav("done", "Done", { ok: back }),
+        ],
+    }),
+    wpAerial: () => ({
+        title: "Live wallpapers", fn: "video wallpapers page",
+        rows: [
+            text("Choose a moving scene for your home screen. Downloads start on selection.", { small: true }),
+            nav("surprise_me", "Surprise me", { help: "Plays a scene picked at random.", ok: () => setWallpaper("video:Random scene") }),
+            ...Object.entries(SCENE_GROUPS).map(([k, g]) => nav(`group:${k}`, g.name, { value: `${g.scenes.length}`, chev: true, ok: () => go("aerialGroup", k) })),
+            nav("add_from_phone", "Add from phone", { help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "video") }),
+            pick("video:beach.mp4", "beach", P.wallpaper === "video:beach", () => setWallpaper("video:beach"), { sub: "Your video" }),
+            toggle("video_keep_one", "Delete unused scenes", "video_keep_one", { sub: "Your own videos and screensaver scenes stay" }),
+            nav("remove_video", "Remove a video…", { ok: () => toast("Lists your videos; OK asks to delete one") }),
+        ],
+    }),
+    aerialGroup: (k = "nasa") => ({
+        title: SCENE_GROUPS[k].name,
+        rows: SCENE_GROUPS[k].scenes.map((s) => pick(`scene:${s}`, s, P.wallpaper === `video:${s}`, () => { toast(`Downloading video: 100%`); setWallpaper(`video:${s}`); })),
+    }),
+    unsplashKey: () => credentialsPage({
+        title: "Unsplash", fn: "credentials(Credentials) for Unsplash",
+        help: "Plume doesn't include an Unsplash key. Create a free app at unsplash.com/developers and enter its Access Key.",
+        fields: [{ key: "unsplash_key", hint: "Unsplash access key", invalid: "Unsplash didn't accept this access key." }],
+        configured: E.unsplashKey, remove: "Remove key",
+        done: (on = true) => { E.unsplashKey = on; if (on) setTimeout(() => go("unsplash"), 0); },
+    }),
+    unsplash: () => ({
+        title: "Unsplash", cols: 2, fn: "Unsplash topics (cached per session)",
+        rows: [
+            ...TOPICS.map(([id, name, g]) => ({ id: `topic:${id}`, tile: true, t: name, pic: g, help: "Press OK to see this topic's photos.", ok: () => go("unsplashTopic", id) })),
+            { id: "unsplash_access_key", tile: true, t: "Access key", icon: "key", pic: "linear-gradient(135deg,#5f6368,#3c4043)", help: "Change or remove your Unsplash access key.", ok: () => go("unsplashKey") },
+        ],
+    }),
+    unsplashTopic: (id = "nature") => {
+        const [, name, g] = TOPICS.find((t) => t[0] === id) ?? TOPICS[1];
+        return {
+            title: name,
+            rows: [
+                pick("unsplash_shuffle", "Shuffle this topic", P.wallpaper.startsWith(`unsplash:${id}:`), () => setWallpaper(`unsplash:${id}:${name}`), { help: "A new photo from this topic on the photo interval. Press OK to start it." }),
+                ...[1, 2, 3, 4].map((n) => ({ id: `photo:${n}`, tile: true, t: `Photo by Ana Ruiz`, pic: g, help: "Press OK to set this photo as wallpaper.", ok: () => setWallpaper(`unsplash-photo:${id}${n}`) })),
+                nav("unsplash_more", "More photos", { help: "Press OK for the next page of photos.", ok: () => toast("Loading from Unsplash…") }),
+            ],
+        };
+    },
+
+    /* Clock & weather */
+    dateFormat: () => clockFormatPage("Date format", "date_fmt", DATE_PRESETS, "dateCustom"),
+    timeFormat: () => clockFormatPage("Time format", "time_fmt", TIME_PRESETS, "timeCustom"),
+    dateCustom: () => customFormatPage("date_fmt", "yyyy-MM-dd EEEE", "Use yyyy for year, MM for month, dd for day, and EEEE for weekday."),
+    timeCustom: () => customFormatPage("time_fmt", "HH:mm", "Use HH for 24-hour time, h and a for 12-hour time, and mm for minutes."),
+    location: () => {
+        const q = (fieldValues.city || "").trim();
+        const results = searched && q ? [`${q}, England, United Kingdom`, `${q}, Ontario, Canada`, `${q}, Ohio, United States`] : [];
+        return {
+            title: "Location", fn: "pickCity()",
+            rows: [
+                { id: "field:city", field: true, t: "Type a city, then Search", key: "city", enter: () => { searched = true; }, help: "OK searches." },
+                pick("automatic_ip", "Automatic (from your internet address)", !P.geo_city, () => { P.geo_city = null; back(); }),
+                ...results.map((r) => pick(`city:${r}`, r, P.geo_city === r.split(",")[0], () => { P.geo_city = r.split(",")[0]; back(); })),
+                searched && q && !results.length ? text(`No places called "${q}".`, { small: true }) : null,
+            ].filter(Boolean),
+        };
+    },
+
+    /* Apps row */
+    chooseApps: () => ({
+        title: "Choose apps", full: true, cols: 6, hint: "OK adds an app to the row or takes it out. The others stay in All apps.", fn: "pickRowApps() → AppChoice",
+        rows: APPS.map((a) => ({ id: `app:${a.pkg}`, tile: true, app: a, t: a.name, out: P.apps_off.includes(a.pkg), badge: !P.apps_off.includes(a.pkg), ok: () => { P.apps_off = toggleIn(P.apps_off, a.pkg); }, pref: "row_hidden" })),
+    }),
+    iconPack: () => ({
+        title: "Icon pack", fn: "pickIconPack()",
+        rows: [null, ...ICON_PACKS].map((p) => pick(`pack:${p ?? "default"}`, p ?? "Default", P.icon_pack === p, () => { P.icon_pack = p; back(); }, { pref: "icon_pack" })),
+    }),
+
+    /* Shows row */
+    rowName: () => ({
+        title: "Row name", fn: "pickRowName()",
+        rows: [
+            { id: "field:row_name", field: true, t: "Continue Watching", key: "row_name", enter: () => { const v = (fieldValues.row_name || "").trim(); if (v) { P.row_name = v; back(); } }, pref: "row_name" },
+            pick("automatic", "Automatic", !P.row_name, () => { P.row_name = null; fieldValues.row_name = ""; back(); }),
+        ],
+    }),
+    showSources: () => ({
+        title: "Apps and rows", full: true, cols: 6, hint: "OK on an app chooses what it adds: the shows you are watching, and its own rows.", fn: "pickShowSources() → AppChoice",
+        rows: APPS.filter((a) => WATCH_NEXT_APPS.includes(a.pkg) || CHANNELS[a.pkg]).map((a) => {
+            const on = (WATCH_NEXT_APPS.includes(a.pkg) && !P.cw_off.includes(a.pkg) ? 1 : 0) + (CHANNELS[a.pkg] || []).filter((c) => channelOn(a.pkg, c)).length;
+            return { id: `src:${a.pkg}`, tile: true, app: a, t: a.name, sub: on ? `${on} on` : "Off", out: on === 0, ok: () => go("appShows", a.pkg) };
+        }),
+    }),
+    appShows: (pkg = "youtube") => {
+        const app = APPS.find((a) => a.pkg === pkg);
+        return {
+            title: app.name, fn: "appShowsMenu(app)",
+            rows: [
+                WATCH_NEXT_APPS.includes(pkg) && { id: "cw", t: "Continue Watching", sub: "Shows you are watching", sw: !P.cw_off.includes(pkg), ok: () => { P.cw_off = toggleIn(P.cw_off, pkg); }, pref: "cw_off" },
+                CHANNELS[pkg] && header("Rows"),
+                ...(CHANNELS[pkg] || []).map((c) => ({ id: `ch:${c.name}`, t: c.name, sw: channelOn(pkg, c), ok: () => { P.ch_flip = toggleIn(P.ch_flip, channelKey(pkg, c.name)); }, pref: "ch_flip" })),
+            ].filter(Boolean),
+        };
+    },
+    cardsRows: () => ({
+        title: "Rows", fn: "pickCardsRows()",
+        rows: [
+            text("A source is Watch Next, or a channel that an app adds. By title and Per channel need two or more sources with shows.", { small: true }),
+            ...CARDS_ROWS.map(([k, n, help]) => pick(`cards_${k}`, n, P.cards_rows === k, () => { P.cards_rows = k; }, { help, pref: "cards_rows" })),
+        ],
+    }),
+    seerrKey: () => credentialsPage({
+        title: "Rotten Tomatoes scores", fn: "configureSeerr() → credentials(Credentials)",
+        help: "Plume asks your own Seerr (Overseerr or Jellyseerr) server for each show's Rotten Tomatoes score. Enter its address and API key (Seerr → Settings → General).",
+        fields: [
+            { key: "seerr_url", hint: "Seerr address, e.g. http://192.168.1.10:5055", invalid: "Check the address (starting http:// or https://) and the API key." },
+            { key: "seerr_key", hint: "Seerr API key" },
+        ],
+        configured: E.seerr, remove: "Turn off and remove",
+        done: (on = true) => { E.seerr = on; },
+    }),
+
+    /* Cue */
+    timers: () => ({
+        title: "Timers", fn: "pickCueTimer()",
+        rows: [
+            header("Timer"),
+            ...TIMER_LENGTHS.map((m) => nav(`timer:${m}`, `${m} min`, { ok: () => toast(`${m} min timer started on Cue`) })),
+            nav("isl_custom", "Other length…", { ok: () => go("timerCustom") }),
+            header("Stopwatch"),
+            nav("isl_stopwatch", "Stopwatch", { ok: () => toast("Stopwatch started on Cue") }),
+        ],
+    }),
+    timerCustom: () => ({
+        title: "Other length…",
+        rows: [
+            { id: "field:minutes", field: true, t: "Minutes", key: "minutes", enter: startCustomTimer },
+            nav("isl_start", "Start", { ok: startCustomTimer }),
+        ],
+    }),
+    alertApps: () => ({
+        title: "Alert apps", fn: "pickAlertApps()",
+        rows: ALERT_APPS.map((a) => ({ id: `alert:${a}`, t: a, sw: !P.isl_alert_off.includes(a), ok: () => { P.isl_alert_off = toggleIn(P.isl_alert_off, a); }, pref: "isl_alert_off" })),
+    }),
+    games: () => ({
+        title: "Games", fn: "pickGames()",
+        rows: [
+            ...(P.pinned.length ? [header("On Cue")] : []),
+            ...P.pinned.map((g) => {
+                const [lg, i] = g.split(":");
+                return nav(`pinned:${g}`, LEAGUES[lg].games[i].split(" · ")[0], { sub: LEAGUES[lg].games[i].split(" · ")[1], help: "OK removes it from Cue.", ok: () => { P.pinned = P.pinned.filter((x) => x !== g); toast(`Removed ${LEAGUES[lg].games[i].split(" · ")[0]}`); } });
+            }),
+            header("Live now"),
+            ...Object.entries(LEAGUES).map(([k, l]) => nav(`league:${k}`, l.name, { value: `${l.games.length} live`, chev: true, ok: () => go("league", k) })),
+            header("Your teams"),
+            ...Object.entries(SPORT_GROUPS).map(([k, n]) => nav(`sport:${k}`, n, { chev: true, ok: () => go("sportGroup", k) })),
+            header("Show on Cue"),
+            ...[1, 2, 3].map((n) => pick(`max:${n}`, plural(n, "%d game", "Up to %d games"), P.games_max === n, () => { P.games_max = n; })),
+        ],
+    }),
+    league: (k = "nba") => ({
+        title: LEAGUES[k].name,
+        rows: LEAGUES[k].games.map((g, i) => pick(`game:${k}:${i}`, g.split(" · ")[0], P.pinned.includes(`${k}:${i}`), () => { P.pinned = toggleIn(P.pinned, `${k}:${i}`).slice(-P.games_max); }, { sub: g.split(" · ")[1] })),
+    }),
+    sportGroup: (k = "basketball") => {
+        const leagues = Object.entries(LEAGUES).filter(([, l]) => l.sport === k);
+        return {
+            title: SPORT_GROUPS[k],
+            rows: leagues.length ? leagues.map(([lk, l]) => nav(`teams:${lk}`, l.name, { chev: true, ok: () => go("teamLeague", lk) })) : [text("Loading teams…", { small: true })],
+        };
+    },
+    teamLeague: (k = "nba") => ({
+        title: LEAGUES[k].name,
+        rows: LEAGUES[k].teams.map((t) => pick(`team:${t}`, t, P.teams.includes(t), () => { P.teams = toggleIn(P.teams, t); }, { value: P.teams.includes(t) ? "Following" : "" })),
+    }),
+
+    /* Screensaver */
+    ssPick: () => ({
+        title: "Screensaver", fn: "pickScreensaver()",
+        rows: [
+            pick("gallery_paintings", "Gallery paintings", P.screensaver === "gallery", () => { P.screensaver = "gallery"; }, { sub: "4.7 MB" }),
+            header("Aerial Views"),
+            pick("use_aerial_views", "Use Aerial Views", P.screensaver === "aerial", () => (P.aerial_down.length ? (P.screensaver = "aerial") : toast("Download a scene first. Select a scene below."))),
+            ...Object.entries(SCENE_GROUPS).map(([k, g]) => nav(`ssgroup:${k}`, g.name, { value: `${P.aerial_down.filter((d) => d.startsWith(k + ":")).length} of ${g.scenes.length}`, chev: true, ok: () => go("ssAerial", k) })),
+            header("Your photos"),
+            pick("ss_folder", "Choose a folder", P.screensaver === "folder", () => go("ssFolders"), { sub: P.screensaver === "folder" ? P.ss_folder : null }),
+            header("This TV"),
+            pick("tv_screensaver", tvScreensaver(), P.screensaver === "tv", () => { P.screensaver = "tv"; }),
+        ],
+    }),
+    ssAerial: (k = "nasa") => ({
+        title: SCENE_GROUPS[k].name,
+        rows: SCENE_GROUPS[k].scenes.map((s, i) => {
+            const id = `${k}:${i}`;
+            const down = P.aerial_down.includes(id);
+            return nav(`ssscene:${id}`, s, {
+                value: down ? "Downloaded" : "", help: down ? "OK offers Delete." : "OK downloads this scene.",
+                ok: () => down
+                    ? popup(`Delete "${s}"?`, "", [["Delete", () => { P.aerial_down = P.aerial_down.filter((x) => x !== id); }], ["Cancel", () => {}]])
+                    : (P.aerial_down = [...P.aerial_down, id], toast("Downloading… done")),
+            });
+        }),
+    }),
+    ssFolders: () => ({
+        title: "Choose a folder",
+        rows: FOLDERS.map((f) => pick(`ssf:${f}`, f, P.screensaver === "folder" && P.ss_folder === f, () => { P.screensaver = "folder"; P.ss_folder = f; back(); })),
+    }),
+    startAfter: () => ({
+        title: "Start after", fn: "pickScreensaverDelay()",
+        rows: E.adb
+            ? SS_DELAYS.map(([m, n]) => pick(`delay:${m}`, n, P.ss_delay === m, () => { P.ss_delay = m; back(); }))
+            : [
+                { id: "grant", text: true, html: `To set the timeout here, grant Plume this permission once with ADB. You can also use Android settings.<code>adb shell pm grant dev.plume android.permission.WRITE_SECURE_SETTINGS</code>` },
+                nav("act_settings", "Android settings", { ext: true, ok: () => toast("Opens Android's screensaver settings") }),
+            ],
+    }),
+
+    /* Home & remote */
+    keys: () => ({
+        title: "Remote keys", fn: "pickKeys()",
+        rows: [
+            nav("key_add", "Add a key", { ok: () => go("keyAdd"), fn: "learnKey()" }),
+            ...Object.entries(P.keys).map(([id, k]) => nav(`key:${id}`, KEY_SAMPLES.find((s) => s[0] === id)?.[1] ?? id, { value: actionName(k.short || k.long), ok: () => go("key", id), fn: "keyPage(id)" })),
+        ],
+    }),
+    keyAdd: () => ({
+        title: "Add a key", fn: "learnKey() (Remap.learn)",
+        rows: [
+            text("Press the key to change on your remote. Back, OK and the arrows can't be changed. A key set here stops doing its usual job."),
+            header("Prototype: pick the key you pressed"),
+            ...KEY_SAMPLES.map(([id, n]) => nav(`press:${id}`, n, { ok: () => { P.keys[id] = P.keys[id] || { short: "", long: "" }; replace("key", id); } })),
+        ],
+    }),
+    key: (id = "red") => {
+        const k = P.keys[id] || { short: "", long: "" };
+        return {
+            title: KEY_SAMPLES.find((s) => s[0] === id)?.[1] ?? id, fn: "keyPage(id)",
+            rows: [
+                nav("key_short", "Press", { value: actionName(k.short), ok: () => go("keyAction", `${id}:short`) }),
+                nav("key_long", "Hold", { value: actionName(k.long), ok: () => go("keyAction", `${id}:long`) }),
+                nav("key_remove", "Remove this key", { ok: () => { delete P.keys[id]; back(); } }),
+            ],
+        };
+    },
+    keyAction: (arg = "red:short") => {
+        const [id, which] = arg.split(":");
+        const k = P.keys[id] || { short: "", long: "" };
+        return {
+            title: which === "short" ? "Press" : "Hold", fn: "pickAction(id, hold)",
+            rows: ACTIONS.map(([a, n]) => a === "app"
+                ? nav("key_open_app", n, { value: k[which].startsWith("app:") ? k[which].slice(4) : "", ok: () => { P.keys[id] = { ...k, [which]: "app:YouTube" }; back(); }, fn: "pickApp(id, hold, now)" })
+                : pick(`act:${a || "unset"}`, n, k[which] === a, () => { P.keys[id] = { ...k, [which]: a }; back(); })),
+        };
+    },
+
+    /* Backup and updates */
+    backup: () => ({
+        title: "Backup", fn: "showBackup()",
+        rows: [
+            text("Transfer display, layout, clock, weather, and app order settings. Media, remote buttons, and system settings stay on this TV.", { small: true }),
+            nav("save_settings", "Save backup", { ok: () => go("backupSaved") }),
+            nav("load_settings", "Restore backup", { ok: () => go("backupRestore") }),
+        ],
+    }),
+    backupSaved: () => ({
+        title: "Save backup",
+        rows: [
+            text("Saved to:\n/storage/emulated/0/Download/plume-settings.json\n\nCopy this file off the TV before you uninstall Plume."),
+            nav("done", "Done", { ok: back }),
+        ],
+    }),
+    backupRestore: () => ({
+        title: "Restore backup",
+        rows: [
+            text("Load from:\n/storage/emulated/0/Download/plume-settings.json\n\nThis replaces supported settings. Missing settings return to their defaults. Media and system settings stay unchanged."),
+            nav("restore", "Restore", { ok: () => { toast("Settings restored"); back(); } }),
+            nav("cancel", "Cancel", { ok: back }),
+        ],
+    }),
+    updates: () => ({
+        title: `What's new in ${VERSION}`, fn: "showUpdates() (reads CHANGELOG.md)",
+        rows: CHANGELOG.map((line, i) => ({ id: `log:${i}`, t: line, wrap: true, ok: () => {} })),
+    }),
+};
+
+function clockFormatPage(title, pref, presets, custom) {
+    const isCustom = P[pref] && !presets.includes(P[pref]);
+    return {
+        title, fn: `pickClockFormat(R.string.${pref === "date_fmt" ? "date_format" : "time_format"}, …)`,
+        rows: [
+            pick("default", "Default", !P[pref], () => { P[pref] = null; back(); }, { pref }),
+            ...presets.map((p) => pick(`fmt:${p}`, formatDate(p, EXAMPLE), P[pref] === p, () => { P[pref] = p; back(); }, { sub: p, pref })),
+            pick("custom", "Custom format", isCustom, () => go(custom), { sub: isCustom ? P[pref] : null, pref }),
+        ],
+    };
+}
+function customFormatPage(pref, hint, tokens) {
+    if (fieldValues[pref] === undefined) fieldValues[pref] = P[pref] || "";
+    const pattern = fieldValues[pref].trim();
+    const done = () => {
+        const typed = (fieldValues[pref] || "").trim();
+        if (!typed) return toast(`Use a valid pattern, for example ${hint}.`);
+        P[pref] = typed;
+        back();
+        back();
+    };
+    return {
+        title: "Custom format",
+        rows: [
+            { id: `field:${pref}`, field: true, t: hint, key: pref, live: true, enter: done, pref },
+            text(tokens, { small: true }),
+            text(`Preview: ${formatDate(pattern || hint, EXAMPLE)}`, { id: "preview" }),
+            nav("done", "Done", { ok: done }),
+        ],
+    };
+}
+function startCustomTimer() {
+    const m = parseInt(fieldValues.minutes, 10);
+    if (m > 0) {
+        toast(`${m} min timer started on Cue`);
+        back();
+    }
+}
+let searched = false;
+
+function sectionRow(key) {
+    const s = SECTIONS[key];
+    return nav(`section:${key}`, s.t, {
+        icon: s.icon, sub: s.summary(), chev: true, help: s.help, area: s.area, str: s.str, issue: s.issue,
+        ok: () => go(key), fn: `sectionRow(R.string.${s.str}) → renderSettings(keys[0])`,
+    });
+}
+
+/* The page tree for the map (and the path a jump rebuilds). Pages with an argument use a sample one. */
+const MAP = [
+    ["main", "Plume settings", "tune", [
+        ["wallpaper", "Wallpaper", "wallpaper", [
+            ["wpCurrent", "In use"],
+            ["photoEvery", "Change photo every"],
+            ["wpPhotos", "My Photos", null, [["wpFolders", "TV and USB photos"], ["wpUploads", "My uploads"], ["phone", "Add from phone"]]],
+            ["wpAerial", "Live wallpapers", null, [["aerialGroup", "NASA Earth (scenes)"]]],
+            ["unsplashKey", "Unsplash key"],
+            ["unsplash", "Unsplash topics", null, [["unsplashTopic", "Topic: Nature"]]],
+        ]],
+        ["clock", "Clock & weather", "partly_cloudy_day", [
+            ["dateFormat", "Date format", null, [["dateCustom", "Custom format"]]],
+            ["timeFormat", "Time format", null, [["timeCustom", "Custom format"]]],
+            ["location", "Location"],
+        ]],
+        ["apps", "Apps row", "view_carousel", [["chooseApps", "Choose apps"], ["iconPack", "Icon pack"]]],
+        ["shows", "Shows row", "video_library", [
+            ["rowName", "Row name"],
+            ["showSources", "Apps and rows", null, [["appShows", "App: YouTube"]]],
+            ["cardsRows", "Rows"],
+            ["seerrKey", "Rotten Tomatoes scores"],
+        ]],
+        ["cue", "Cue", "widgets", [
+            ["timers", "Timers", null, [["timerCustom", "Other length…"]]],
+            ["alertApps", "Alert apps"],
+            ["games", "Games", null, [["league", "League: NBA"], ["sportGroup", "Sport: Basketball", null, [["teamLeague", "Teams: NBA"]]]]],
+        ]],
+        ["style", "Style", "palette"],
+        ["screensaver", "Screensaver", "bedtime", [
+            ["ssPick", "Screensaver", null, [["ssAerial", "Aerial: NASA Earth"], ["ssFolders", "Your photos"]]],
+            ["startAfter", "Start after"],
+        ]],
+        ["remote", "Home & remote", "settings_remote", [
+            ["keys", "Remote keys", null, [["keyAdd", "Add a key"], ["key", "Key: Red button", null, [["keyAction", "Press action"]]]]],
+        ]],
+        ["backup", "Backup", "folder", [["backupSaved", "Save backup"], ["backupRestore", "Restore backup"]]],
+        ["updates", "Updates", "system_update"],
+    ]],
+];
+const SAMPLE_ARGS = { appShows: "youtube", aerialGroup: "nasa", unsplashTopic: "nature", league: "nba", sportGroup: "basketball", teamLeague: "nba", ssAerial: "nasa", key: "red", keyAction: "red:short", phone: "photo" };
+
+/* ===================================================================================================
+ * Navigation and rendering.
+ * =================================================================================================== */
+
+let stack = [{ id: "main", arg: null, focus: 1 }];
+let panelOpen = true;
+let popupState = null;
+let lastKey = null; // the page shown last render, to decide the slide direction
+let current = null; // { page, rows } of the last render
+
+const here = () => stack[stack.length - 1];
+const pageKey = (s) => `${s.id}${s.arg != null ? `:${s.arg}` : ""}`;
+function go(id, arg = null) {
+    stack.push({ id, arg, focus: 0 });
+    if (id === "updates") P.notes_seen = true;
+    if (id === "location") searched = false;
+    if (id === "dateCustom") delete fieldValues.date_fmt;
+    if (id === "timeCustom") delete fieldValues.time_fmt;
+}
+function replace(id, arg = null) {
+    stack.pop();
+    go(id, arg);
+}
+function back() {
+    if (stack.length > 1) stack.pop();
+    else closePanel();
+}
+function closePanel(why) {
+    panelOpen = false;
+    if (why) toast(why);
+}
+function restart() {
+    const stage = document.getElementById("stage");
+    stage.classList.remove("restart");
+    void stage.offsetWidth;
+    stage.classList.add("restart");
+    toast("Theme changes restart the screen; the panel reopens here");
+}
+function setWallpaper(choice) {
+    P.wallpaper = choice;
+    toast(`Wallpaper: ${wallpaperName(choice)}`);
+}
+let toastTimer;
+function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+function popup(title, body, buttons) {
+    popupState = { title, body, buttons, focus: 0 };
+}
+
+const focusable = (r) => r && !r.header && !r.text;
+
+function render() {
+    save();
+    const s = here();
+    const page = PAGES[s.id](s.arg ?? SAMPLE_ARGS[s.id]);
+    const rows = page.rows.filter(Boolean);
+    current = { page, rows };
+    // Keep focus on a row that can take it.
+    if (!focusable(rows[s.focus])) {
+        const next = rows.findIndex((r, i) => i >= s.focus && focusable(r));
+        s.focus = next >= 0 ? next : rows.findIndex(focusable);
+    }
+    const key = stack.map(pageKey).join(" › ");
+    const dir = lastKey == null || lastKey === key ? 0 : key.startsWith(lastKey) ? 1 : -1;
+    lastKey = key;
+
+    const stage = document.getElementById("stage");
+    stage.classList.toggle("closed", !panelOpen);
+    stage.classList.toggle("full", !!page.full && panelOpen);
+    renderHome();
+
+    if (page.full) {
+        renderFull(page, rows, s.focus);
+    } else {
+        document.getElementById("crumb").textContent = page.crumb ? `${page.crumb}  ›` : "";
+        document.getElementById("crumb").style.display = page.crumb ? "" : "none";
+        document.getElementById("title").textContent = page.title;
+        document.getElementById("list").innerHTML = listHtml(rows, s.focus, page);
+        for (const id of ["head", "list"]) {
+            const el = document.getElementById(id);
+            el.classList.remove("slide-r", "slide-l");
+            if (dir) {
+                void el.offsetWidth;
+                el.classList.add(dir > 0 ? "slide-r" : "slide-l");
+            }
+        }
+        const helpEl = document.getElementById("help");
+        helpEl.className = page.main ? "l2" : "l3";
+        helpEl.textContent = rows[s.focus]?.help ?? "";
+        const lit = document.querySelector("#list .lit");
+        lit?.scrollIntoView({ block: "nearest", behavior: dir ? "auto" : "smooth" });
+        // An input row takes the keyboard while it has focus.
+        const input = lit?.querySelector("input");
+        if (input && document.activeElement !== input && document.activeElement?.id !== "noteBox") input.focus({ preventScroll: true });
+        if (!input && document.activeElement?.closest?.("#stage")) document.activeElement.blur();
+    }
+    renderSpot(page, rows[s.focus]);
+    renderPopup();
+    renderSide();
+}
+
+function listHtml(rows, focus, page) {
+    let html = "";
+    for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (r.tile) {
+            // Consecutive tiles share a grid.
+            let j = i;
+            let cells = "";
+            while (j < rows.length && rows[j].tile) {
+                cells += tileHtml(rows[j], j, j === focus);
+                j++;
+            }
+            html += `<div class="grid" style="--cols:${page.cols || 2}">${cells}</div>`;
+            i = j - 1;
+            continue;
+        }
+        html += rowHtml(r, i, i === focus);
+    }
+    return html;
+}
+
+function noted(r) {
+    return !!notes[noteKey(r)]?.text;
+}
+
+function rowHtml(r, i, lit) {
+    const pip = noted(r) ? `<span class="pip"></span>` : "";
+    if (r.header) return `<div class="group">${esc(r.t)}</div>`;
+    if (r.text) return `<div class="text${r.small ? " small" : ""}">${r.html ?? esc(r.t)}</div>`;
+    if (r.field) {
+        const v = fieldValues[r.key] ?? "";
+        return `<div class="row field${lit ? " lit" : ""}" data-i="${i}">${pip}<input data-key="${r.key}" value="${esc(v)}" placeholder="${esc(r.t)}" spellcheck="false"></div>`;
+    }
+    if (r.hero) {
+        return `<div class="row hero${lit ? " lit" : ""}" data-i="${i}">${pip}<div class="pic" style="background:${wallpaperLook()}"></div>
+            <div class="line"><div class="texts"><div class="name">${esc(r.t)}</div><div class="second">${esc(r.value)}</div></div>${ms("chevron_right")}</div></div>`;
+    }
+    const opts = r.opts;
+    const stacked = !!r.art || (opts && (opts.length > 2 || r.t.length + opts.reduce((n, o) => n + o.l.length, 0) > 26));
+    let end = "";
+    if (r.thumb) end += `<div class="thumb" style="background:${r.thumb}"></div>`;
+    let below = "";
+    if (r.art) {
+        below = `<div class="arts">${opts.map((o, k) => `<div class="art${o.v === r.picked ? " on" : ""}" data-opt="${k}">${artSvg(r.art, k, o.v === r.picked, lit)}<span>${esc(o.l)}</span></div>`).join("")}</div>`;
+    } else if (opts) {
+        const chips = opts.map((o, k) => {
+            const on = o.v === r.picked;
+            return `<span class="chip${on ? " on" : ""}" data-opt="${k}">${o.icon ? ms(o.icon, on) : ""}${esc(o.l)}</span>`;
+        }).join("");
+        if (stacked) below = `<div class="chips below${r.icon ? " indent" : ""}">${chips}</div>`;
+        else end += `<div class="chips">${chips}</div>`;
+    } else if (r.sw !== undefined) {
+        end += `<div class="switch ${r.sw ? "on" : "off"}"></div>`;
+    } else if (r.check) {
+        end += ms("check");
+    } else if (r.value || r.chev) {
+        if (r.value) {
+            const arrows = lit && r.step;
+            end += `<span class="val">${arrows ? ms("chevron_left") : ""}${esc(r.value)}${arrows ? ms("chevron_right") : ""}</span>`;
+        }
+        if (r.chev) end += ms("chevron_right");
+    }
+    if (r.ext) end += ms("open_in_new", false, "ext");
+    const sub = r.sub ? `<div class="second">${esc(r.sub)}</div>` : "";
+    const icon = r.icon ? ms(r.icon, lit) : "";
+    const name = r.wrap ? `<div class="name" style="font-size:15px;line-height:1.3">${esc(r.t)}</div>` : `<div class="name">${esc(r.t)}</div>`;
+    return `<div class="row${lit ? " lit" : ""}${sub ? " sub" : ""}${stacked ? " stacked" : ""}" data-i="${i}">${pip}
+        <div class="line">${icon}<div class="texts">${name}${sub}</div>${end ? `<div class="end">${end}</div>` : ""}</div>${below}</div>`;
+}
+
+function tileHtml(r, i, lit) {
+    const pip = noted(r) ? `<span class="pip"></span>` : "";
+    if (r.app) {
+        const face = appFace(r.app, "banner", "100%");
+        return `<div class="tile-row app${lit ? " lit" : ""}${r.out ? " out" : ""}" data-i="${i}">${pip}
+            <div class="pic" style="${face.style}">${face.html}</div>
+            ${r.badge ? `<span class="badge">${ms("check")}</span>` : ""}
+            <div class="name">${esc(r.t)}</div>${r.sub ? `<div class="second">${esc(r.sub)}</div>` : ""}</div>`;
+    }
+    return `<div class="tile-row${lit ? " lit" : ""}" data-i="${i}">${pip}
+        <div class="pic" style="background:${r.pic}">${r.icon ? ms(r.icon, true) : ""}</div>
+        <div class="name">${esc(r.t)}</div>${r.sub ? `<div class="second">${esc(r.sub)}</div>` : ""}</div>`;
+}
+
+/** OptionArt: Size draws a row of 8, 6 or 4 tiles; Position draws a short row at the left, centre or right. */
+function artSvg(kind, k, on, lit) {
+    const ink = on ? (lit ? "rgb(17,18,20)" : "rgba(17,18,20,.8)") : (lit ? "rgba(17,18,20,.8)" : "rgba(17,18,20,.56)");
+    let shapes = "";
+    if (kind === "size") {
+        const n = [8, 6, 4][k];
+        const gap = 2;
+        const w = (64 - gap * (n - 1)) / n;
+        const h = w * 0.5625;
+        for (let c = 0; c < n; c++) shapes += `<rect x="${6 + c * (w + gap)}" y="${21 - h / 2}" width="${w}" height="${h}" rx="1.5" fill="${ink}"/>`;
+    } else {
+        const x = [8, 23, 38][k];
+        for (let c = 0; c < 3; c++) shapes += `<rect x="${x + c * 10.5}" y="17" width="9" height="8" rx="1.5" fill="${ink}"/>`;
+        shapes += `<rect x="6" y="30" width="64" height="4" rx="2" fill="${ink}" opacity=".35"/>`;
+    }
+    const frame = `<rect x="1" y="1" width="74" height="40" rx="7" fill="${on ? "rgba(17,18,20,.09)" : "none"}" stroke="${ink}" stroke-width="${on ? 1.5 : 1}" opacity="${on ? 1 : .5}"/>`;
+    return `<svg viewBox="0 0 76 42">${frame}${shapes}</svg>`;
+}
+
+function renderFull(page, rows, focus) {
+    const full = document.getElementById("full");
+    full.innerHTML = `<div class="ft">${esc(page.title)}</div><div class="fh">${esc(page.hint || "")}</div>
+        <div class="fs">${listHtml(rows, focus, page)}</div>`;
+    full.querySelector(".lit")?.scrollIntoView({ block: "nearest" });
+}
+
+function renderPopup() {
+    const el = document.getElementById("popup");
+    el.classList.toggle("show", !!popupState);
+    if (!popupState) return;
+    const p = popupState;
+    el.querySelector(".box").innerHTML = `<div class="pt">${esc(p.title)}</div>${p.body ? `<div class="pb">${esc(p.body)}</div>` : `<div style="height:14px"></div>`}
+        ${p.buttons.map(([label], k) => `<div class="row${k === p.focus ? " lit" : ""}" data-b="${k}"><div class="line"><div class="texts"><div class="name">${esc(label)}</div></div></div></div>`).join("")}`;
+}
+
+/* ---------- The home screen behind the panel ---------- */
+
+const HOME = { appsTop: 248, showsTop: 368 };
+function appFace(app, style, width) {
+    const letter = app.name.replace(/[^A-Za-z]/g, "").slice(0, 1);
+    const glass = P.glass_style === "frosted";
+    const base = glass ? "background:rgba(255,255,255,.2);backdrop-filter:blur(14px);" : "background:#2a2c30;";
+    switch (style) {
+        case "colour": return { style: `${base}width:${width};aspect-ratio:16/9`, html: `<span style="color:${app.colour};font-size:1.6em;font-weight:700">${letter}</span>` };
+        case "banner": return { style: `background:${app.colour};width:${width};aspect-ratio:16/9;color:#fff`, html: `<span>${esc(app.name)}</span>` };
+        case "banner_mono": return { style: `${base}width:${width};aspect-ratio:16/9;color:#fff`, html: `<span>${esc(app.name)}</span>` };
+        default: return { style: `${base}width:${width};aspect-ratio:16/9;color:#fff`, html: `<span style="font-size:1.6em;font-weight:700">${letter}</span>` };
+    }
+}
+function homeGeometry() {
+    const across = ROW_SIZES.find((x) => x[0] === P.row_size)[2];
+    const tileW = (864 - 16 * (across - 1)) / across;
+    const tileH = tileW * 9 / 16;
+    const showsHidden = P.row_show !== "always";
+    const appsTop = HOME.appsTop + (showsHidden && P.row_drop ? 120 : 0) - (across === 4 ? 40 : across === 6 ? 16 : 0);
+    const count = Math.min(appsInRow().length + 1, across);
+    const rowW = count * tileW + (count - 1) * 16;
+    const left = 48 + (P.row_align === "left" ? 0 : P.row_align === "centre" ? (864 - rowW) / 2 : 864 - rowW);
+    return { across, tileW, tileH, appsTop, showsHidden, rowW, left, namesH: P.names === "never" ? 0 : 20 };
+}
+function renderHome() {
+    const g = homeGeometry();
+    const now = new Date();
+    const time = P.time_fmt ? formatDate(P.time_fmt, now) : formatDate("h:mm", now);
+    const date = P.date_fmt ? formatDate(P.date_fmt, now) : formatDate("EEEE, d MMMM", now);
+    const face = P.clock_style === "bold" ? "font-weight:700" : P.clock_style === "serif" ? "font-family:'Roboto Serif',Georgia,serif;font-weight:300" : "font-weight:300";
+    const apps = [...appsInRow(), { pkg: "all", name: "All apps", colour: "#fff" }];
+    const tiles = apps.map((a, i) => {
+        const f = a.pkg === "all"
+            ? { style: `background:rgba(255,255,255,${P.glass_style === "frosted" ? .2 : .12});width:100%;aspect-ratio:16/9`, html: ms("apps") }
+            : appFace(a, P.icon_style, "100%");
+        const showName = P.names === "always" || (P.names === "focus" && i === 0);
+        return `<div class="tile" style="width:${g.tileW}px"><div class="face" style="${f.style};font-size:${g.tileW / 6}px">${f.html}</div>
+            ${P.names === "never" ? "" : `<div class="name" style="visibility:${showName ? "visible" : "hidden"}">${esc(a.name)}</div>`}</div>`;
+    }).join("");
+    const cards = SHOWS.map((s) => `<div class="card" style="background:${s.g}">
+        <span class="mark" style="${P.cw_colour ? "background:#fff;color:#111" : ""}">${esc(s.src)}</span></div>`).join("");
+    const glass = P.glass_style === "frosted" ? "" : "background:#2a2c30;backdrop-filter:none;";
+    document.getElementById("home").innerHTML = `
+        <div class="wall" style="background:${wallpaperLook()}"></div>
+        <div class="clock"><div class="time" style="font-size:${P.clock_size}px;${face}">${esc(time)}</div>
+            <div class="date">${esc(date)}${P.weather ? ` · ☁ ${P.wx_unit === "f" ? "54°F" : "12°C"}` : ""}</div></div>
+        ${P.isl_on ? `<div class="cue" style="${glass}">${ms("music_note", true)} Strangers · Sigrid</div>` : ""}
+        <div class="ctl" style="${glass}">${ms("tune")}</div>
+        <div class="apps" style="top:${g.appsTop}px;left:${g.left}px;right:auto">${tiles}</div>
+        ${g.showsHidden ? "" : `<div class="shows" style="top:${HOME.showsTop}px"><div class="title">${esc(rowName())}</div><div class="cards">${cards}</div></div>`}`;
+}
+
+/** The spotlight: the part of the home screen the focused row's section changes stays clear. */
+function renderSpot(page, row) {
+    const area = row?.area !== undefined ? row.area : page.area;
+    const g = homeGeometry();
+    const rects = {
+        all: [-16, -16, 992, 572],
+        clock: [34, 26, 260 + (P.clock_size - 38) * 2, 52 + P.clock_size + 26],
+        apps: [g.left - 14, g.appsTop - 10, g.rowW + 28, g.tileH + g.namesH + 27],
+        shows: g.showsHidden ? null : [34, HOME.showsTop - 10, 940, 160],
+    };
+    const r = area ? rects[area] : null;
+    const spot = document.getElementById("spot");
+    if (r) {
+        Object.assign(spot.style, { left: `${r[0]}px`, top: `${r[1]}px`, width: `${r[2]}px`, height: `${r[3]}px` });
+    } else {
+        // An even dim: the window shrinks to nothing where it was.
+        const left = parseFloat(spot.style.left || 480) + parseFloat(spot.style.width || 0) / 2;
+        const top = parseFloat(spot.style.top || 270) + parseFloat(spot.style.height || 0) / 2;
+        Object.assign(spot.style, { left: `${left}px`, top: `${top}px`, width: "0px", height: "0px" });
+    }
+}
+
+/* ---------- Side panels: map, inspector, notes ---------- */
+
+function pathTo(id, tree = MAP, trail = []) {
+    for (const [pid, , , kids] of tree) {
+        const next = [...trail, pid];
+        if (pid === id) return next;
+        if (kids) {
+            const found = pathTo(id, kids, next);
+            if (found) return found;
+        }
+    }
+    return null;
+}
+function jump(id, rowId = null) {
+    const path = pathTo(id) || ["main"];
+    stack = path.map((pid) => ({ id: pid, arg: SAMPLE_ARGS[pid] ?? null, focus: 0 }));
+    panelOpen = true;
+    popupState = null;
+    if (rowId) {
+        const s = here();
+        const rows = PAGES[s.id](s.arg).rows.filter(Boolean);
+        const i = rows.findIndex((r) => r.id === rowId);
+        if (i >= 0) s.focus = i;
+    }
+    render();
+}
+function renderMap() {
+    const counts = {};
+    for (const n of Object.values(notes)) if (n.text) counts[n.page] = (counts[n.page] || 0) + 1;
+    const ids = stack.map((s) => s.id);
+    const walk = (tree, depth) => tree.map(([id, name, icon, kids]) => {
+        const c = counts[id] ? `<span class="count">${counts[id]}</span>` : "";
+        return `<li><a data-page="${id}" class="${ids[ids.length - 1] === id ? "here" : ""}" style="--depth:${depth}">${icon ? ms(icon) : ""}${esc(name)}${c}</a>
+            ${kids ? `<ul>${walk(kids, depth + 1)}</ul>` : ""}</li>`;
+    }).join("");
+    document.getElementById("map").innerHTML = `<h3>Pages</h3><ul>${walk(MAP, 0)}</ul>`;
+}
+const ISSUES = [
+    { text: "Glass help still describes a <b>Clear</b> option. Only Off and Frosted exist (<code>GLASS_STYLES</code>).", page: "style", row: "glass" },
+    { text: "Style's help says <i>Hold OK on a top-bar icon to edit the top bar</i>, but the top bar now has one icon (the control center).", page: "main", row: "section:style" },
+    { text: "Timers' help says <i>You can add Timers to the top bar</i>: the same top-bar change.", page: "cue", row: "isl_timers" },
+    { text: "<code>section_appearance</code> (<i>Wallpaper &amp; theme</i>) and <code>help_appearance</code> are still in strings.xml but unused: Wallpaper became the card and Style its own section." },
+];
+function renderSide() {
+    renderMap();
+    const r = popupState ? null : current.rows[here().focus];
+    const page = current.page;
+    const rowsHtml = [
+        ["Page", `${esc(page.title)} <code>${esc(pageKey(here()))}</code>`],
+        page.fn && ["Page fn", `<code>${esc(page.fn)}</code>`],
+        r && ["Row", esc(r.t)],
+        r?.id && ["Row id", `<code>${esc(r.id)}</code>`],
+        r?.pref && ["Pref key", `<code>${esc(r.pref)}</code>`],
+        r?.fn && ["Kotlin", `<code>${esc(r.fn)}</code>`],
+        r?.str && ["String", `<code>R.string.${esc(r.str)}</code>`],
+        r?.cond && ["Shown if", `<code>${esc(r.cond)}</code>`],
+        r?.note && ["Note", esc(r.note)],
+    ].filter(Boolean);
+    document.getElementById("inspect").innerHTML = rowsHtml.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    document.getElementById("issue").innerHTML = r?.issue ? `<div class="issue">${esc(r.issue)}</div>` : "";
+    const box = document.getElementById("noteBox");
+    document.getElementById("noteFor").textContent = r ? `${crumbs()} › ${r.t}` : "—";
+    if (document.activeElement !== box) box.value = r ? notes[noteKey(r)]?.text ?? "" : "";
+    box.disabled = !r;
+    const list = Object.entries(notes).filter(([, n]) => n.text);
+    document.getElementById("notesList").innerHTML = list.length
+        ? list.map(([k, n]) => `<div class="n" data-note="${esc(k)}"><small>${esc(n.path)}</small><b>${esc(n.row)}</b>${esc(n.text)}</div>`).join("")
+        : `<div style="color:var(--chrome-dim)">No notes yet.</div>`;
+    document.getElementById("issues").innerHTML = ISSUES.map((x, k) => `<div class="issue${x.page ? " link" : ""}" data-issue="${k}">${x.text}</div>`).join("");
+}
+const crumbs = () => stack.map((s) => PAGES[s.id](s.arg ?? SAMPLE_ARGS[s.id]).title).join(" › ");
+const noteKey = (r) => `${pageKey(here())}::${r.id ?? r.t}`;
+
+function exportMarkdown() {
+    const groups = {};
+    for (const n of Object.values(notes)) {
+        if (!n.text) continue;
+        (groups[n.path] ||= []).push(n);
+    }
+    let md = `# Plume settings review notes\n\nFrom prototype/settings.html, ${new Date().toISOString().slice(0, 10)}. Device: ${E.kind}.\n`;
+    for (const [path, list] of Object.entries(groups)) {
+        md += `\n## ${path}\n\n`;
+        for (const n of list) md += `- **${n.row}**${n.pref ? ` (\`${n.pref}\`)` : ""}${n.fn ? ` · \`${n.fn}\`` : ""}\n  ${n.text.replace(/\n/g, "\n  ")}\n`;
+    }
+    return md;
+}
+
+/* ===================================================================================================
+ * Input: keys (the remote) and clicks.
+ * =================================================================================================== */
+
+/** Focus movement. Tiles that sit together form a grid: Left and Right move across it, Up and Down by a line. */
+function move(dir) {
+    const { rows, page } = current;
+    const s = here();
+    const idx = rows.map((r, i) => (focusable(r) ? i : -1)).filter((i) => i >= 0);
+    if (!idx.length) return;
+    const r = rows[s.focus];
+    const cols = page.cols || 2;
+    if (r?.tile) {
+        let start = s.focus;
+        while (start > 0 && rows[start - 1].tile) start--;
+        let end = s.focus;
+        while (end < rows.length - 1 && rows[end + 1].tile) end++;
+        const pos = s.focus - start;
+        const len = end - start + 1;
+        if (dir === "left" && pos % cols > 0) return void (s.focus -= 1);
+        if (dir === "right" && pos % cols < cols - 1 && pos + 1 < len) return void (s.focus += 1);
+        if (dir === "left" || dir === "right") return;
+        if (dir === "up" && pos >= cols) return void (s.focus -= cols);
+        if (dir === "down" && pos + cols < len) return void (s.focus += cols);
+        if (dir === "down" && Math.floor(pos / cols) < Math.floor((len - 1) / cols)) return void (s.focus = end);
+        s.focus = dir === "up" ? start : end; // leave the grid from its edge
+    }
+    if (dir === "left" || dir === "right") {
+        if (r?.step) r.step(dir === "left" ? -1 : 1);
+        return;
+    }
+    const k = idx.indexOf(s.focus);
+    s.focus = idx[(k + (dir === "down" ? 1 : -1) + idx.length) % idx.length];
+}
+
+function ok() {
+    const r = current.rows[here().focus];
+    if (r?.field) return r.enter ? r.enter() : move("down");
+    r?.ok?.();
+}
+
+function handleKey(e) {
+    const tag = document.activeElement?.tagName;
+    const inStageInput = document.activeElement?.closest?.("#stage") && tag === "INPUT";
+    if ((tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") && !inStageInput) {
+        if (e.key === "Escape") document.activeElement.blur();
+        return;
+    }
+    const keys = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+    if (inStageInput && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return; // move the caret
+    if (!panelOpen) {
+        if (e.key === "Enter" || e.key === "s") {
+            panelOpen = true;
+            e.preventDefault();
+            render();
+        }
+        return;
+    }
+    if (popupState) {
+        const p = popupState;
+        if (keys[e.key] === "up" || keys[e.key] === "down") p.focus = (p.focus + (keys[e.key] === "down" ? 1 : -1) + p.buttons.length) % p.buttons.length;
+        else if (e.key === "Enter") {
+            const fn = p.buttons[p.focus][1];
+            popupState = null;
+            fn();
+        } else if (e.key === "Escape" || e.key === "Backspace") popupState = null;
+        else return;
+        e.preventDefault();
+        return render();
+    }
+    if (keys[e.key]) move(keys[e.key]);
+    else if (e.key === "Enter") ok();
+    else if (e.key === "Escape" || (e.key === "Backspace" && !inStageInput)) back();
+    else if ((e.key === "n" || e.key === "N") && !inStageInput) {
+        e.preventDefault();
+        document.getElementById("noteBox").focus();
+        return;
+    } else return;
+    e.preventDefault();
+    render();
+}
+document.addEventListener("keydown", handleKey);
+
+document.getElementById("stage").addEventListener("click", (e) => {
+    if (!panelOpen) {
+        panelOpen = true;
+        return render();
+    }
+    const b = e.target.closest("[data-b]");
+    if (b && popupState) {
+        const fn = popupState.buttons[+b.dataset.b][1];
+        popupState = null;
+        fn();
+        return render();
+    }
+    const el = e.target.closest("[data-i]");
+    if (!el) return;
+    const i = +el.dataset.i;
+    const r = current.rows[i];
+    here().focus = i;
+    // A click on a choice picks it; elsewhere a click is focus plus OK.
+    const opt = e.target.closest("[data-opt]");
+    if (opt && r.opts) {
+        const target = r.opts[+opt.dataset.opt].v;
+        let guard = r.opts.length;
+        while (P[r.pref] !== target && guard--) r.step(1);
+    } else if (!r.field) {
+        r.ok?.();
+    }
+    render();
+});
+document.getElementById("stage").addEventListener("input", (e) => {
+    const key = e.target.dataset?.key;
+    if (!key) return;
+    fieldValues[key] = e.target.value;
+    const row = current.rows.find((r) => r.key === key);
+    if (row?.live) {
+        // Redraw only the preview so the caret stays put.
+        const page = PAGES[here().id](here().arg);
+        const preview = page.rows.find((r) => r.id === "preview");
+        const el = [...document.querySelectorAll("#list .text")].find((t) => t.textContent.startsWith("Preview:"));
+        if (el && preview) el.textContent = preview.t;
+    }
+});
+
+document.getElementById("map").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-page]");
+    if (a) jump(a.dataset.page);
+});
+document.getElementById("issues").addEventListener("click", (e) => {
+    const x = ISSUES[+e.target.closest("[data-issue]")?.dataset.issue];
+    if (x?.page) jump(x.page, x.row);
+});
+document.getElementById("notesList").addEventListener("click", (e) => {
+    const n = notes[e.target.closest("[data-note]")?.dataset.note];
+    if (n) jump(n.page, n.rowId);
+});
+document.getElementById("noteBox").addEventListener("input", (e) => {
+    const r = current.rows[here().focus];
+    if (!r) return;
+    const k = noteKey(r);
+    if (e.target.value.trim()) {
+        notes[k] = { text: e.target.value, page: here().id, rowId: r.id, path: crumbs(), row: r.t, pref: r.pref, fn: r.fn };
+    } else {
+        delete notes[k];
+    }
+    saveNotes();
+    render(); // the note box keeps its text and focus (renderSide leaves a focused box alone)
+});
+document.getElementById("noteBox").addEventListener("blur", () => render());
+document.getElementById("exportMd").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([exportMarkdown()], { type: "text/markdown" }));
+    a.download = "plume-settings-notes.md";
+    a.click();
+});
+document.getElementById("copyMd").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(exportMarkdown());
+    toast("Notes copied as Markdown");
+});
+document.getElementById("clearNotes").addEventListener("click", () => {
+    if (!confirm("Delete every note?")) return;
+    notes = {};
+    saveNotes();
+    render();
+});
+
+/* Device switches */
+const kindSelect = document.getElementById("kind");
+kindSelect.value = E.kind;
+kindSelect.addEventListener("change", () => {
+    E.kind = kindSelect.value;
+    kindSelect.blur();
+    render();
+});
+for (const box of document.querySelectorAll("[data-env]")) {
+    box.checked = !!E[box.dataset.env];
+    box.addEventListener("change", () => {
+        E[box.dataset.env] = box.checked;
+        box.blur();
+        render();
+    });
+}
+function syncFlags() {
+    for (const box of document.querySelectorAll("[data-env]")) box.checked = !!E[box.dataset.env];
+}
+document.getElementById("reset").addEventListener("click", () => {
+    P = structuredClone(DEFAULTS);
+    E = structuredClone(ENV_DEFAULTS);
+    kindSelect.value = E.kind;
+    syncFlags();
+    stack = [{ id: "main", arg: null, focus: 1 }];
+    render();
+});
+
+/* The stage keeps the TV's 960x540 canvas and scales to the space between the side panels. */
+function fit() {
+    const wrap = document.getElementById("wrap");
+    const scale = Math.min((wrap.clientWidth - 40) / 960, (wrap.clientHeight - 40) / 540);
+    document.getElementById("stage").style.transform = `scale(${scale}) translate(-50%, -50%)`;
+}
+window.addEventListener("resize", fit);
+fit();
+
+const renderAndSync = () => {
+    render();
+    syncFlags();
+};
+// Rows can change device facts (Home opens Plume, Seerr, the Unsplash key): keep the switches in step.
+document.addEventListener("keyup", syncFlags);
+document.getElementById("stage").addEventListener("click", syncFlags);
+renderAndSync();
+</script>
+</body>
+</html>
