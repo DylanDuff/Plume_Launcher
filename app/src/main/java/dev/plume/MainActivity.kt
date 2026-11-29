@@ -5239,7 +5239,7 @@ class MainActivity : Activity() {
 
     /**
      * Hold OK on an app in All apps: put it at the front of the row (adding it if it was left out), change its picture,
-     * or open its App info. Those last two live here only; the home row's menu is about the row.
+     * open its App info, or uninstall it. Picture and App info live here only; the home row's menu is about the row.
      */
     private fun gridMenu(v: View, pkg: String) {
         val app = apps.firstOrNull { it.pkg == pkg }
@@ -5259,6 +5259,7 @@ class MainActivity : Activity() {
             if (pkg.startsWith(HDMI)) null else getString(R.string.app_info) to {
                 openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
             },
+            if (canUninstall(pkg)) getString(R.string.uninstall) to { uninstall(pkg) } else null,
         ))
     }
 
@@ -5527,6 +5528,8 @@ class MainActivity : Activity() {
         grabbed = v
         for (i in 0 until appRow.childCount) appRow.getChildAt(i).let { fadeTile(it, v != null && it !== v) }
         appsTitle.text = editHint(held = v != null)
+        // Laid out only once shown: build the line again at its real width, so the right side reaches the edge.
+        appsTitle.post { if (editing && grabbed === v) appsTitle.text = editHint(held = v != null) }
     }
 
     // The faded tiles' own image and text alphas, to put back. Their content fades, not the tile view, so no row-wide
@@ -5546,21 +5549,28 @@ class MainActivity : Activity() {
         walk(tile)
     }
 
-    /** The keys while editing, as key caps and arrows with a word each: what the next press does. */
+    /**
+     * The keys while editing, as key caps and arrows with a word each. What moves the tile sits on the left, over the
+     * row; OK and Back on the right, across from it (a spacer fills the line between them).
+     */
     private fun editHint(held: Boolean): CharSequence {
         val size = (appsTitle.textSize * 1.25f).toInt()
-        val text = SpannableStringBuilder()
-        fun icon(res: Int) = text.append(" ", KeyIcon(getDrawable(res)!!.mutate(), size), 0)
-        fun cap(key: String) = text.append(key, KeyCap(dp(1).toFloat(), dp(5).toFloat(), dp(2).toFloat(), dp(4).toFloat()), 0)
-        fun says(word: Int) = text.append(" ").append(getString(word)).append("     ")
-        if (held) {
-            icon(R.drawable.ms_chevron_left); icon(R.drawable.ms_chevron_right); says(R.string.edit_move)
-            cap(getString(R.string.edit_ok)); says(R.string.edit_place)
-        } else {
-            cap(getString(R.string.edit_ok)); says(R.string.edit_pick_up)
+        fun part(build: SpannableStringBuilder.() -> Unit) = SpannableStringBuilder().apply(build)
+        fun SpannableStringBuilder.icon(res: Int) = append(" ", KeyIcon(getDrawable(res)!!.mutate(), size), 0)
+        fun SpannableStringBuilder.cap(key: Int) =
+            append(getString(key), KeyCap(dp(1).toFloat(), dp(5).toFloat(), dp(2).toFloat(), dp(4).toFloat(), scale = .8f), 0)
+        fun SpannableStringBuilder.says(word: Int) = append(" ").append(getString(word))
+        val left = part {
+            if (held) { icon(R.drawable.ms_chevron_left); icon(R.drawable.ms_chevron_right); says(R.string.edit_move) }
+            else { cap(R.string.edit_ok); says(R.string.edit_pick_up) }
         }
-        cap(getString(R.string.edit_back)); says(R.string.done)
-        return text.trimEnd()
+        val right = part {
+            if (held) { cap(R.string.edit_ok); says(R.string.edit_place); append("      ") }
+            cap(R.string.edit_back); says(R.string.done)
+        }
+        val room = appsTitle.width - appsTitle.paddingLeft - appsTitle.paddingRight -
+            android.text.Layout.getDesiredWidth(left, appsTitle.paint) - android.text.Layout.getDesiredWidth(right, appsTitle.paint)
+        return SpannableStringBuilder(left).append(" ", KeyIcon(android.graphics.drawable.ColorDrawable(0), maxOf(dp(24), room.toInt() - 1)), 0).append(right)
     }
 
     private fun endEdit() {

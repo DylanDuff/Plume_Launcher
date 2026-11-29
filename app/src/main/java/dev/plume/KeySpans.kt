@@ -11,13 +11,25 @@ import android.text.style.ReplacementSpan
  * ("OK", "Back") in an outlined key, [KeyIcon] draws an icon (the arrows) centred on the text. Both take the text's
  * colour, so they follow the home screen's ink.
  */
-internal class KeyCap(private val stroke: Float, private val padX: Float, private val padY: Float, private val radius: Float) : ReplacementSpan() {
+internal class KeyCap(private val stroke: Float, private val padX: Float, private val padY: Float, private val radius: Float,
+                      private val scale: Float = 1f) : ReplacementSpan() {
     private val box = RectF()
 
-    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int =
-        (paint.measureText(text, start, end) + padX * 2 + stroke * 2).toInt()
+    /** The key's word is drawn a little smaller than the text around it ([scale]). */
+    private inline fun <T> scaled(paint: Paint, block: () -> T): T {
+        val size = paint.textSize
+        paint.textSize = size * scale
+        return try { block() } finally { paint.textSize = size }
+    }
 
-    override fun draw(c: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int =
+        scaled(paint) { (paint.measureText(text, start, end) + padX * 2 + stroke * 2).toInt() }
+
+    override fun draw(c: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) =
+        scaled(paint) { drawCap(c, text, start, end, x, y, paint) }
+
+    private fun drawCap(c: Canvas, text: CharSequence, start: Int, end: Int, x: Float, y: Int, paint: Paint) {
+        // The smaller word keeps the surrounding text's baseline, so it reads as part of the line.
         val m = paint.fontMetrics
         val width = paint.measureText(text, start, end)
         box.set(x + stroke / 2, y + m.ascent - padY, x + width + padX * 2 + stroke * 1.5f, y + m.descent + padY)
