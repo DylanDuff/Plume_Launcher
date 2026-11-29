@@ -20,15 +20,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * What plays now, at the top of the control center: the album art blurred behind the card, the art and the title over
- * it, a thin progress line, and previous, play/pause and next as their own buttons. Over the art everything is white on
+ * What plays now, at the top of the control center: the album art, only blurred behind the card, the title and artist
+ * over it, a thin progress line, and previous, play/pause and next as their own buttons. Over the art everything is white on
  * a darkened picture, whatever the panel's ink; without art it sits on the panel's usual card fill.
  *
  * Sized to fit the panel's one screen of height with the header, the grid and the timer card (see [HEIGHT]).
  */
 internal class ControlMedia(private val h: ControlHost, private val tile: ControlTile, private val player: () -> MediaController?) {
     private val backdrop = ImageView(h.context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-    private val art = ImageView(h.context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; rounded(this, ART_RADIUS) }
     private val title = text(13f, true)
     private val sub = text(11f, false)
     private val progress = View(h.context)
@@ -50,14 +49,12 @@ internal class ControlMedia(private val h: ControlHost, private val tile: Contro
             orientation = LinearLayout.VERTICAL
             setPadding(h.dp(10), h.dp(10), h.dp(10), h.dp(6))
             addView(LinearLayout(h.context).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(art, LinearLayout.LayoutParams(h.dp(ART), h.dp(ART)).apply { marginEnd = h.dp(10) })
-                addView(LinearLayout(h.context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    addView(title)
-                    addView(sub)
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            })
+                setPadding(h.dp(4), 0, h.dp(4), 0)
+                addView(title)
+                addView(sub)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(TEXT)))
             addView(LinearLayout(h.context).apply {
                 gravity = Gravity.CENTER
                 buttons.forEachIndexed { i, b ->
@@ -87,8 +84,6 @@ internal class ControlMedia(private val h: ControlHost, private val tile: Contro
         if (picture !== artShown) {
             artShown = picture
             onArt = picture != null
-            art.setImageBitmap(picture)
-            art.visibility = if (picture != null) View.VISIBLE else View.GONE
             backdrop.setImageBitmap(picture?.let { blurred(it) })
             // Darkened so white reads on any cover; the blur's colours still come through.
             backdrop.colorFilter = PorterDuffColorFilter(0x80000000.toInt(), PorterDuff.Mode.SRC_ATOP)
@@ -164,11 +159,10 @@ internal class ControlMedia(private val h: ControlHost, private val tile: Contro
     }
 
     companion object {
-        const val ART = 40
-        const val ART_RADIUS = 8
+        const val TEXT = 34 // the title over the artist
         const val PLAY = 36
         const val SKIP = 32
-        const val HEIGHT = 10 + ART + 2 + PLAY + 6 // dp
+        const val HEIGHT = 10 + TEXT + 2 + PLAY + 6 // dp
 
         /** A cover blurred small, as only its colours should show; the view scales it up, smooth. */
         private fun blurred(src: Bitmap): Bitmap {

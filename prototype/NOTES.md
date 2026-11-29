@@ -94,7 +94,7 @@ Started 2026-11-29, made in the app and the prototype together.
 - [x] Appearance: Clock & Weather sits below Glass.
 - [x] Shade: no footer (the Plume label is gone); power joins the header: power, Plume Settings, Settings.
 - [x] Shade: what plays now sits at the top (under the header) while something plays (`ControlMedia`): blurred,
-  darkened cover behind, art + title + artist, a progress line, and previous / play-pause / next as buttons.
+  darkened cover behind (no artwork thumbnail), title + artist, a progress line, and previous / play-pause / next as buttons.
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).
