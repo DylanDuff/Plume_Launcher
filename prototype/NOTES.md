@@ -59,7 +59,7 @@ Started 2026-11-29, made in the app and the prototype together.
   Rearrange Apps is dropped from Apps Row.
 - [x] **Hold menus**: the home row's is Move, Remove from Row, Uninstall. All Apps gets its own (holding OK used to
   pin the app straight away): Add to Home (Move to Front when it's already there), Change Picture, App Info, Uninstall.
-- [x] Apps Row: App Names sits under Icon Pack (Choose Apps, Show Inputs, Order, Icon Style, Icon Pack, App Names,
+- [x] Apps Row: App Names sits above Icon Pack (Choose Apps, Show Inputs, Order, Icon Style, App Names, Icon Pack,
   Size, Position).
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
