@@ -34,7 +34,7 @@ on slow TVs). Do not add libraries.
 - Sources: Android TV Watch Next plus other apps' preview channels (`TvContract`), read with
   `READ_TV_LISTINGS`. `programColumns()` must list columns explicitly (some TVs lack `split_id`).
 - `cards_rows` pref: `mixed` (one row), `title` (one row, Left/Right on the title switches source),
-  `stack` (Per channel, the default). See `ShowRows`. The row's name always comes from its apps (no Row Name setting).
+  `stack` (A Row per Source, the default; the setting is labelled Grouping). See `ShowRows`. The row's name always comes from its apps (no Row Name setting).
 - Per channel: the first source fills the shows row; every other source is a stacked row in `@id/stack`,
   inflated from `shows_row.xml` (ids cleared). `HomeScroll` wraps the one-screen `content` plus the stack,
   keeps `content` exactly one screen tall, and glides so the focused stacked row sits at `anchor`. Only the
@@ -113,7 +113,7 @@ on slow TVs). Do not add libraries.
   `/{movie|tv}/{tmdbId}/ratings`. Only cards with a TvContract type of movie or TV (`Prog.kind`) and one clear match
   (`Seerr.match`, year when given) get a score; answers are cached in the `seerr` prefs (14 days found, 2 days none).
   The score goes on the focused card's detail line only (`rating`/`scoreLine`), as Google TV shows it.
-- **Seerr trending row**: `seerrTrending` adds a `SEERR_TRENDING` source in `splitCards` (By title / Per channel only),
+- **Seerr trending row**: `seerrTrending` adds a `SEERR_TRENDING` source in `splitCards` (`title` / `stack` Grouping only),
   from `Seerr.trending` (released titles, TMDB backdrops). It never blocks the query: the last list is returned and a new
   one fetched in the background every `TREND_MS`, redrawing the rows. Its cards carry `tmdb`, so scores skip the search;
   they have no intent and open nothing yet. `group = "ch:seerr"` so Hide reads "Hide this show".
