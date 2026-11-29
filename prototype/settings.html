@@ -126,10 +126,10 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 .row.lit { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 3px 6px rgba(0,0,0,.08); }
 .line { display: flex; align-items: center; }
 .line > .ms { font-size: 24px; width: 24px; margin-right: 16px; color: var(--icon); }
-/* The wallpaper row: its picture fills the row's height, 5dp in from the plate's top, bottom and left edges,
-   with corners concentric to the plate's (12 - 5). */
-.row.has-swatch { padding: 5px 16px 5px 5px; }
-.swatch { width: 58px; height: 58px; margin-right: 14px; border-radius: 7px; flex: none; background-size: cover !important; background-position: center !important; }
+/* The wallpaper row: a 16:9 preview where the chevron would be, filling the row's height 5dp in from the plate's
+   top, bottom and right edges, with corners concentric to the plate's (12 - 5). */
+.row.has-preview { padding: 5px 5px 5px 16px; }
+.preview { width: 103px; height: 58px; border-radius: 7px; flex: none; background-size: cover !important; background-position: center !important; }
 .lit .line > .ms { color: var(--focus); }
 .texts { flex: 1; min-width: 0; }
 .name { font-size: 16px; color: var(--rest); transition: color .16s; }
@@ -617,7 +617,7 @@ function autoNote() {
 /* ===================================================================================================
  * Row constructors. A row is a plain object:
  *   t (title), icon, sub (second line), value (text), chev (ends in ›), check (✓), sw (switch on/off),
- *   opts + picked (choices), art ("size" | "position"), swatch (a picture in place of the icon), tile, field, header, text,
+ *   opts + picked (choices), art ("size" | "position"), preview (a 16:9 picture in place of the chevron), tile, field, header, text,
  *   ok() for OK, step(d) for Left/Right, and help (the line under the list).
  * =================================================================================================== */
 
@@ -815,7 +815,7 @@ const PAGES = {
         rows: [
             !E.home && !E.homeOff && nav("finish_setup", "Finish setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
             header("Home screen"),
-            nav("wallpaper", "Wallpaper", { swatch: wallpaperLook(), sub: wallpaperName(), chev: true, help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
+            nav("wallpaper", "Wallpaper", { icon: "wallpaper", sub: wallpaperName(), preview: wallpaperLook(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") }),
             ...["clock", "apps", "shows", "cue", "style", "screensaver"].map(sectionRow),
             header("TV"),
             sectionRow("remote"),
@@ -1361,11 +1361,11 @@ function rowHtml(r, i, lit) {
         if (r.chev) end += ms("chevron_right");
     }
     if (r.ext) end += ms("open_in_new", false, "ext");
+    if (r.preview) end += `<div class="preview" style="background:${r.preview}"></div>`;
     const sub = r.sub ? `<div class="second">${esc(r.sub)}</div>` : "";
-    // The wallpaper row shows its picture, square and cropped to fill, where other rows have an icon.
-    const icon = r.swatch ? `<span class="swatch" style="background:${r.swatch}"></span>` : r.icon ? ms(r.icon, lit) : "";
+    const icon = r.icon ? ms(r.icon, lit) : "";
     const name = r.wrap ? `<div class="name" style="font-size:15px;line-height:1.3">${esc(r.t)}</div>` : `<div class="name">${esc(r.t)}</div>`;
-    return `<div class="row${lit ? " lit" : ""}${sub ? " sub" : ""}${stacked ? " stacked" : ""}${r.swatch ? " has-swatch" : ""}" data-i="${i}">
+    return `<div class="row${lit ? " lit" : ""}${sub ? " sub" : ""}${stacked ? " stacked" : ""}${r.preview ? " has-preview" : ""}" data-i="${i}">
         <div class="line">${icon}<div class="texts">${name}${sub}</div>${end ? `<div class="end">${end}</div>` : ""}</div>${below}</div>`;
 }
 
@@ -1648,7 +1648,7 @@ const COMPONENTS = [
         items: [
             {
                 id: "wallrow", name: "Wallpaper row (main list)",
-                specimens: [{ label: "Wallpaper", r: { t: "Wallpaper", swatch: wall(), sub: "Photo of the day", chev: true } }],
+                specimens: [{ label: "Wallpaper", r: { t: "Wallpaper", icon: "wallpaper", preview: wall(), sub: "Photo of the day" } }],
             },
             {
                 id: "inuse", name: "In use card (Wallpaper page)",

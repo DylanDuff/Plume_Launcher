@@ -4,11 +4,10 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
-- 2026-11-29: Wallpaper is a normal row, first in the Home screen group (was the big card above it). In place of
-  the icon it shows a square of the wallpaper, cropped to fill: 58dp, filling the 68dp row 5dp in from the top,
-  bottom and left (radius 7, concentric with the plate's 12); name as the second line, chevron.
-  The main list's group title now sits at the top. In Kotlin: drop `heroRow`, give `RowStyle` a picture in place
-  of `icon`.
+- 2026-11-29: Wallpaper is a normal row, first in the Home screen group (was the big card above it), with the
+  wallpaper icon like its neighbours. In place of the chevron it shows a 16:9 preview cropped to fill: 103x58dp,
+  5dp in from the plate's top, bottom and right (radius 7, concentric with the plate's 12); name as the second
+  line. In Kotlin: drop `heroRow`; settingsRow takes the picture at its end (RowStyle.thumb, resized).
 - 2026-11-29: The prototype stays lean: the panel and a Components page only. Notes live here, not in the page.
 
 ## Open: parts that do the same job

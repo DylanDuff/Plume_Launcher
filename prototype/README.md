@@ -1,7 +1,8 @@
 # Settings prototype
 
 `settings.html` is a click-through mockup of Plume's settings panel (light theme, no glass) for discussing
-changes before rebuilding the real settings. Open it in a browser; no build. Fonts load from Google Fonts.
+changes before rebuilding the real settings. Open it in a browser, or run `python3 prototype/serve.py` for
+http://localhost:8765/ with live reload. No build; fonts load from Google Fonts.
 
 - Arrows move, Enter is OK, Esc is Back. Clicks work too.
 - **Components** (top right, or `settings.html#components`) shows every part the panel is built from, at rest
