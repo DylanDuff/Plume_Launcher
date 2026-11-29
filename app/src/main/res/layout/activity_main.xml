@@ -348,18 +348,19 @@
             android:paddingEnd="32dp"
             android:paddingBottom="10dp">
 
-            <!-- "Plume settings ›" above a section's title, so you know where Back goes. Its line stays (empty on the
-                 main list), so the title sits at the same height on every page. Header and help start 16dp in, where
-                 the rows' content starts. -->
+            <!-- "‹ Plume settings" above a sub-page's title, so you know where Back goes; with its own room above it.
+                 Header and help start 16dp in, where the rows' content starts (the chevron sits just before). -->
             <TextView
                 android:id="@+id/settingsCrumb"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:layout_marginBottom="4dp"
-                android:paddingStart="16dp"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
                 android:singleLine="true"
                 android:textSize="14sp"
-                android:visibility="invisible" />
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/settingsTitle"

@@ -47,7 +47,7 @@ Started 2026-11-29, made in the app and the prototype together.
   reads "<wallpaper> · <theme>". The Wallpaper row is no longer on the main list.
 - [x] Main list order: Appearance, Clock & Weather, Apps Row, Shows Row, Remotes, Screensaver, Cue, Permissions,
   Advanced (Remotes and Cue swapped).
-- [x] **Header and footer standardised**: crumb line always kept (empty on the main list) so the title never moves;
+- [x] **Header and footer standardised**: crumb ("‹ Plume Settings", chevron pointing back) only on sub-pages, with 10dp extra above it;
   crumb, title and help start 16dp in (the rows' content edge); panel padding 10 top and bottom, 32 sides (was 40/32/32, then 28/24, tightened after trying it); 20dp
   title → list, 12dp list → help; help always three lines. The list fades out under the header (16–28dp) and the
   help (28–32dp) only when there's more to scroll that way (app: ScrollView fading edge; prototype: CSS mask).

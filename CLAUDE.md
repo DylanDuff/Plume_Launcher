@@ -149,7 +149,7 @@ on slow TVs). Do not add libraries.
   comes from the TV. Size and Position keep picture choices (`ROW_ART`, Left/Right). OK never changes a choice.
 - Permissions has every access Plume asks for, each with what depends on it; a feature missing one says so in its
   second line (`subs`, `needs_*` strings) rather than offering the grant itself.
-- Panel header and footer: the crumb keeps its line (INVISIBLE, never GONE) so the title doesn't move; the help is
+- Panel header and footer: the crumb ("‹ Parent", chevron icon before) shows on sub-pages only, with 10dp extra above; the help is
   always three lines; the list's ScrollView fades its edges (a fading edge, drawn only where there's more to scroll).
 - Design changes are discussed in `prototype/` first: `prototype/NOTES.md` holds decisions and the batch checklist.
 

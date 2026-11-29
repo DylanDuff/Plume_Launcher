@@ -80,9 +80,11 @@ body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #
 #head.slide-l, #list.slide-l { animation: slideL .2s cubic-bezier(0,0,.2,1); }
 @keyframes slideR { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes slideL { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
-/* Header: the crumb line always keeps its place (empty on the main list), so the title sits at the same height on
-   every page. Crumb, title and help start 16dp in, where the rows' content starts. */
-#crumb { font-size: 14px; line-height: 18px; height: 18px; padding-left: 16px; color: var(--value); margin-bottom: 4px; }
+/* Header: "‹ Plume Settings" on sub-pages only, with its own room above it, so the main list's title can sit close
+   to the top. Title and help start 16dp in, where the rows' content starts; the crumb's chevron sits just before. */
+#crumb { font-size: 14px; line-height: 18px; padding-left: 12px; color: var(--value); margin: 10px 0 4px; display: flex; align-items: center; gap: 2px; }
+#crumb:empty { display: none; }
+#crumb .ms { font-size: 18px; }
 #title { font-size: 24px; line-height: 30px; font-weight: 500; padding-left: 16px; color: var(--focus); }
 #scroll {
     flex: 1;
@@ -1350,8 +1352,7 @@ function render() {
     if (page.full) {
         renderFull(page, rows, s.focus);
     } else {
-        document.getElementById("crumb").textContent = page.crumb ? `${page.crumb}  ›` : "";
-        // The crumb's line stays, empty on the main list, so the title never moves.
+        document.getElementById("crumb").innerHTML = page.crumb ? `${ms("chevron_left")}${esc(page.crumb)}` : "";
         document.getElementById("title").textContent = page.title;
         document.getElementById("list").innerHTML = listHtml(rows, s.focus, page);
         for (const id of ["head", "list"]) {

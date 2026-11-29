@@ -4069,8 +4069,12 @@ class MainActivity : Activity() {
         }
         findViewById<TextView>(R.id.settingsTitle).text = title
         findViewById<TextView>(R.id.settingsCrumb).apply {
-            text = crumb?.let { "$it  ›" }
-            visibility = if (crumb == null) View.INVISIBLE else View.VISIBLE // its line stays, so the title never moves
+            // "‹ Plume Settings": where Back goes, the chevron pointing back. Only sub-pages have one; it brings its own
+            // room above it, so the main list's title can sit close to the top.
+            text = crumb
+            setCompoundDrawablesRelative(arrow(R.drawable.ms_chevron_left, currentTextColor), null, null, null)
+            compoundDrawablePadding = dp(2)
+            visibility = if (crumb == null) View.GONE else View.VISIBLE
         }
         showHelp(null)
         settingsList.removeAllViews()
