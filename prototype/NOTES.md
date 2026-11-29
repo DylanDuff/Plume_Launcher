@@ -4,6 +4,10 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **OK doesn't change a choice.** On rows with several options (chips, picture choices, the ‹ ›
+  value) only Left and Right step; OK does nothing. In Kotlin: those rows' actions stop calling `steps[k](1)`
+  (Theme, Glass, Order, Icon Style, Size, App Names, Position, When to Show, When Hidden, App Mark, Units, Clock
+  Style/Size, Cue's choices, Open YouTube With). Games → Show on Cue, which only OK cycles, needs Left/Right too.
 - 2026-11-29: **Style sits right under Wallpaper** in the Home screen group: Wallpaper, Style, Clock & Weather,
   Apps Row, Shows Row, Cue, Screensaver.
 - 2026-11-29: **Live Wallpapers groups scenes by provider** (NASA Earth, Apple Aerial, Amazon Fire TV), as the

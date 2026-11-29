@@ -631,7 +631,7 @@ function choice(id, t, pref, opts, extra = {}) {
         extra.after?.();
     };
     return {
-        id, t, pref, step, ok: () => step(1),
+        id, t, pref, step, ok: () => {}, // only Left and Right change a choice; OK does nothing
         opts: extra.plain ? null : opts.map((o) => ({ v: o[0], l: o[1], icon: typeof o[2] === "string" ? o[2] : null })),
         picked: P[pref], value: opts[index()][1], ...extra,
     };
