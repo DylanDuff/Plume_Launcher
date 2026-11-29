@@ -69,6 +69,10 @@ the network, and a failed fetch keeps the current picture and retries later (no 
   - Only files the shuffle fetched itself are deleted: a scene you picked yourself, scenes the Aerial Views
     screensaver uses, and your own uploads are never touched (track shuffle-owned files separately).
   - Before fetching a scene, check free space; if it's short, skip the fetch and keep the current scene.
+  - **Unused scenes are always deleted; there is no setting** (Delete Unused Scenes is gone). Scenes the
+    wallpaper no longer uses are cleared **when the settings panel closes**, not while it's open, so comparing
+    scenes doesn't mean downloading each one again. Your own videos and scenes the screensaver uses stay. In
+    Kotlin: the `video_keep_one` pref and row go; the clean-up moves to `closeLauncherSettings()`.
 
 ## Open: parts that do the same job
 

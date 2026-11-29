@@ -400,7 +400,7 @@ const DEFAULTS = {
     isl_alert_ms: 2, isl_sports: false, isl_wx_rain: false, pinned: ["nba:1"], teams: [], games_max: 2,
     screensaver: "gallery", ss_folder: "Holidays", aerial_down: ["nasa:0"], ss_delay: 15,
     settings_key: false, smooth_volume: false, recent_previews: false, keys: {},
-    wallpaper: "bing", wp_every: 30, video_keep_one: false, notes_seen: false,
+    wallpaper: "bing", wp_every: 30, notes_seen: false,
 };
 const ENV_DEFAULTS = {
     kind: "google", hdmi: true, seerr: false, home: true, homeOff: false, adb: false, debug: true, sdk30: true, stock: true,
@@ -882,7 +882,6 @@ const PAGES = {
             ...Object.entries(SCENE_GROUPS).map(([k, g]) => nav(`group:${k}`, g.name, { value: `${g.scenes.length}`, chev: true, ok: () => go("aerialGroup", k) })),
             nav("add_from_phone", "Add from Phone", { help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "video") }),
             pick("video:beach.mp4", "beach", P.wallpaper === "video:beach", () => setWallpaper("video:beach"), { sub: "Your video" }),
-            toggle("video_keep_one", "Delete Unused Scenes", "video_keep_one", { sub: "Your own videos and screensaver scenes stay" }),
             nav("remove_video", "Remove a Video…", { ok: () => toast("Lists your videos; OK asks to delete one") }),
         ],
     }),
