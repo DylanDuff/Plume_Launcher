@@ -838,8 +838,8 @@ const PAGES = {
         rows: [
             { id: "in_use", t: "In use", sub: wallpaperName(), thumb: wallpaperLook(), chev: true, help: "Press OK to see this wallpaper's options.", ok: () => go("wpCurrent") },
             header("Browse wallpapers"),
-            { id: "wall_my_photos", tile: true, t: "My Photos", icon: "photo_library", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpPhotos") },
-            { id: "aerial_views", tile: true, t: "Aerial Views", icon: "flight", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
+            { id: "wall_my_photos", tile: true, t: "Your photos", icon: "photo_library", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpPhotos") },
+            { id: "aerial_views", tile: true, t: "Live wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
             { id: "unsplash", tile: true, t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey") },
             { id: "bing_daily", tile: true, t: "Photo of the day", sub: P.wallpaper === "bing" ? "In use" : null, pic: wallpaperLook("bing"), help: "Press OK to try it. Press any button to come back.", ok: () => setWallpaper("bing") },
         ],
@@ -859,23 +859,23 @@ const PAGES = {
         rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); })),
     }),
     wpPhotos: () => ({
-        title: "My Photos",
+        title: "Your photos",
         rows: [
             nav("wall_tv_photos", "TV and USB photos", { sub: "Browse folders or make a slideshow", help: "A slideshow of the photos in a folder on this TV or a USB drive.", ok: () => go("wpFolders") }),
-            nav("my_uploads", "My uploads", { help: "The photos and videos you sent from your phone.", ok: () => go("wpUploads") }),
+            nav("my_uploads", "Your uploads", { help: "The photos and videos you sent from your phone.", ok: () => go("wpUploads") }),
             nav("add_from_phone", "Add from phone", { sub: "Scan a QR code to send photos or videos", help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "photo") }),
         ],
     }),
     wpFolders: () => ({
-        title: "Choose a folder",
+        title: "TV and USB photos",
         rows: FOLDERS.map((f) => pick(`folder:${f}`, f, P.wallpaper === `folder:${f}`, () => setWallpaper(`folder:${f}`), { help: "Press OK to open the folder." })),
     }),
     wpUploads: () => ({
-        title: "My uploads",
+        title: "Your uploads",
         rows: UPLOADS.map((u) => pick(`upload:${u}`, u, P.wallpaper === `photo:${u}`, () => setWallpaper(u.endsWith(".mp4") ? `video:${u}` : `photo:${u}`), { help: "Press OK to set this photo as wallpaper." })),
     }),
     phone: (kind) => ({
-        title: kind === "key" ? "Send from phone" : "Add from your phone",
+        title: kind === "key" ? "Send from phone" : "Add from phone",
         rows: [
             { id: "qr", text: true, html: `<div id="qr"></div>` },
             text(kind === "key" ? "Use trusted Wi-Fi. Scan the code, fill in the form on your phone, then select Done on the TV." : "Scan with your phone's camera, or open this address. Phone and TV must be on the same Wi-Fi.\nhttp://192.168.1.42:8080", { small: true }),
@@ -1657,7 +1657,7 @@ const COMPONENTS = [
             {
                 id: "wtile", name: "Wallpaper tile",
                 specimens: [
-                    { label: "Category (cover + caption icon)", html: (lit) => wtile(lit, { name: "My Photos", pic: wall("folder:x"), caption: "photo_library" }) },
+                    { label: "Category (cover + caption icon)", html: (lit) => wtile(lit, { name: "Your photos", pic: wall("folder:x"), caption: "photo_library" }) },
                     { label: "Chosen", html: (lit) => wtile(lit, { name: "Nature", pic: TOPICS[1][2], checked: true }) },
                     { label: "Icon tile (Access key)", html: (lit) => wtile(lit, { name: "Access key", icon: "key" }) },
                 ],

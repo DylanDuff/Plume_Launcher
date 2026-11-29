@@ -4,6 +4,12 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: Wallpaper labels. The video tile is **Live wallpapers** (tile and page; it holds your own videos
+  too). "Aerial Views" stays the screensaver's name for the downloaded scenes. **Your**, not My, everywhere:
+  Your photos, Your uploads. A row or tile's label is the title of the page it opens: TV and USB photos (was
+  "Choose a folder"), Add from phone (was "Add from your phone"). Strings: `aerial_views` on the wallpaper tile →
+  `video_wallpapers`; `wall_my_photos`, `my_uploads` reworded; `choose_folder` and `add_from_your_phone` titles
+  replaced by the labels that open them.
 - 2026-11-29: Wallpaper is a normal row, first in the Home screen group (was the big card above it), with the
   wallpaper icon like its neighbours. In place of the chevron it shows a 16:9 preview cropped to fill: 103x58dp,
   5dp in from the plate's top, bottom and right (radius 7, concentric with the plate's 12); name as the second
@@ -27,6 +33,14 @@ From the Components page. Nothing decided yet.
 - **Confirmations**: a popup in some places, a page with two rows in others.
 - **Send from phone**: two QR pages (size, corners, address shown or not, Done vs Cancel).
 - **Focus**: a white plate almost everywhere; photo tiles scale, changelog lines brighten, text fields show no plate.
+
+## Open: labels that don't match the page they open
+
+- In use → titled with the wallpaper's name (e.g. "Photo of the day").
+- Edit photos → opens TV and USB photos (folder) or the Unsplash topic.
+- Unsplash's Access key tile → opens a page titled Unsplash.
+- Updates → opens "What's new in 1.8".
+- Photo of the day applies at once while the other wallpaper tiles open a page; nothing on the tile says so.
 
 ## Open: polish
 
