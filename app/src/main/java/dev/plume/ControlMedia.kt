@@ -21,7 +21,7 @@ import android.widget.TextView
 
 /**
  * What plays now, at the top of the control center: the album art, only blurred behind the card, the title and artist
- * over it, a thin progress line, and previous, play/pause and next as their own buttons. Over the art everything is white on
+ * over it, small previous, play/pause and next buttons beside the artist, and a thin progress line. Over the art everything is white on
  * a darkened picture, whatever the panel's ink; without art it sits on the panel's usual card fill.
  *
  * Sized to fit the panel's one screen of height with the header, the grid and the timer card (see [HEIGHT]).
@@ -47,27 +47,23 @@ internal class ControlMedia(private val h: ControlHost, private val tile: Contro
         addView(backdrop, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         addView(LinearLayout(h.context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(h.dp(10), h.dp(10), h.dp(10), h.dp(6))
+            setPadding(h.dp(14), h.dp(10), h.dp(8), h.dp(BOTTOM))
+            addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(TITLE)).apply { marginEnd = h.dp(6) })
+            // The artist and app, with the buttons to their right.
             addView(LinearLayout(h.context).apply {
-                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(h.dp(4), 0, h.dp(4), 0)
-                addView(title)
-                addView(sub)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(TEXT)))
-            addView(LinearLayout(h.context).apply {
-                gravity = Gravity.CENTER
+                addView(sub, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = h.dp(6) })
                 buttons.forEachIndexed { i, b ->
                     val size = if (b === play) PLAY else SKIP
-                    addView(b, LinearLayout.LayoutParams(h.dp(size), h.dp(size)).apply { if (i > 0) marginStart = h.dp(18) })
+                    addView(b, LinearLayout.LayoutParams(h.dp(size), h.dp(size)).apply { if (i > 0) marginStart = h.dp(4) })
                 }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(PLAY)).apply { topMargin = h.dp(2) })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(PLAY)))
+            track.addView(progress, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(track, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(2)).apply {
+                topMargin = h.dp(GAP)
+                marginEnd = h.dp(6) // lines up with the text's right edge, as the left does
+            })
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        // The progress line along the bottom, inside the padding: it adds no height.
-        track.addView(progress, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
-        addView(track, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(2), Gravity.BOTTOM).apply {
-            setMargins(h.dp(12), 0, h.dp(12), h.dp(4))
-        })
     }
 
     /** Everything again from the player: called when built and every second while the panel is open. */
@@ -76,7 +72,11 @@ internal class ControlMedia(private val h: ControlHost, private val tile: Contro
         val meta = c?.metadata
         title.text = tile.title()
         val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
-        sub.text = listOfNotNull(artist, tile.status()).joinToString(" · ")
+        // Playing or paused is the button's to say: the line is the artist and the app.
+        val app = c?.packageName?.let { p ->
+            try { h.context.packageManager.getApplicationLabel(h.context.packageManager.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { null }
+        }
+        sub.text = listOfNotNull(artist, app).joinToString(" · ")
         val picture = meta?.let {
             it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: it.getBitmap(MediaMetadata.METADATA_KEY_ART)
                 ?: it.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
@@ -126,7 +126,7 @@ internal class ControlMedia(private val h: ControlHost, private val tile: Contro
         contentDescription = key
         isFocusable = true
         isClickable = true
-        addView(ImageView(h.context), FrameLayout.LayoutParams(h.dp(size * 9 / 20), h.dp(size * 9 / 20), Gravity.CENTER))
+        addView(ImageView(h.context), FrameLayout.LayoutParams(h.dp(size / 2), h.dp(size / 2), Gravity.CENTER))
         setOnClickListener { run(); postDelayed({ fill() }, 150) } // the player has changed its state by now
         setOnFocusChangeListener { v, focused -> paint(v as FrameLayout, focused) }
     }
@@ -159,10 +159,12 @@ internal class ControlMedia(private val h: ControlHost, private val tile: Contro
     }
 
     companion object {
-        const val TEXT = 34 // the title over the artist
-        const val PLAY = 36
-        const val SKIP = 32
-        const val HEIGHT = 10 + TEXT + 2 + PLAY + 6 // dp
+        const val TITLE = 18
+        const val GAP = 6 // between the buttons' line and the progress line
+        const val BOTTOM = 12 // under the progress line
+        const val PLAY = 30
+        const val SKIP = 26
+        const val HEIGHT = 10 + TITLE + PLAY + GAP + 2 + BOTTOM // dp
 
         /** A cover blurred small, as only its colours should show; the view scales it up, smooth. */
         private fun blurred(src: Bitmap): Bitmap {
