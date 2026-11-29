@@ -839,7 +839,7 @@ const PAGES = {
             { id: "sent_from_phone", tile: true, active: P.wallpaper.startsWith("photo:") || UPLOADS.some((u) => P.wallpaper === `video:${u.replace(/\.mp4$/, "")}`), t: "Sent from Phone", icon: "smartphone", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpUploads") },
             { id: "aerial_views", tile: true, active: P.wallpaper.startsWith("video:") && !UPLOADS.some((u) => P.wallpaper === `video:${u.replace(/\.mp4$/, "")}`), t: "Live Wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
             { id: "unsplash", tile: true, active: P.wallpaper.startsWith("unsplash"), t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey") },
-            { id: "bing_daily", tile: true, t: "Bing", active: P.wallpaper === "bing", pic: wallpaperLook("bing"), help: "Press OK to try it. Press any button to come back.", ok: () => setWallpaper("bing") },
+            { id: "bing_daily", tile: true, t: "Bing", active: P.wallpaper === "bing", pic: wallpaperLook("bing"), ok: () => go("bing") },
         ],
     }),
     photoEvery: () => ({
@@ -907,6 +907,15 @@ const PAGES = {
             ],
         };
     },
+
+    // Bing: what it is, and a button to use it, so pressing the tile never changes the wallpaper by itself.
+    bing: () => ({
+        title: "Bing",
+        rows: [
+            text("A new photo from Bing's home page every day.\nToday: Lofoten Islands, Norway", { small: true }),
+            pick("set_bing", "Set as Wallpaper", P.wallpaper === "bing", () => setWallpaper("bing")),
+        ],
+    }),
 
     /* Clock & weather */
     dateFormat: () => clockFormatPage("Date format", "date_fmt", DATE_PRESETS, "dateCustom"),
