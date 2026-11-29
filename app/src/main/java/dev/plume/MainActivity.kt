@@ -7013,7 +7013,7 @@ class MainActivity : Activity() {
             episode == null -> showFacts(i.year, i.seasons?.let { resources.getQuantityString(R.plurals.jf_seasons, it, it) }) // a show itself
             else -> listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }
         }
-        val sub = listOfNotNull(facts, left).joinToString(" - ")
+        val sub = listOfNotNull(facts, left).joinToString(" · ")
         val progress = if (i.runTicks > 0) (i.positionTicks * 100 / i.runTicks).toInt().coerceIn(0, 100) else 0
         // "ch:" so it reads as a row's card (Hide this show); the player's mark on it, as it opens there.
         return Prog(i.title, sub, progress, i.image, null, jellyfinPlayer(), "ch:jellyfin", if (i.movie) "movie" else "tv", i.year, jf = jellyfinId(i.id))
@@ -7453,7 +7453,7 @@ class MainActivity : Activity() {
                     else (titleSeason ?: season)?.let { getString(R.string.season_only, it) },
                     // Under a second in means "not really started": no "time left", no bar.
                     if (duration > 0 && position in 1000 until duration) timeLeft(duration - position) else null,
-                ).joinToString(" - ")
+                ).joinToString(" · ")
                 val progress = if (duration > 0 && position >= 1000) (position * 100 / duration).toInt().coerceIn(0, 100) else 0
                 val pkg = str("package_name")
                 val thumbnail = str("thumbnail_uri")
@@ -7766,7 +7766,7 @@ class MainActivity : Activity() {
     private val rating = HashSet<String>()
 
     /**
-     * The focused card's detail line ends with its Rotten Tomatoes score, as Google TV's does ("1 hr left • 🍅 94%"),
+     * The focused card's detail line starts with its Rotten Tomatoes score ("🍅 94% · 1 hr left"),
      * when Seerr is set up and finds the title; other cards show their line as it is. A score not known yet is looked
      * up once and appears when it comes, if the card still has focus.
      */
@@ -7810,7 +7810,7 @@ class MainActivity : Activity() {
     private fun rtScore() = if (Seerr.config(this) == null) "off" else prefs.getString("rt_score", "critics")!!
 
     /**
-     * [p]'s detail line, with [score] at its start before a dot: the critics' tomato or splat, or the audience's upright or
+     * [p]'s detail line, with [score] at its start, then a middle dot as between its other parts: the critics' tomato or splat, or the audience's upright or
      * spilled bucket.
      */
     private fun scoreLine(sub: TextView, p: Prog, score: Seerr.Score?) {
@@ -7827,7 +7827,7 @@ class MainActivity : Activity() {
             setSpan(android.text.style.ImageSpan(icon, if (Build.VERSION.SDK_INT >= 29) android.text.style.DynamicDrawableSpan.ALIGN_CENTER
                 else android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), 0, 1, 0)
             append(" ${score.percent}%")
-            if (p.sub.isNotEmpty()) append("  •  ${p.sub}")
+            if (p.sub.isNotEmpty()) append(" · ${p.sub}") // the one separator the whole line uses
         }
     }
 
