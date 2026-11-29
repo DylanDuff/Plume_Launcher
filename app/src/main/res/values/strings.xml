@@ -108,7 +108,7 @@
         <item quantity="other">Show %d again</item>
     </plurals>
     <string name="none_hidden">None hidden</string>
-    <string name="watch_next_tab">Watch Next</string>
+    <string name="watch_next_tab">Continue Watching</string>
     <string name="bottom_row">Shows Row</string>
     <string name="automatic">Automatic</string>
     <string name="all_on">All on</string>
@@ -190,7 +190,7 @@
     <string name="service_account">Account</string>
     <string name="seerr_set_up">Set up</string>
     <string name="jellyfin_help">Rows from your own Jellyfin server: Next Up and Recently Added. Enter its address, your user name and password. The TV keeps the sign-in Jellyfin gives back, not the password.</string>
-    <string name="help_jellyfin">Jellyfin\'s Next Up in Watch Next, and its Recently Added row, from your own Jellyfin server.</string>
+    <string name="help_jellyfin">Jellyfin\'s Next Up in Continue Watching, and its Recently Added row, from your own Jellyfin server.</string>
     <string name="jellyfin_url">Jellyfin address, e.g. http://192.168.1.10:8096</string>
     <string name="jellyfin_user">Jellyfin user name</string>
     <string name="jellyfin_password">Password</string>
@@ -202,8 +202,8 @@
         <item quantity="one">%d Season</item>
         <item quantity="other">%d Seasons</item>
     </plurals>
-    <string name="jf_next_up">Next Up in Watch Next</string>
-    <string name="help_jf_next_up">Adds the next episode of each show you are watching to the end of Watch Next.</string>
+    <string name="jf_next_up">Next Up in Continue Watching</string>
+    <string name="help_jf_next_up">Adds the next episode of each show you are watching to the end of Continue Watching.</string>
     <string name="jf_latest">Recently Added</string>
     <string name="help_jf_latest">The newest movies and episodes in your libraries, in place of your Jellyfin app\'s own Recently Added row.</string>
     <string name="jf_player">Jellyfin Player</string>

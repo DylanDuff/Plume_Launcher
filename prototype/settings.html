@@ -1025,7 +1025,7 @@ const PAGES = {
         if (pkg === "jellyfin") return {
             title: "Jellyfin",
             rows: [
-                toggle("jf_next", "Next Up in Watch Next", "jf_next", { help: "Adds the next episode of each show you are watching to the end of Watch Next." }),
+                toggle("jf_next", "Next Up in Continue Watching", "jf_next", { help: "Adds the next episode of each show you are watching to the end of Continue Watching." }),
                 toggle("jf_latest", "Recently Added", "jf_latest", { help: "The newest movies and episodes in your libraries, in place of your Jellyfin app's own Recently Added row." }),
                 nav("jf_account", "Account", { value: "dylan", chev: true, ok: () => toast("Opens the Jellyfin sign-in page") }),
             ],
