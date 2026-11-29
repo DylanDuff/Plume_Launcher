@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A tomato drawn for Plume in Solar's Linear manner (not Rotten Tomatoes' artwork, not part of Solar). -->
+<!-- Rotten Tomatoes Scores: the tomato's outline from Rotten Tomatoes' own logo SVG, drawn as a line (Solar's Linear manner), with a stem and leaves
+     drawn for Plume. Scaled into an 88x88 viewport so a 1.5dp line (5.5 units) stays inside. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:pathData="M12 7.5C16.6944 7.5 20.25 10.5 20.25 14.375C20.25 18.25 16.6944 21.25 12 21.25C7.30558 21.25 3.75 18.25 3.75 14.375C3.75 10.5 7.30558 7.5 12 7.5Z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.5"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M12 7.5V3.5M12 7.5C11 5.9 9.2 5.2 7.5 5.6M12 7.5C13 5.9 14.8 5.2 16.5 5.6"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.5"
-        android:strokeLineCap="round" />
+    android:viewportWidth="88"
+    android:viewportHeight="88">
+    <group android:translateX="5.5" android:translateY="18">
+        <path
+            android:pathData="M77.0137759,27.0426556 C76.2423237,14.6741909 69.9521992,5.42041494 60.4876349,0.246970954 C60.5414108,0.548381743 60.273195,0.925145228 59.9678008,0.791701245 C53.7772614,-1.91634855 43.2753527,6.84780083 35.9365975,2.25825726 C35.9917012,3.90539419 35.6700415,11.940249 24.3515353,12.4063071 C24.0843154,12.4172614 23.9372614,12.1443983 24.1062241,11.9512033 C25.619917,10.2247303 27.1482158,5.85360996 24.9507054,3.5233195 C20.2446473,7.74041494 17.5117012,9.32746888 8.48829876,7.23319502 C2.71103734,13.2740249 -0.562655602,21.5419087 0.08,31.8413278 C1.39120332,52.86639 21.0848133,64.8846473 40.9165145,63.6471369 C60.746888,62.4106224 78.3253112,48.0677178 77.0137759,27.0426556 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="5.5"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M36 2.3 C35.2 -1.5 33.4 -5 30.5 -7.5 M36 2.3 C30 -3.6 21.5 -4.6 15 -1.8 M36 2.3 C41.5 -3.6 50 -4.6 56.5 -1.8"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="5.5"
+            android:strokeLineCap="round" />
+    </group>
 </vector>
