@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">
 <style>
 /*
- * A white (no glass) replica of Plume's settings panel. The stage is the TV's 960x540dp canvas, 1 CSS px = 1 dp,
- * scaled to fit. Colours follow PanelInk for the light theme without glass: fg #111214 at fixed alphas.
+ * A white (no glass) mockup of Plume's settings panel, on the TV's 960x540dp canvas (1 CSS px = 1 dp, scaled to fit),
+ * and a page of the components it is built from. Colours follow PanelInk for the light theme without glass.
  */
 :root {
     --fg: 17, 18, 20;
@@ -21,24 +21,10 @@
     --focus: rgb(var(--fg));
     --icon: rgba(var(--fg), .65);
     --panel: #f2f3f5;
-    --chrome: #1b1d21;
-    --chrome-2: #24272c;
-    --chrome-line: #33373d;
-    --chrome-text: #d9dce1;
-    --chrome-dim: #8b9099;
-    --accent: #8ab4f8;
-    --note: #f6b100;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body {
-    font-family: Roboto, system-ui, sans-serif;
-    background: #111316;
-    color: var(--chrome-text);
-    display: grid;
-    grid-template-rows: auto 1fr;
-    overflow: hidden;
-}
+body { font-family: Roboto, system-ui, sans-serif; background: #111316; color: #d9dce1; overflow: hidden; }
 .ms {
     font-family: "Material Symbols Outlined";
     font-weight: normal;
@@ -54,139 +40,8 @@ body {
 }
 .ms.fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
 
-/* ---------- Tool chrome (outside the TV) ---------- */
-#bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    align-items: center;
-    padding: 8px 14px;
-    background: var(--chrome);
-    border-bottom: 1px solid var(--chrome-line);
-    font-size: 13px;
-}
-#bar strong { font-weight: 500; color: #fff; margin-right: 6px; }
-#bar label { display: inline-flex; align-items: center; gap: 5px; color: var(--chrome-text); cursor: pointer; }
-#bar select, #bar button, .side button {
-    background: var(--chrome-2);
-    color: var(--chrome-text);
-    border: 1px solid var(--chrome-line);
-    border-radius: 6px;
-    padding: 4px 9px;
-    font: inherit;
-    cursor: pointer;
-}
-#bar button:hover, .side button:hover { border-color: var(--chrome-dim); }
-#bar .sep { width: 1px; height: 18px; background: var(--chrome-line); }
-#bar details { position: relative; }
-#bar summary { cursor: pointer; color: var(--chrome-dim); }
-#bar details[open] .more {
-    position: absolute;
-    top: 26px;
-    left: 0;
-    z-index: 20;
-    background: var(--chrome);
-    border: 1px solid var(--chrome-line);
-    border-radius: 8px;
-    padding: 10px 12px;
-    display: grid;
-    gap: 7px;
-    width: 260px;
-    box-shadow: 0 8px 30px rgba(0,0,0,.5);
-}
-#bar .keys { margin-left: auto; color: var(--chrome-dim); font-size: 12px; }
-kbd {
-    font-family: "Roboto Mono", monospace;
-    font-size: 11px;
-    border: 1px solid var(--chrome-line);
-    border-bottom-width: 2px;
-    border-radius: 4px;
-    padding: 0 4px;
-    color: var(--chrome-text);
-}
-main { display: grid; grid-template-columns: 250px 1fr 300px; min-height: 0; }
-.side {
-    background: var(--chrome);
-    overflow-y: auto;
-    font-size: 13px;
-    min-height: 0;
-}
-#map { border-right: 1px solid var(--chrome-line); padding: 10px 0 30px; }
-#side { border-left: 1px solid var(--chrome-line); padding: 12px 14px 30px; display: flex; flex-direction: column; gap: 16px; }
-.side h3 {
-    margin: 0 0 6px;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--chrome-dim);
-}
-#map h3 { padding: 0 14px; }
-#map ul { list-style: none; margin: 0; padding: 0; }
-#map li > a {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 10px 3px calc(14px + var(--depth) * 14px);
-    color: var(--chrome-text);
-    text-decoration: none;
-    cursor: pointer;
-    border-left: 2px solid transparent;
-}
-#map li > a:hover { background: var(--chrome-2); }
-#map li > a.here { background: var(--chrome-2); border-left-color: var(--accent); color: #fff; }
-#map li > a .count {
-    margin-left: auto;
-    background: var(--note);
-    color: #000;
-    border-radius: 8px;
-    font-size: 10px;
-    padding: 0 5px;
-    font-weight: 500;
-}
-#map li > a .ms { font-size: 16px; color: var(--chrome-dim); }
-dl.inspect { margin: 0; display: grid; grid-template-columns: 78px 1fr; gap: 4px 8px; }
-dl.inspect dt { color: var(--chrome-dim); }
-dl.inspect dd { margin: 0; word-break: break-word; }
-dl.inspect code, .issue code { font-family: "Roboto Mono", monospace; font-size: 11.5px; color: #c3e88d; }
-.issue {
-    border-left: 3px solid #f28b82;
-    background: rgba(242,139,130,.08);
-    padding: 6px 8px;
-    border-radius: 4px;
-    margin-top: 6px;
-    line-height: 1.4;
-}
-.issue.link { cursor: pointer; }
-.issue.link:hover { background: rgba(242,139,130,.15); }
-#noteBox {
-    width: 100%;
-    min-height: 90px;
-    resize: vertical;
-    background: var(--chrome-2);
-    color: #fff;
-    border: 1px solid var(--chrome-line);
-    border-radius: 6px;
-    padding: 8px;
-    font: 13px/1.4 Roboto, sans-serif;
-}
-#noteBox:focus { outline: none; border-color: var(--note); }
-.noteFor { color: var(--chrome-dim); margin-bottom: 6px; }
-.notes-list { display: grid; gap: 6px; }
-.notes-list .n {
-    background: var(--chrome-2);
-    border-radius: 6px;
-    padding: 6px 8px;
-    cursor: pointer;
-    line-height: 1.35;
-}
-.notes-list .n:hover { outline: 1px solid var(--chrome-dim); }
-.notes-list .n b { font-weight: 500; color: #fff; display: block; font-size: 12px; }
-.notes-list .n small { color: var(--chrome-dim); display: block; }
-.row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-
 /* ---------- The TV ---------- */
-#wrap { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+#wrap { position: fixed; inset: 0; }
 #stage {
     position: absolute;
     width: 960px;
@@ -205,79 +60,6 @@ dl.inspect code, .issue code { font-family: "Roboto Mono", monospace; font-size:
 #stage.restart { animation: restart .45s ease; }
 @keyframes restart { 0% { filter: none; } 35% { filter: brightness(0); } 100% { filter: none; } }
 
-/* Home screen behind the panel */
-#home { position: absolute; inset: 0; }
-#home .wall { position: absolute; inset: 0; }
-#home .clock {
-    position: absolute;
-    left: 48px;
-    top: 36px;
-    line-height: 1;
-    text-shadow: 0 1px 8px rgba(0,0,0,.25);
-}
-#home .clock .time { font-weight: 300; letter-spacing: -.01em; }
-#home .clock .date { font-size: 15px; margin-top: 8px; opacity: .92; }
-#home .cue {
-    position: absolute;
-    top: 30px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 16px 7px 10px;
-    border-radius: 22px;
-    font-size: 13px;
-    background: rgba(255,255,255,.2);
-    backdrop-filter: blur(14px);
-}
-#home .cue .ms { font-size: 18px; }
-#home .ctl {
-    position: absolute;
-    right: 44px;
-    top: 34px;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: rgba(255,255,255,.2);
-    backdrop-filter: blur(14px);
-}
-#home .apps { position: absolute; left: 48px; right: 48px; display: flex; gap: 16px; transition: top .25s; }
-#home .tile { flex: none; display: flex; flex-direction: column; gap: 7px; }
-#home .tile .face {
-    border-radius: 10px;
-    display: grid;
-    place-items: center;
-    font-weight: 500;
-    overflow: hidden;
-}
-#home .tile .name { font-size: 12px; text-align: center; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#home .shows { position: absolute; left: 48px; right: 0; }
-#home .shows .title { font-size: 15px; font-weight: 500; margin-bottom: 10px; opacity: .9; }
-#home .cards { display: flex; gap: 20px; }
-#home .card { width: 199px; height: 112px; border-radius: 12px; flex: none; position: relative; overflow: hidden; }
-#home .card .mark {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: rgba(0,0,0,.45);
-}
-
-/* The settings panel's dim, with a soft window over the part of the home screen a section changes */
-#spot {
-    position: absolute;
-    border-radius: 16px;
-    box-shadow: 0 0 0 2000px rgba(0,0,0,.6);
-    transition: left .26s cubic-bezier(0,0,.2,1), top .26s cubic-bezier(0,0,.2,1), width .26s cubic-bezier(0,0,.2,1), height .26s cubic-bezier(0,0,.2,1), opacity .2s;
-    pointer-events: none;
-}
-#stage.closed #spot { opacity: 0; }
 
 #panel {
     position: absolute;
@@ -356,16 +138,6 @@ dl.inspect code, .issue code { font-family: "Roboto Mono", monospace; font-size:
 .end .val .ms { font-size: 18px; }
 .end > .ms { font-size: 22px; margin-left: 6px; }
 .end > .ms.ext { font-size: 18px; }
-.pip {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--note);
-    box-shadow: 0 0 0 2px var(--panel);
-}
 
 /* Switch (switch()) */
 .switch { width: 44px; height: 24px; border-radius: 12px; position: relative; flex: none; }
@@ -520,43 +292,8 @@ dl.inspect code, .issue code { font-family: "Roboto Mono", monospace; font-size:
     box-shadow: inset 0 0 0 1px rgba(0,0,0,.1);
 }
 
-/* ---------- Components catalogue ---------- */
-#catalogue { display: none; padding: 22px 32px 80px; background: #15171a; }
-body.catalogue main { grid-template-columns: 250px 1fr; }
-body.catalogue #wrap, body.catalogue #side { display: none; }
-body.catalogue #catalogue { display: block; }
-#catalogue h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; color: #fff; }
-#catalogue h2 { font-size: 17px; font-weight: 500; margin: 34px 0 10px; color: #fff; border-bottom: 1px solid var(--chrome-line); padding-bottom: 6px; }
-#catalogue .lede { color: var(--chrome-dim); max-width: 860px; line-height: 1.45; margin-bottom: 14px; }
-.overlaps { width: 100%; max-width: 1180px; border-collapse: collapse; font-size: 13px; }
-.overlaps th, .overlaps td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--chrome-line); line-height: 1.4; }
-.overlaps th { color: var(--chrome-dim); font-weight: 500; }
-.overlaps td:first-child { color: #fff; font-weight: 500; white-space: nowrap; }
-.overlaps a { color: var(--accent); cursor: pointer; }
-.comp { background: var(--chrome); border: 1px solid var(--chrome-line); border-radius: 10px; padding: 14px 16px; margin: 12px 0; max-width: 1180px; scroll-margin-top: 16px; }
-.comp.flash { outline: 2px solid var(--accent); }
-.comp-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.comp-head b { font-size: 15px; font-weight: 500; color: #fff; }
-.comp-head code { font-family: "Roboto Mono", monospace; font-size: 12px; color: #c3e88d; }
-.comp-head .num { color: var(--chrome-dim); font-size: 12px; width: 22px; }
-.comp-body { display: grid; grid-template-columns: minmax(0, auto) minmax(260px, 1fr); gap: 16px; margin-top: 10px; }
-.specs { display: flex; flex-direction: column; gap: 10px; }
-.spec-label { font-size: 11px; color: var(--chrome-dim); margin-bottom: 3px; }
-.spec-pair { display: flex; gap: 8px; flex-wrap: wrap; }
-.spec-panel { background: var(--panel); color: var(--rest); border-radius: 8px; padding: 12px 10px 8px; position: relative; width: 404px; }
-.spec-panel.pad { width: auto; }
-.spec-panel::before { content: attr(data-state); position: absolute; top: 3px; right: 8px; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: rgba(var(--fg), .35); }
-.spec-panel.pad { padding: 18px 14px 14px; }
-.facts { font-size: 12.5px; line-height: 1.45; }
-.facts dt { color: var(--chrome-dim); margin-top: 6px; }
-.facts dd { margin: 0; }
-.facts a { color: var(--accent); cursor: pointer; }
-.facts code { font-family: "Roboto Mono", monospace; font-size: 11.5px; color: #c3e88d; }
-.comp textarea { width: 100%; min-height: 46px; margin-top: 8px; background: var(--chrome-2); color: #fff; border: 1px solid var(--chrome-line); border-radius: 6px; padding: 6px 8px; font: 12.5px/1.4 Roboto, sans-serif; resize: vertical; }
-.comp textarea:focus { outline: none; border-color: var(--note); }
-.flag { border-left: 3px solid #f28b82; background: rgba(242,139,130,.08); padding: 5px 8px; border-radius: 4px; margin-top: 6px; }
-.flag.polish { border-left-color: #fdd663; background: rgba(253,214,99,.07); }
-.tag { font-size: 10.5px; padding: 1px 6px; border-radius: 8px; background: var(--chrome-2); color: var(--chrome-dim); border: 1px solid var(--chrome-line); }
+#backdrop { position: absolute; inset: 0; background: linear-gradient(180deg,#f3b07c 0%,#d9735a 38%,#5b4a7a 70%,#1f2a44 100%); }
+#backdrop::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.6); }
 
 /* Specimens the settings prototype doesn't otherwise draw, sized as the Kotlin draws them. */
 .inuse { display: flex; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(var(--fg), .06); margin-top: 4px; }
@@ -610,94 +347,46 @@ body.catalogue #catalogue { display: block; }
 .ccchoice .ms { font-size: 20px; color: var(--icon); }
 .ccchoice .st { font-size: 11px; color: var(--value); }
 .toastspec { background: rgba(32,33,36,.94); color: #fff; font-size: 14px; padding: 10px 18px; border-radius: 20px; display: inline-block; }
+/* ---------- Components page ---------- */
+#catalogue { display: none; padding: 28px 40px 80px; max-width: 1000px; margin: 0 auto; }
+body.catalogue #wrap { display: none; }
+body.catalogue { overflow: auto; }
+body.catalogue #catalogue { display: block; }
+#catalogue h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; color: #fff; }
+#catalogue h2 { font-size: 16px; font-weight: 500; margin: 32px 0 6px; color: #fff; border-bottom: 1px solid #33373d; padding-bottom: 6px; }
+.comp { margin: 18px 0; }
+.comp-name { font-size: 14px; font-weight: 500; color: #fff; margin-bottom: 4px; }
+.comp-name .num { color: #8b9099; font-weight: 400; margin-right: 8px; }
+.specs { display: flex; flex-direction: column; gap: 10px; }
+.spec-label { font-size: 11px; color: #8b9099; margin-bottom: 3px; }
+.spec-pair { display: flex; gap: 8px; flex-wrap: wrap; }
+.spec-panel { background: var(--panel); color: var(--rest); border-radius: 8px; padding: 12px 10px 8px; position: relative; width: 404px; }
+.spec-panel.pad { width: auto; padding: 18px 14px 14px; }
+.spec-panel::before { content: attr(data-state); position: absolute; top: 3px; right: 8px; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: rgba(var(--fg), .35); }
+#viewToggle { position: fixed; top: 12px; right: 14px; z-index: 5; background: #24272c; color: #d9dce1; border: 1px solid #33373d; border-radius: 6px; padding: 5px 12px; font: 13px Roboto, sans-serif; cursor: pointer; }
+
 </style>
 </head>
 <body>
-<div id="bar">
-    <strong>Plume settings · prototype</strong>
-    <label>Device
-        <select id="kind">
-            <option value="google">Google TV</option>
-            <option value="android">Android TV</option>
-            <option value="fire">Fire TV</option>
-        </select>
-    </label>
-    <span class="sep"></span>
-    <label><input type="checkbox" data-env="hdmi"> HDMI sources</label>
-    <label><input type="checkbox" data-env="seerr"> Seerr set up</label>
-    <label><input type="checkbox" data-env="home"> Home set up</label>
-    <label><input type="checkbox" data-env="adb"> adb permission</label>
-    <label><input type="checkbox" data-env="debug"> Debug build</label>
-    <details>
-        <summary>More</summary>
-        <div class="more">
-            <label><input type="checkbox" data-env="homeOff"> Home turned off on purpose</label>
-            <label><input type="checkbox" data-env="sdk30"> Android 11 or later</label>
-            <label><input type="checkbox" data-env="stock"> TV has a stock home</label>
-            <label><input type="checkbox" data-env="multiYt"> Several apps open YouTube links</label>
-            <label><input type="checkbox" data-env="listener"> Notification access allowed</label>
-            <label><input type="checkbox" data-env="overlay"> Show over apps allowed</label>
-            <label><input type="checkbox" data-env="overlayBlocked"> Low-RAM TV (no overlay)</label>
-            <label><input type="checkbox" data-env="unsplashKey"> Unsplash key entered</label>
-            <label><input type="checkbox" data-env="located"> Weather location known</label>
-            <button id="reset">Reset settings to defaults</button>
+<button id="viewToggle">Components</button>
+<div id="wrap">
+    <div id="stage">
+        <div id="backdrop"></div>
+        <div id="panel">
+            <div id="head"><div id="crumb"></div><div id="title"></div></div>
+            <div id="scroll"><div id="list"></div></div>
+            <div id="help"></div>
         </div>
-    </details>
-    <button id="viewToggle">Components</button>
-    <span class="keys"><kbd>↑↓←→</kbd> move · <kbd>Enter</kbd> OK · <kbd>Esc</kbd> Back · <kbd>N</kbd> note</span>
+        <div id="full"></div>
+        <div id="popup"><div class="box pbox"></div></div>
+        <div id="toast"></div>
+        <div id="closedHint">Settings closed · Enter opens them</div>
+    </div>
 </div>
-<main>
-    <nav id="map" class="side"></nav>
-    <section id="wrap">
-        <div id="stage">
-            <div id="home"></div>
-            <div id="spot"></div>
-            <div id="panel">
-                <div id="head"><div id="crumb"></div><div id="title"></div></div>
-                <div id="scroll"><div id="list"></div></div>
-                <div id="help"></div>
-            </div>
-            <div id="full"></div>
-            <div id="popup"><div class="box pbox"></div></div>
-            <div id="toast"></div>
-            <div id="closedHint">Settings closed · Enter opens them</div>
-        </div>
-    </section>
-    <section id="catalogue" class="side"></section>
-    <aside id="side" class="side">
-        <section>
-            <h3>Inspector</h3>
-            <dl class="inspect" id="inspect"></dl>
-            <div id="issue"></div>
-        </section>
-        <section>
-            <h3>Note on this row</h3>
-            <div class="noteFor" id="noteFor"></div>
-            <textarea id="noteBox" placeholder="Press N on a row, then type. Esc returns to the TV."></textarea>
-        </section>
-        <section>
-            <h3>All notes</h3>
-            <div class="row-actions">
-                <button id="exportMd">Download Markdown</button>
-                <button id="copyMd">Copy Markdown</button>
-                <button id="clearNotes">Clear all</button>
-            </div>
-            <div class="notes-list" id="notesList" style="margin-top:8px"></div>
-        </section>
-        <section>
-            <h3>To raise while reviewing</h3>
-            <div id="issues"></div>
-        </section>
-    </aside>
-</main>
+<section id="catalogue"></section>
 <script>
 "use strict";
-
-/* ===================================================================================================
- * State. P mirrors the SharedPreferences keys (`prefs`); E is the device and the things Plume reads
- * from Android (permissions, Seerr set up, ...). Both persist in localStorage so a review survives reloads.
- * =================================================================================================== */
-
+/* Settings values (P, the SharedPreferences keys) and the device (E). They reset on reload. */
 const DEFAULTS = {
     theme: "light", glass_style: "frosted", app_anim: true,
     inputs_live: false, sort: "manual", icon_style: "mono", icon_pack: null, row_size: "standard", names: "focus", row_align: "left",
@@ -716,24 +405,8 @@ const ENV_DEFAULTS = {
     kind: "google", hdmi: true, seerr: false, home: true, homeOff: false, adb: false, debug: true, sdk30: true, stock: true,
     multiYt: false, listener: true, overlay: false, overlayBlocked: false, unsplashKey: false, located: true,
 };
-
-function load(key, defaults) {
-    try {
-        return { ...structuredClone(defaults), ...JSON.parse(localStorage.getItem(key) || "{}") };
-    } catch (e) {
-        return structuredClone(defaults);
-    }
-}
-let P = load("plume.proto.prefs", DEFAULTS);
-let E = load("plume.proto.env", ENV_DEFAULTS);
-let notes = load("plume.proto.notes", {});
-function save() {
-    localStorage.setItem("plume.proto.prefs", JSON.stringify(P));
-    localStorage.setItem("plume.proto.env", JSON.stringify(E));
-}
-function saveNotes() {
-    localStorage.setItem("plume.proto.notes", JSON.stringify(notes));
-}
+let P = structuredClone(DEFAULTS);
+let E = structuredClone(ENV_DEFAULTS);
 
 /* ===================================================================================================
  * Sample data standing in for what the TV supplies.
@@ -944,7 +617,7 @@ function autoNote() {
  * Row constructors. A row is a plain object:
  *   t (title), icon, sub (second line), value (text), chev (ends in ›), check (✓), sw (switch on/off),
  *   opts + picked (choices), art ("size" | "position"), hero, tile, field, header, text,
- *   ok() for OK, step(d) for Left/Right, help, and for the inspector: pref, fn, str (string key), cond, issue.
+ *   ok() for OK, step(d) for Left/Right, and help (the line under the list).
  * =================================================================================================== */
 
 function choice(id, t, pref, opts, extra = {}) {
@@ -962,7 +635,7 @@ function choice(id, t, pref, opts, extra = {}) {
 function toggle(id, t, pref, extra = {}) {
     const obj = extra.env ? E : P;
     return {
-        id, t, pref: extra.env ? `(device) ${pref}` : pref, sw: !!obj[pref],
+        id, t, sw: !!obj[pref],
         ok: () => {
             obj[pref] = !obj[pref];
             extra.after?.();
@@ -977,114 +650,111 @@ const text = (t, extra = {}) => ({ text: true, t, ...extra });
 const pick = (id, t, chosen, onPick, extra = {}) => ({ id, t, check: chosen, ok: onPick, ...extra });
 
 /* ===================================================================================================
- * Sections: title, icon, summary (the main list's second line), help, home area, and their rows.
+ * Sections: title, icon, summary (the main list's second line), help, and their rows.
  * =================================================================================================== */
 
 const SECTIONS = {
     clock: {
-        t: "Clock & weather", icon: "partly_cloudy_day", area: "clock", str: "section_clock_weather",
+        t: "Clock & weather", icon: "partly_cloudy_day",
         help: "The weather under the clock, and the place it is for.",
         summary: () => (P.weather ? weatherSummary() : "Off"),
         rows: () => [
-            choice("clock_style", "Clock style", "clock_style", CLOCK_STYLES, { icon: "schedule", help: "The look of the clock’s numbers.", fn: "steps[R.string.clock_style] → clockFace()" }),
-            choice("clock_size", "Clock size", "clock_size", CLOCK_SIZES, { icon: "format_size", help: "How big the clock is on Home.", fn: "steps[R.string.clock_size] → CLOCK_SIZES" }),
-            nav("date_format", "Date format", { icon: "schedule", value: P.date_fmt ? formatDate(P.date_fmt, new Date()) : "Default", ok: () => go("dateFormat"), pref: "clock_date (ClockFormat.DATE.key)", fn: "clockFormatRow() → pickClockFormat(…, ClockFormat.DATE)" }),
-            nav("time_format", "Time format", { icon: "schedule", value: P.time_fmt ? formatDate(P.time_fmt, new Date()) : "Default", ok: () => go("timeFormat"), pref: "clock_time (ClockFormat.TIME.key)", fn: "clockFormatRow() → pickClockFormat(…, ClockFormat.TIME)" }),
-            toggle("weather", "Weather", "weather", { icon: "partly_cloudy_day", help: "Shows the weather under the clock.", pref: "weather (off/c/f), wx_unit keeps the unit", fn: "rows[R.string.weather] → showWeather()" }),
-            choice("weather_units", "Units", "wx_unit", [["c", "°C"], ["f", "°F"]], { icon: "thermostat", help: "Celsius or Fahrenheit.", pref: "wx_unit / weather", fn: "rows[R.string.weather_units]" }),
-            nav("weather_location", "Location", { icon: "location_on", value: P.geo_city || "Automatic", ok: () => go("location"), help: "For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address.", pref: "geo_city, geo_lat, geo_lon", fn: "pickCity()" }),
+            choice("clock_style", "Clock style", "clock_style", CLOCK_STYLES, { icon: "schedule", help: "The look of the clock’s numbers." }),
+            choice("clock_size", "Clock size", "clock_size", CLOCK_SIZES, { icon: "format_size", help: "How big the clock is on Home." }),
+            nav("date_format", "Date format", { icon: "schedule", value: P.date_fmt ? formatDate(P.date_fmt, new Date()) : "Default", ok: () => go("dateFormat") }),
+            nav("time_format", "Time format", { icon: "schedule", value: P.time_fmt ? formatDate(P.time_fmt, new Date()) : "Default", ok: () => go("timeFormat") }),
+            toggle("weather", "Weather", "weather", { icon: "partly_cloudy_day", help: "Shows the weather under the clock." }),
+            choice("weather_units", "Units", "wx_unit", [["c", "°C"], ["f", "°F"]], { icon: "thermostat", help: "Celsius or Fahrenheit." }),
+            nav("weather_location", "Location", { icon: "location_on", value: P.geo_city || "Automatic", ok: () => go("location"), help: "For the weather, and for sunrise and sunset in Auto. Automatic finds it from your internet address." }),
         ],
     },
     apps: {
-        t: "Apps row", icon: "view_carousel", area: "apps", str: "section_app_row",
+        t: "Apps row", icon: "view_carousel",
         help: "Which apps are in the row, their order and how they look.",
         summary: () => `${P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`} · ${ROW_ALIGN.find((a) => a[0] === P.row_align)[1]}`,
         rows: () => [
-            nav("edit_apps_row", "Rearrange apps", { icon: "swap_horiz", help: "Move the apps in the row. You can also hold OK on an app.", ok: () => closePanel("Closes the panel and starts editing the row (startEdit)."), fn: "closeLauncherSettings(); startEdit(grab = null)" }),
-            nav("apps_in_row", "Choose apps", { icon: "checklist", value: P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`, help: "Choose the apps in the row. The others stay in All apps.", ok: () => go("chooseApps"), pref: "row_hidden (rowHiddenSet)", fn: "pickRowApps() → AppChoice" }),
-            E.hdmi && toggle("live_inputs", "Show inputs with a signal", "inputs_live", { icon: "settings_input_hdmi", help: "An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show.", cond: "sources.isNotEmpty() (the TV has HDMI inputs)", fn: "rows[R.string.live_inputs] → renderApps()" }),
-            choice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start.", fn: "rows[R.string.sort_apps]" }),
-            choice("icon_style", "Icon style", "icon_style", ICON_STYLES, { plain: true, icon: "apps", help: "Press Left or Right to try each style. The row changes while you press.", fn: "steps[R.string.icon_style] → ICON_STYLES", note: "No choices map entry: a text value stepped with ‹ ›." }),
-            nav("icon_pack", "Icon pack", { icon: "apps", value: P.icon_pack ?? "Default", help: "Select an installed icon pack. Apps without a matching icon keep their current artwork.", ok: () => go("iconPack"), pref: "icon_pack", fn: "pickIconPack()" }),
-            choice("row_size", "Size", "row_size", ROW_SIZES, { icon: "format_size", art: "size", help: "Bigger apps, and fewer across the screen. Press Left or Right to try each size.", fn: "steps[R.string.row_size] → ROW_SIZES, OptionArt(\"size\")" }),
-            choice("app_names", "App names", "names", [["focus", "On focus"], ["always", "Always"], ["never", "Never"]], { icon: "label", help: "When the app names show under the tiles.", fn: "steps[R.string.app_names]" }),
-            choice("row_position", "Position", "row_align", ROW_ALIGN, { icon: "format_align_left", art: "position", help: "Where the apps row sits on the screen.", fn: "steps[R.string.row_position] → alignRow(), OptionArt(\"position\")" }),
+            nav("edit_apps_row", "Rearrange apps", { icon: "swap_horiz", help: "Move the apps in the row. You can also hold OK on an app.", ok: () => closePanel("Closes the panel and starts editing the row (startEdit).") }),
+            nav("apps_in_row", "Choose apps", { icon: "checklist", value: P.apps_off.length === 0 ? "All" : `${appsInRow().length} of ${APPS.length}`, help: "Choose the apps in the row. The others stay in All apps.", ok: () => go("chooseApps") }),
+            E.hdmi && toggle("live_inputs", "Show inputs with a signal", "inputs_live", { icon: "settings_input_hdmi", help: "An HDMI device that is on (a console, a set-top box) appears in the row by itself and leaves when it turns off. Inputs pinned from Sources always show." }),
+            choice("sort_apps", "Order", "sort", [["manual", "Manual"], ["usage", "Most used"]], { icon: "sort", help: "Manual keeps your order. Most used puts the apps you open most at the start." }),
+            choice("icon_style", "Icon style", "icon_style", ICON_STYLES, { plain: true, icon: "apps", help: "Press Left or Right to try each style. The row changes while you press." }),
+            nav("icon_pack", "Icon pack", { icon: "apps", value: P.icon_pack ?? "Default", help: "Select an installed icon pack. Apps without a matching icon keep their current artwork.", ok: () => go("iconPack") }),
+            choice("row_size", "Size", "row_size", ROW_SIZES, { icon: "format_size", art: "size", help: "Bigger apps, and fewer across the screen. Press Left or Right to try each size." }),
+            choice("app_names", "App names", "names", [["focus", "On focus"], ["always", "Always"], ["never", "Never"]], { icon: "label", help: "When the app names show under the tiles." }),
+            choice("row_position", "Position", "row_align", ROW_ALIGN, { icon: "format_align_left", art: "position", help: "Where the apps row sits on the screen." }),
         ],
     },
     shows: {
-        t: "Shows row", icon: "video_library", area: "shows", str: "bottom_row",
+        t: "Shows row", icon: "video_library",
         help: "The row under your apps: Continue Watching and the channels your apps add.",
         summary: () => `${rowName()} · ${ROW_SHOW.find((r) => r[0] === P.row_show)[1]}`,
         rows: () => [
-            choice("show_row", "When to show", "row_show", ROW_SHOW, { icon: "visibility", help: "On Down hides the row until you press Down on the remote.", fn: "steps[R.string.show_row] → placeRow()" }),
-            P.row_show !== "always" && choice("apps_when_hidden", "When hidden", "row_drop", [[false, "Apps stay"], [true, "Apps move down"]], { icon: "vertical_align_bottom", help: "When the shows row hides, the apps stay in place or move down.", cond: "rowShow() != \"always\"", fn: "steps[R.string.apps_when_hidden] → placeRow()" }),
-            nav("row_name", "Row name", { icon: "edit", value: rowName(), help: "The name above the row. Automatic uses the name your apps give it.", ok: () => go("rowName"), pref: "row_name", fn: "pickRowName()" }),
-            choice("show_icons", "App mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "badge", help: "The small app icon on each card. Colour shows it in the app's own colour.", fn: "steps[R.string.show_icons] → redrawCards()" }),
-            nav("shows_from", "Apps and rows", { icon: "widgets", value: plural(channelsOn(), "%d row on", "%d rows on"), help: "Choose each app's shows: what you are watching in it, and the rows it offers, like Recommended.", ok: () => go("showSources"), pref: "cw_off, ch_flip", fn: "pickShowSources() → AppChoice → appShowsMenu()" }),
-            E.multiYt && choice("yt_opener", "Open YouTube with", "yt_opener", YT_OPENERS, { icon: "play_circle", help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would.", cond: "ytOpeners().size > 1", fn: "steps[R.string.yt_opener]" }),
-            nav("cards_rows", "Rows", { icon: null, value: CARDS_ROWS.find((c) => c[0] === P.cards_rows)[1], help: "How the shows are grouped. Select it to see the choices and the buttons that each one uses.", ok: () => go("cardsRows"), pref: "cards_rows", fn: "pickCardsRows()", note: "ROW_ICONS has no icon for cards_rows, so this row has none." }),
-            nav("seerr", "Rotten Tomatoes scores", { icon: "nutrition", value: E.seerr ? "On" : "Off", help: "Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.", ok: () => go("seerrKey"), pref: "seerr_url, seerr_key (Seerr.config)", fn: "configureSeerr() → credentials(Credentials)", note: "Icon is ic_tomato in the app; shown here as a stand-in." }),
-            E.seerr && P.cards_rows !== "mixed" && toggle("seerr_row", "Trending from Seerr", "seerr_trending", { icon: "view_carousel", help: "A row of what's trending this week on your Seerr server, released titles only. Shows in By title and Per channel.", cond: "Seerr.config != null && cardsMode() != MIXED", fn: "rows[R.string.seerr_row] → refreshWatchNext()" }),
-            nav("restore_hidden", "Hidden shows", { icon: "visibility_off", value: P.hidden_watch === 0 ? "None hidden" : `Show ${P.hidden_watch} again`, help: "Shows you hid from the row. Press OK to show all of them again.", ok: () => { P.hidden_watch = 0; }, pref: "hidden_watch", fn: "rows[R.string.restore_hidden]" }),
+            choice("show_row", "When to show", "row_show", ROW_SHOW, { icon: "visibility", help: "On Down hides the row until you press Down on the remote." }),
+            P.row_show !== "always" && choice("apps_when_hidden", "When hidden", "row_drop", [[false, "Apps stay"], [true, "Apps move down"]], { icon: "vertical_align_bottom", help: "When the shows row hides, the apps stay in place or move down." }),
+            nav("row_name", "Row name", { icon: "edit", value: rowName(), help: "The name above the row. Automatic uses the name your apps give it.", ok: () => go("rowName") }),
+            choice("show_icons", "App mark", "cw_colour", [[false, "Monochrome"], [true, "Colour"]], { icon: "badge", help: "The small app icon on each card. Colour shows it in the app's own colour." }),
+            nav("shows_from", "Apps and rows", { icon: "widgets", value: plural(channelsOn(), "%d row on", "%d rows on"), help: "Choose each app's shows: what you are watching in it, and the rows it offers, like Recommended.", ok: () => go("showSources") }),
+            E.multiYt && choice("yt_opener", "Open YouTube with", "yt_opener", YT_OPENERS, { icon: "play_circle", help: "YouTube's rows and Continue Watching open in this app instead, such as a modded YouTube client. It gets the same links YouTube would." }),
+            nav("cards_rows", "Rows", { icon: null, value: CARDS_ROWS.find((c) => c[0] === P.cards_rows)[1], help: "How the shows are grouped. Select it to see the choices and the buttons that each one uses.", ok: () => go("cardsRows") }),
+            nav("seerr", "Rotten Tomatoes scores", { icon: "nutrition", value: E.seerr ? "On" : "Off", help: "Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.", ok: () => go("seerrKey") }),
+            E.seerr && P.cards_rows !== "mixed" && toggle("seerr_row", "Trending from Seerr", "seerr_trending", { icon: "view_carousel", help: "A row of what's trending this week on your Seerr server, released titles only. Shows in By title and Per channel." }),
+            nav("restore_hidden", "Hidden shows", { icon: "visibility_off", value: P.hidden_watch === 0 ? "None hidden" : `Show ${P.hidden_watch} again`, help: "Shows you hid from the row. Press OK to show all of them again.", ok: () => { P.hidden_watch = 0; } }),
         ].filter(Boolean),
     },
     cue: {
-        t: "Cue", icon: "widgets", area: null, str: "isl_section",
+        t: "Cue", icon: "widgets",
         help: "Music, timers, alerts and scores at the top of the home screen.",
         summary: () => (P.isl_on ? "On" : "Off"),
         rows: () => {
-            const cue = toggle("isl_on", "Cue", "isl_on", { icon: "widgets", help: "Off: Cue never shows. Timers still run.", fn: "islRow(R.string.isl_on, \"isl_on\")" });
-            const timers = nav("isl_timers", "Timers", { icon: "timer", chev: true, help: "Start a timer or the stopwatch. You can add Timers to the top bar.", ok: () => go("timers"), fn: "pickCueTimer()", issue: "Help says \"You can add Timers to the top bar\", but the top bar now has one icon (control center)." });
+            const cue = toggle("isl_on", "Cue", "isl_on", { icon: "widgets", help: "Off: Cue never shows. Timers still run." });
+            const timers = nav("isl_timers", "Timers", { icon: "timer", chev: true, help: "Start a timer or the stopwatch. You can add Timers to the top bar.", ok: () => go("timers") });
             if (!P.isl_on) return [cue, timers];
             const alerts = P.isl_alerts;
             return [
-                nav("isl_access", "Notification access", { icon: "lock", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", help: "Needed for music and alerts from other apps. Plume reads only what Cue shows and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)"), fn: "openListenerAccess()" }),
-                nav("isl_overlay_access", "Show over apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen"), fn: "openAccess(overlayScreen(), …)" }),
+                nav("isl_access", "Notification access", { icon: "lock", value: E.listener ? "Allowed" : fire() ? "Needs ADB" : "Give access", help: "Needed for music and alerts from other apps. Plume reads only what Cue shows and sends nothing.", ok: () => toast(E.listener ? "Allowed" : "Opens the notification access screen (or the ADB page)") }),
+                nav("isl_overlay_access", "Show over apps", { icon: "open_in_new", value: E.overlayBlocked ? "Not on this TV" : E.overlay ? "Allowed" : "Give access", help: "Lets Cue show alerts on top of other apps. Cue never takes the remote from the app.", ok: () => toast(E.overlayBlocked ? "Not on this TV" : "Opens the draw-over-apps screen") }),
                 cue, timers,
-                toggle("isl_music", "Music", "isl_music", { icon: "music_note", help: "Music that plays in other apps, with its controls.", fn: "islRow(R.string.isl_music)" }),
-                P.isl_music && choice("isl_idle", "Hide music when paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue.", pref: "isl_idle (ms)", cond: "isl.on(\"isl_music\")", fn: "steps[R.string.isl_idle] → CUE_IDLES" }),
-                toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", help: "Calls, doorbells and other alerts from apps.", fn: "islRow(R.string.isl_alerts)" }),
-                alerts && choice("isl_privacy", "Alert privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App only"], ["hidden", "Calls only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert.", cond: "isl.on(\"isl_alerts\")", fn: "steps[R.string.isl_privacy] → CUE_PRIVACY" }),
-                alerts && nav("isl_alert_apps", "Alert apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps"), pref: "isl_alert_seen, isl_alert_off", cond: "isl.on(\"isl_alerts\")", fn: "pickAlertApps()" }),
-                alerts && toggle("isl_overlay", "Alerts over apps", "isl_overlay", { icon: "open_in_full", help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on.", cond: "isl.on(\"isl_alerts\")", fn: "rows[R.string.isl_overlay] → openAccess() when not allowed" }),
-                alerts && choice("isl_alert_time", "Alert time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends.", pref: "isl_alert_ms", cond: "isl.on(\"isl_alerts\")", fn: "steps[R.string.isl_alert_time] → CUE_ALERT_TIMES" }),
-                toggle("isl_sports", "Sports", "isl_sports", { icon: "public", help: "Live scores of your games and teams, from ESPN.", fn: "islRow(R.string.isl_sports) → CueSports.start()" }),
-                P.isl_sports && nav("isl_games", "Games", { icon: "play_circle", value: P.pinned.length ? `${P.pinned.length} on Cue` : "", chev: P.pinned.length === 0, help: "Pick a game to follow it, or add your teams to see all their games.", ok: () => go("games"), pref: "pinned games, teams (CueSports)", cond: "isl.on(\"isl_sports\")", fn: "pickGames()" }),
-                toggle("isl_wx_rain_row", "Rain and snow soon", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & weather).", pref: "isl_wx_rain", fn: "islRow(…, def = false) → CueWeather" }),
+                toggle("isl_music", "Music", "isl_music", { icon: "music_note", help: "Music that plays in other apps, with its controls." }),
+                P.isl_music && choice("isl_idle", "Hide music when paused", "isl_idle", [[1, "After 1 min"], [5, "After 5 min"], [0, "Never"]], { icon: "schedule", help: "How long a paused song stays on Cue." }),
+                toggle("isl_alerts", "Alerts", "isl_alerts", { icon: "badge", help: "Calls, doorbells and other alerts from apps." }),
+                alerts && choice("isl_privacy", "Alert privacy", "isl_alert_privacy", [["full", "Full"], ["app", "App only"], ["hidden", "Calls only"]], { icon: "visibility_off", help: "The TV is shared. App shows only which app sent an alert." }),
+                alerts && nav("isl_alert_apps", "Alert apps", { icon: "checklist", value: P.isl_alert_off.length === 0 ? "All on" : `${P.isl_alert_off.length} off`, help: "Turn off the apps you don't want on Cue.", ok: () => go("alertApps") }),
+                alerts && toggle("isl_overlay", "Alerts over apps", "isl_overlay", { icon: "open_in_full", help: "Calls, doorbells and finished timers show at the top while you watch other apps. Press Up while one shows to open it. Needs the Home button turned on." }),
+                alerts && choice("isl_alert_time", "Alert time", "isl_alert_ms", [[2, "2 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]], { icon: "timer", help: "How long an alert shows at the top, on Home and over other apps. Then it is gone from Cue. A call stays until it ends." }),
+                toggle("isl_sports", "Sports", "isl_sports", { icon: "public", help: "Live scores of your games and teams, from ESPN." }),
+                P.isl_sports && nav("isl_games", "Games", { icon: "play_circle", value: P.pinned.length ? `${P.pinned.length} on Cue` : "", chev: P.pinned.length === 0, help: "Pick a game to follow it, or add your teams to see all their games.", ok: () => go("games") }),
+                toggle("isl_wx_rain_row", "Rain and snow soon", "isl_wx_rain", { icon: "water", help: E.located ? "Rain or snow in the next hour. When on, Plume sends your saved weather location to Open-Meteo." : "Needs the weather location (Clock & weather)." }),
             ].filter(Boolean);
         },
     },
     style: {
-        t: "Style", icon: "palette", area: "all", str: "section_style",
+        t: "Style", icon: "palette",
         help: "Hold OK on a top-bar icon to edit the top bar.",
-        issue: "Style's help says \"Hold OK on a top-bar icon to edit the top bar\", but the top bar now has one icon (the control center).",
         summary: () => `${THEMES.find((x) => x[0] === P.theme)[1]} · ${P.glass_style === "frosted" ? "Frosted" : "Off"}`,
         rows: () => [
             choice("theme", "Theme", "theme", THEMES, {
                 icon: "contrast",
                 help: P.theme === "auto" ? autoNote() : P.theme === "wallpaper" ? "Wallpaper picks light or dark from your picture, and the glass takes its colours." : "Auto is light from sunrise to sunset and dark at night.",
-                after: restart, fn: "steps[R.string.theme] → recreate() (reopen_settings)", note: "Changing it restarts the screen; the panel reopens on this row.",
+                after: restart,
             }),
             choice("glass", "Glass", "glass_style", [["off", "Off"], ["frosted", "Frosted"]], {
                 icon: "blur_on", help: "Off: solid tiles. Frosted: the wallpaper blurred behind the tiles. Clear: the wallpaper sharp behind them.",
-                fn: "steps[R.string.glass] → GLASS_STYLES, applyGlass()",
-                issue: "Glass help still describes a \"Clear\" option. Only Off and Frosted exist (GLASS_STYLES).",
             }),
-            toggle("app_animations", "Open from tile", "app_anim", { icon: "open_in_full", help: "The app grows out of its tile when it opens.", fn: "rows[R.string.app_animations]" }),
+            toggle("app_animations", "Open from tile", "app_anim", { icon: "open_in_full", help: "The app grows out of its tile when it opens." }),
         ],
     },
     screensaver: {
-        t: "Screensaver", icon: "bedtime", area: null, str: "section_screensaver",
+        t: "Screensaver", icon: "bedtime",
         help: "What the TV shows when nobody uses it for a while.",
         summary: screensaverName,
         rows: () => [
-            nav("screensaver", "Screensaver", { icon: "bedtime", value: screensaverName(), help: "Paintings, Aerial Views, your photos, or the TV's own screensaver.", ok: () => go("ssPick"), fn: "pickScreensaver()" }),
-            nav("test_screensaver", "Preview", { icon: "play_circle", help: "Starts the screensaver now. Press any button to stop it.", ok: () => toast(`Starts ${screensaverName()} now (testScreensaver)`), fn: "testScreensaver()" }),
-            nav("screensaver_timing", "Start after", { icon: "timer", value: SS_DELAYS.find((d) => d[0] === P.ss_delay)?.[1] ?? "", help: "Choose how long the TV waits before it starts the screensaver. This also changes the TV inactivity timeout.", ok: () => go("startAfter"), pref: "Settings.Secure screensaver_enabled, screen_off_timeout", fn: "pickScreensaverDelay()" }),
+            nav("screensaver", "Screensaver", { icon: "bedtime", value: screensaverName(), help: "Paintings, Aerial Views, your photos, or the TV's own screensaver.", ok: () => go("ssPick") }),
+            nav("test_screensaver", "Preview", { icon: "play_circle", help: "Starts the screensaver now. Press any button to stop it.", ok: () => toast(`Starts ${screensaverName()} now (testScreensaver)`) }),
+            nav("screensaver_timing", "Start after", { icon: "timer", value: SS_DELAYS.find((d) => d[0] === P.ss_delay)?.[1] ?? "", help: "Choose how long the TV waits before it starts the screensaver. This also changes the TV inactivity timeout.", ok: () => go("startAfter") }),
         ],
     },
     remote: {
-        t: "Home & remote", icon: "settings_remote", area: null, str: "section_remote_home",
+        t: "Home & remote", icon: "settings_remote",
         help: "Make Home open Plume, and change what the buttons on your remote do.",
         summary: () => (E.home ? "Home opens Plume" : "Off"),
         rows: () => [
@@ -1092,14 +762,12 @@ const SECTIONS = {
                 env: true, icon: "home", ext: !E.home && !E.adb,
                 help: fire() ? "Home opens Plume. For recent apps, hold OK on All apps." : "Home opens Plume. Press Home twice for recent apps. Hold Home to open the TV's own dashboard.",
                 after: () => { if (!E.home) E.homeOff = true; if (E.home && !E.adb) toast("Without the adb permission this opens Android's Accessibility screen"); },
-                fn: "toggleHomeButton()", note: "↗ shows when Plume lacks WRITE_SECURE_SETTINGS: the switch lives in Android's Accessibility screen.",
             }),
-            !fire() && toggle("settings_key", "Settings button opens control center", "settings_key", { icon: "settings_remote", help: "The remote's gear button opens Plume's control center instead of Google TV's panel, from any app. Needs Home opens Plume.", pref: "Remap.SETTINGS_KEY", cond: "!fireTv()", fn: "rows[R.string.settings_key] → HomeOverride.applyKeyFilter()" }),
-            E.kind === "android" && nav("default_launcher", "Home app", { icon: "home_app_logo", value: E.home ? "Plume" : "Press to set", help: "On Android TV, Plume can be the home app. Google TV keeps its own: use Home opens Plume there.", ok: () => toast("Asks Android to make Plume the home app"), cond: "!googleTv() && !fireTv()", fn: "makeDefaultHome()" }),
+            !fire() && toggle("settings_key", "Settings button opens control center", "settings_key", { icon: "settings_remote", help: "The remote's gear button opens Plume's control center instead of Google TV's panel, from any app. Needs Home opens Plume." }),
+            E.kind === "android" && nav("default_launcher", "Home app", { icon: "home_app_logo", value: E.home ? "Plume" : "Press to set", help: "On Android TV, Plume can be the home app. Google TV keeps its own: use Home opens Plume there.", ok: () => toast("Asks Android to make Plume the home app") }),
             !fire() && toggle("smooth_volume", "Smooth volume", "smooth_volume", {
                 icon: "volume_up", sub: P.smooth_volume ? (P.recent_previews && E.sdk30 ? "Paused for previews" : "Home opens slower") : null,
                 help: "Hold Volume to keep changing it. Home then shows the TV's own home screen for about a second before Plume opens. Off while remote keys are set.",
-                cond: "!fireTv()", fn: "rows[R.string.smooth_volume] → applyKeyFilter()",
             }),
             E.sdk30 && !fire() && toggle("recent_previews", "App window previews", "recent_previews", {
                 icon: "view_carousel", help: "Turn on Home opens Plume. Open an app, then press Home twice to see its last screen in Recent apps. Previews pause Smooth volume.",
@@ -1108,28 +776,27 @@ const SECTIONS = {
                     popup("App window previews", "Plume uses its Home accessibility service to capture the current screen when you press Home or open Recent apps from another app. Plume saves the last screen of up to six apps, only on this TV. It never shares them or puts them in a backup. Turn this off to delete them.",
                         [["Enable previews", () => { P.recent_previews = true; }], ["Cancel", () => {}]]);
                 },
-                pref: "HomeOverride.RECENT_PREVIEWS", cond: "SDK >= 30 && !fireTv()", fn: "rows[R.string.recent_previews] → homePopup(disclosure)",
             }),
-            nav("section_keys", "Remote keys", { icon: "keyboard", value: keysSummary(), chev: true, help: "Change what a button on your remote does when you press it or hold it.", ok: () => go("keys"), pref: "Remap entries", fn: "pickKeys()" }),
-            nav("setup_home", "Run setup again", { icon: "restart_alt", help: "Go through the Home button setup again.", ok: () => closePanel("Closes the panel and starts the Home setup (startHomeSetup)."), fn: "startHomeSetup()" }),
-            E.stock && nav("stock_home", `Open ${stockHomeName()}`, { icon: "open_in_new", chev: true, help: "Shows the TV's own home screen. Press Home, or open an app from it, and Plume takes over again.", ok: () => toast(`Opens ${stockHomeName()} (HomeWatch.visiting)`), cond: "stockHome() != null", fn: "openStockHome()" }),
+            nav("section_keys", "Remote keys", { icon: "keyboard", value: keysSummary(), chev: true, help: "Change what a button on your remote does when you press it or hold it.", ok: () => go("keys") }),
+            nav("setup_home", "Run setup again", { icon: "restart_alt", help: "Go through the Home button setup again.", ok: () => closePanel("Closes the panel and starts the Home setup (startHomeSetup).") }),
+            E.stock && nav("stock_home", `Open ${stockHomeName()}`, { icon: "open_in_new", chev: true, help: "Shows the TV's own home screen. Press Home, or open an app from it, and Plume takes over again.", ok: () => toast(`Opens ${stockHomeName()} (HomeWatch.visiting)`) }),
         ].filter(Boolean),
     },
 };
 
 /* ===================================================================================================
- * Pages. Each is a function of its argument returning { title, crumb, rows, area, fn, full, cols, hint }.
+ * Pages. Each is a function of its argument returning { title, crumb, rows, full, cols, hint }.
  * They are called on every render, so values are always current.
  * =================================================================================================== */
 
-function credentialsPage({ title, help, fields, configured, done, remove, fn }) {
+function credentialsPage({ title, help, fields, configured, done, remove }) {
     return {
-        title, fn,
+        title,
         rows: [
             text(help),
-            ...fields.map((f) => ({ id: `field:${f.key}`, field: true, t: f.hint, key: f.key, pref: f.key, fn })),
+            ...fields.map((f) => ({ id: `field:${f.key}`, field: true, t: f.hint, key: f.key })),
             nav("done", "Done", { ok: () => (fields.every((f) => (fieldValues[f.key] || "").trim()) ? (done(), back()) : toast(fields[0].invalid)) }),
-            nav("from_phone", "Send from phone", { ok: () => go("phone", "key"), fn: "KeyTransfer" }),
+            nav("from_phone", "Send from phone", { ok: () => go("phone", "key") }),
             configured && nav("remove", remove, { ok: () => { fields.forEach((f) => (fieldValues[f.key] = "")); configured && done(false); back(); } }),
         ].filter(Boolean),
     };
@@ -1138,22 +805,22 @@ const fieldValues = {};
 
 const sectionPage = (key) => () => {
     const s = SECTIONS[key];
-    return { title: s.t, crumb: "Plume settings", area: s.area, rows: s.rows(), fn: `renderSettings(R.string.${s.str}) → section rows` };
+    return { title: s.t, crumb: "Plume settings", rows: s.rows() };
 };
 
 const PAGES = {
     main: () => ({
-        title: "Plume settings", main: true, fn: "renderSettings()",
+        title: "Plume settings", main: true,
         rows: [
-            !E.home && !E.homeOff && nav("finish_setup", "Finish setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup."), cond: "!homeSetUp() && !home_off", fn: "startHomeSetup()" }),
-            { id: "wallpaper_card", hero: true, t: "Wallpaper", value: wallpaperName(), help: "Press OK to choose a wallpaper.", area: "all", ok: () => go("wallpaper"), pref: "wp_light / wp_dark", fn: "heroRow() → pickWallpaper(dark)" },
+            !E.home && !E.homeOff && nav("finish_setup", "Finish setup", { icon: "home", sub: "Make Home open Plume", chev: true, help: "Home still opens the TV's own home screen. Set it to open Plume.", ok: () => closePanel("Closes the panel and starts the Home setup.") }),
+            { id: "wallpaper_card", hero: true, t: "Wallpaper", value: wallpaperName(), help: "Press OK to choose a wallpaper.", ok: () => go("wallpaper") },
             header("Home screen"),
             ...["clock", "apps", "shows", "cue", "style", "screensaver"].map(sectionRow),
             header("TV"),
             sectionRow("remote"),
-            nav("backup", "Backup", { icon: "folder", chev: true, help: "Save or restore your display and layout settings.", ok: () => go("backup"), fn: "showBackup()" }),
-            nav("updates", "Updates", { icon: "system_update", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "The installed version and what changed in it.", ok: () => go("updates"), pref: "notes_seen (notesUnseen)", fn: "showUpdates()" }),
-            E.debug && nav("preview_home_setup", "Preview Home setup popups", { icon: "code", ok: () => closePanel("Closes the panel and previews the Home setup popups."), cond: "FLAG_DEBUGGABLE", fn: "previewHomeSetup()" }),
+            nav("backup", "Backup", { icon: "folder", chev: true, help: "Save or restore your display and layout settings.", ok: () => go("backup") }),
+            nav("updates", "Updates", { icon: "system_update", sub: P.notes_seen ? `Version ${VERSION}` : `What's new in ${VERSION}`, chev: true, help: "The installed version and what changed in it.", ok: () => go("updates") }),
+            E.debug && nav("preview_home_setup", "Preview Home setup popups", { icon: "code", ok: () => closePanel("Closes the panel and previews the Home setup popups.") }),
         ].filter(Boolean),
     }),
     clock: sectionPage("clock"),
@@ -1166,29 +833,29 @@ const PAGES = {
 
     /* Wallpaper */
     wallpaper: () => ({
-        title: "Wallpaper", fn: "pickWallpaper(dark)", area: "all",
+        title: "Wallpaper",
         rows: [
             { id: "in_use", t: "In use", sub: wallpaperName(), thumb: wallpaperLook(), chev: true, help: "Press OK to see this wallpaper's options.", ok: () => go("wpCurrent") },
             header("Browse wallpapers"),
             { id: "wall_my_photos", tile: true, t: "My Photos", icon: "photo_library", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpPhotos") },
             { id: "aerial_views", tile: true, t: "Aerial Views", icon: "flight", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
-            { id: "unsplash", tile: true, t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey"), fn: "Unsplash: credentials() first when there is no key" },
+            { id: "unsplash", tile: true, t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey") },
             { id: "bing_daily", tile: true, t: "Photo of the day", sub: P.wallpaper === "bing" ? "In use" : null, pic: wallpaperLook("bing"), help: "Press OK to try it. Press any button to come back.", ok: () => setWallpaper("bing") },
         ],
     }),
     wpCurrent: () => ({
-        title: wallpaperName(), fn: "wallpaper page for the current choice",
+        title: wallpaperName(),
         rows: shuffles() ? [
             nav("wall_edit_photos", "Edit photos", { ok: () => go(P.wallpaper.startsWith("unsplash:") ? "unsplashTopic" : "wpFolders", P.wallpaper.split(":")[1]) }),
-            nav("folder_photo_changes", "Change photo every", { value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often the next picture shows.", ok: () => go("photoEvery"), pref: "wp_every", fn: "pickPhotoEvery()" }),
+            nav("folder_photo_changes", "Change photo every", { value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often the next picture shows.", ok: () => go("photoEvery") }),
             nav("wall_shuffle_now", "Shuffle now", { ok: () => toast("Next photo") }),
         ] : [
             nav("wall_preview", "Preview", { help: "Press any button to go back to settings", ok: () => toast("Shows the wallpaper full screen until a key is pressed") }),
         ],
     }),
     photoEvery: () => ({
-        title: "Change photo every", fn: "pickPhotoEvery()",
-        rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); }, { pref: "wp_every" })),
+        title: "Change photo every",
+        rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); })),
     }),
     wpPhotos: () => ({
         title: "My Photos",
@@ -1215,7 +882,7 @@ const PAGES = {
         ],
     }),
     wpAerial: () => ({
-        title: "Live wallpapers", fn: "video wallpapers page",
+        title: "Live wallpapers",
         rows: [
             text("Choose a moving scene for your home screen. Downloads start on selection.", { small: true }),
             nav("surprise_me", "Surprise me", { help: "Plays a scene picked at random.", ok: () => setWallpaper("video:Random scene") }),
@@ -1231,14 +898,14 @@ const PAGES = {
         rows: SCENE_GROUPS[k].scenes.map((s) => pick(`scene:${s}`, s, P.wallpaper === `video:${s}`, () => { toast(`Downloading video: 100%`); setWallpaper(`video:${s}`); })),
     }),
     unsplashKey: () => credentialsPage({
-        title: "Unsplash", fn: "credentials(Credentials) for Unsplash",
+        title: "Unsplash",
         help: "Plume doesn't include an Unsplash key. Create a free app at unsplash.com/developers and enter its Access Key.",
         fields: [{ key: "unsplash_key", hint: "Unsplash access key", invalid: "Unsplash didn't accept this access key." }],
         configured: E.unsplashKey, remove: "Remove key",
         done: (on = true) => { E.unsplashKey = on; if (on) setTimeout(() => go("unsplash"), 0); },
     }),
     unsplash: () => ({
-        title: "Unsplash", cols: 2, fn: "Unsplash topics (cached per session)",
+        title: "Unsplash", cols: 2,
         rows: [
             ...TOPICS.map(([id, name, g]) => ({ id: `topic:${id}`, tile: true, t: name, pic: g, help: "Press OK to see this topic's photos.", ok: () => go("unsplashTopic", id) })),
             { id: "unsplash_access_key", tile: true, t: "Access key", icon: "key", pic: "linear-gradient(135deg,#5f6368,#3c4043)", help: "Change or remove your Unsplash access key.", ok: () => go("unsplashKey") },
@@ -1265,7 +932,7 @@ const PAGES = {
         const q = (fieldValues.city || "").trim();
         const results = searched && q ? [`${q}, England, United Kingdom`, `${q}, Ontario, Canada`, `${q}, Ohio, United States`] : [];
         return {
-            title: "Location", fn: "pickCity()",
+            title: "Location",
             rows: [
                 { id: "field:city", field: true, t: "Type a city, then Search", key: "city", enter: () => { searched = true; }, help: "OK searches." },
                 pick("automatic_ip", "Automatic (from your internet address)", !P.geo_city, () => { P.geo_city = null; back(); }),
@@ -1277,24 +944,24 @@ const PAGES = {
 
     /* Apps row */
     chooseApps: () => ({
-        title: "Choose apps", full: true, cols: 6, hint: "OK adds an app to the row or takes it out. The others stay in All apps.", fn: "pickRowApps() → AppChoice",
-        rows: APPS.map((a) => ({ id: `app:${a.pkg}`, tile: true, app: a, t: a.name, out: P.apps_off.includes(a.pkg), badge: !P.apps_off.includes(a.pkg), ok: () => { P.apps_off = toggleIn(P.apps_off, a.pkg); }, pref: "row_hidden" })),
+        title: "Choose apps", full: true, cols: 6, hint: "OK adds an app to the row or takes it out. The others stay in All apps.",
+        rows: APPS.map((a) => ({ id: `app:${a.pkg}`, tile: true, app: a, t: a.name, out: P.apps_off.includes(a.pkg), badge: !P.apps_off.includes(a.pkg), ok: () => { P.apps_off = toggleIn(P.apps_off, a.pkg); } })),
     }),
     iconPack: () => ({
-        title: "Icon pack", fn: "pickIconPack()",
-        rows: [null, ...ICON_PACKS].map((p) => pick(`pack:${p ?? "default"}`, p ?? "Default", P.icon_pack === p, () => { P.icon_pack = p; back(); }, { pref: "icon_pack" })),
+        title: "Icon pack",
+        rows: [null, ...ICON_PACKS].map((p) => pick(`pack:${p ?? "default"}`, p ?? "Default", P.icon_pack === p, () => { P.icon_pack = p; back(); })),
     }),
 
     /* Shows row */
     rowName: () => ({
-        title: "Row name", fn: "pickRowName()",
+        title: "Row name",
         rows: [
-            { id: "field:row_name", field: true, t: "Continue Watching", key: "row_name", enter: () => { const v = (fieldValues.row_name || "").trim(); if (v) { P.row_name = v; back(); } }, pref: "row_name" },
+            { id: "field:row_name", field: true, t: "Continue Watching", key: "row_name", enter: () => { const v = (fieldValues.row_name || "").trim(); if (v) { P.row_name = v; back(); } } },
             pick("automatic", "Automatic", !P.row_name, () => { P.row_name = null; fieldValues.row_name = ""; back(); }),
         ],
     }),
     showSources: () => ({
-        title: "Apps and rows", full: true, cols: 6, hint: "OK on an app chooses what it adds: the shows you are watching, and its own rows.", fn: "pickShowSources() → AppChoice",
+        title: "Apps and rows", full: true, cols: 6, hint: "OK on an app chooses what it adds: the shows you are watching, and its own rows.",
         rows: APPS.filter((a) => WATCH_NEXT_APPS.includes(a.pkg) || CHANNELS[a.pkg]).map((a) => {
             const on = (WATCH_NEXT_APPS.includes(a.pkg) && !P.cw_off.includes(a.pkg) ? 1 : 0) + (CHANNELS[a.pkg] || []).filter((c) => channelOn(a.pkg, c)).length;
             return { id: `src:${a.pkg}`, tile: true, app: a, t: a.name, sub: on ? `${on} on` : "Off", out: on === 0, ok: () => go("appShows", a.pkg) };
@@ -1303,23 +970,23 @@ const PAGES = {
     appShows: (pkg = "youtube") => {
         const app = APPS.find((a) => a.pkg === pkg);
         return {
-            title: app.name, fn: "appShowsMenu(app)",
+            title: app.name,
             rows: [
-                WATCH_NEXT_APPS.includes(pkg) && { id: "cw", t: "Continue Watching", sub: "Shows you are watching", sw: !P.cw_off.includes(pkg), ok: () => { P.cw_off = toggleIn(P.cw_off, pkg); }, pref: "cw_off" },
+                WATCH_NEXT_APPS.includes(pkg) && { id: "cw", t: "Continue Watching", sub: "Shows you are watching", value: P.cw_off.includes(pkg) ? "Off" : "On", ok: () => { P.cw_off = toggleIn(P.cw_off, pkg); } },
                 CHANNELS[pkg] && header("Rows"),
-                ...(CHANNELS[pkg] || []).map((c) => ({ id: `ch:${c.name}`, t: c.name, sw: channelOn(pkg, c), ok: () => { P.ch_flip = toggleIn(P.ch_flip, channelKey(pkg, c.name)); }, pref: "ch_flip" })),
+                ...(CHANNELS[pkg] || []).map((c) => ({ id: `ch:${c.name}`, t: c.name, value: channelOn(pkg, c) ? "On" : "Off", ok: () => { P.ch_flip = toggleIn(P.ch_flip, channelKey(pkg, c.name)); } })),
             ].filter(Boolean),
         };
     },
     cardsRows: () => ({
-        title: "Rows", fn: "pickCardsRows()",
+        title: "Rows",
         rows: [
             text("A source is Watch Next, or a channel that an app adds. By title and Per channel need two or more sources with shows.", { small: true }),
-            ...CARDS_ROWS.map(([k, n, help]) => pick(`cards_${k}`, n, P.cards_rows === k, () => { P.cards_rows = k; }, { help, pref: "cards_rows" })),
+            ...CARDS_ROWS.map(([k, n, help]) => pick(`cards_${k}`, n, P.cards_rows === k, () => { P.cards_rows = k; }, { help })),
         ],
     }),
     seerrKey: () => credentialsPage({
-        title: "Rotten Tomatoes scores", fn: "configureSeerr() → credentials(Credentials)",
+        title: "Rotten Tomatoes scores",
         help: "Plume asks your own Seerr (Overseerr or Jellyseerr) server for each show's Rotten Tomatoes score. Enter its address and API key (Seerr → Settings → General).",
         fields: [
             { key: "seerr_url", hint: "Seerr address, e.g. http://192.168.1.10:5055", invalid: "Check the address (starting http:// or https://) and the API key." },
@@ -1331,7 +998,7 @@ const PAGES = {
 
     /* Cue */
     timers: () => ({
-        title: "Timers", fn: "pickCueTimer()",
+        title: "Timers",
         rows: [
             header("Timer"),
             ...TIMER_LENGTHS.map((m) => nav(`timer:${m}`, `${m} min`, { ok: () => toast(`${m} min timer started on Cue`) })),
@@ -1348,11 +1015,11 @@ const PAGES = {
         ],
     }),
     alertApps: () => ({
-        title: "Alert apps", fn: "pickAlertApps()",
-        rows: ALERT_APPS.map((a) => ({ id: `alert:${a}`, t: a, sw: !P.isl_alert_off.includes(a), ok: () => { P.isl_alert_off = toggleIn(P.isl_alert_off, a); }, pref: "isl_alert_off" })),
+        title: "Alert apps",
+        rows: ALERT_APPS.map((a) => ({ id: `alert:${a}`, t: a, value: P.isl_alert_off.includes(a) ? "Off" : "On", ok: () => { P.isl_alert_off = toggleIn(P.isl_alert_off, a); } })),
     }),
     games: () => ({
-        title: "Games", fn: "pickGames()",
+        title: "Games",
         rows: [
             ...(P.pinned.length ? [header("On Cue")] : []),
             ...P.pinned.map((g) => {
@@ -1385,7 +1052,7 @@ const PAGES = {
 
     /* Screensaver */
     ssPick: () => ({
-        title: "Screensaver", fn: "pickScreensaver()",
+        title: "Screensaver",
         rows: [
             pick("gallery_paintings", "Gallery paintings", P.screensaver === "gallery", () => { P.screensaver = "gallery"; }, { sub: "4.7 MB" }),
             header("Aerial Views"),
@@ -1415,7 +1082,7 @@ const PAGES = {
         rows: FOLDERS.map((f) => pick(`ssf:${f}`, f, P.screensaver === "folder" && P.ss_folder === f, () => { P.screensaver = "folder"; P.ss_folder = f; back(); })),
     }),
     startAfter: () => ({
-        title: "Start after", fn: "pickScreensaverDelay()",
+        title: "Start after",
         rows: E.adb
             ? SS_DELAYS.map(([m, n]) => pick(`delay:${m}`, n, P.ss_delay === m, () => { P.ss_delay = m; back(); }))
             : [
@@ -1426,14 +1093,14 @@ const PAGES = {
 
     /* Home & remote */
     keys: () => ({
-        title: "Remote keys", fn: "pickKeys()",
+        title: "Remote keys",
         rows: [
-            nav("key_add", "Add a key", { ok: () => go("keyAdd"), fn: "learnKey()" }),
-            ...Object.entries(P.keys).map(([id, k]) => nav(`key:${id}`, KEY_SAMPLES.find((s) => s[0] === id)?.[1] ?? id, { value: actionName(k.short || k.long), ok: () => go("key", id), fn: "keyPage(id)" })),
+            nav("key_add", "Add a key", { ok: () => go("keyAdd") }),
+            ...Object.entries(P.keys).map(([id, k]) => nav(`key:${id}`, KEY_SAMPLES.find((s) => s[0] === id)?.[1] ?? id, { value: actionName(k.short || k.long), ok: () => go("key", id) })),
         ],
     }),
     keyAdd: () => ({
-        title: "Add a key", fn: "learnKey() (Remap.learn)",
+        title: "Add a key",
         rows: [
             text("Press the key to change on your remote. Back, OK and the arrows can't be changed. A key set here stops doing its usual job."),
             header("Prototype: pick the key you pressed"),
@@ -1443,7 +1110,7 @@ const PAGES = {
     key: (id = "red") => {
         const k = P.keys[id] || { short: "", long: "" };
         return {
-            title: KEY_SAMPLES.find((s) => s[0] === id)?.[1] ?? id, fn: "keyPage(id)",
+            title: KEY_SAMPLES.find((s) => s[0] === id)?.[1] ?? id,
             rows: [
                 nav("key_short", "Press", { value: actionName(k.short), ok: () => go("keyAction", `${id}:short`) }),
                 nav("key_long", "Hold", { value: actionName(k.long), ok: () => go("keyAction", `${id}:long`) }),
@@ -1455,16 +1122,16 @@ const PAGES = {
         const [id, which] = arg.split(":");
         const k = P.keys[id] || { short: "", long: "" };
         return {
-            title: which === "short" ? "Press" : "Hold", fn: "pickAction(id, hold)",
+            title: which === "short" ? "Press" : "Hold",
             rows: ACTIONS.map(([a, n]) => a === "app"
-                ? nav("key_open_app", n, { value: k[which].startsWith("app:") ? k[which].slice(4) : "", ok: () => { P.keys[id] = { ...k, [which]: "app:YouTube" }; back(); }, fn: "pickApp(id, hold, now)" })
+                ? nav("key_open_app", n, { value: k[which].startsWith("app:") ? k[which].slice(4) : "", ok: () => { P.keys[id] = { ...k, [which]: "app:YouTube" }; back(); } })
                 : pick(`act:${a || "unset"}`, n, k[which] === a, () => { P.keys[id] = { ...k, [which]: a }; back(); })),
         };
     },
 
     /* Backup and updates */
     backup: () => ({
-        title: "Backup", fn: "showBackup()",
+        title: "Backup",
         rows: [
             text("Transfer display, layout, clock, weather, and app order settings. Media, remote buttons, and system settings stay on this TV.", { small: true }),
             nav("save_settings", "Save backup", { ok: () => go("backupSaved") }),
@@ -1487,7 +1154,7 @@ const PAGES = {
         ],
     }),
     updates: () => ({
-        title: `What's new in ${VERSION}`, fn: "showUpdates() (reads CHANGELOG.md)",
+        title: `What's new in ${VERSION}`,
         rows: CHANGELOG.map((line, i) => ({ id: `log:${i}`, t: line, wrap: true, ok: () => {} })),
     }),
 };
@@ -1495,11 +1162,11 @@ const PAGES = {
 function clockFormatPage(title, pref, presets, custom) {
     const isCustom = P[pref] && !presets.includes(P[pref]);
     return {
-        title, fn: `pickClockFormat(R.string.${pref === "date_fmt" ? "date_format" : "time_format"}, …)`,
+        title,
         rows: [
-            pick("default", "Default", !P[pref], () => { P[pref] = null; back(); }, { pref }),
-            ...presets.map((p) => pick(`fmt:${p}`, formatDate(p, EXAMPLE), P[pref] === p, () => { P[pref] = p; back(); }, { sub: p, pref })),
-            pick("custom", "Custom format", isCustom, () => go(custom), { sub: isCustom ? P[pref] : null, pref }),
+            pick("default", "Default", !P[pref], () => { P[pref] = null; back(); }),
+            ...presets.map((p) => pick(`fmt:${p}`, formatDate(p, EXAMPLE), P[pref] === p, () => { P[pref] = p; back(); }, {})),
+            pick("custom", "Custom format", isCustom, () => go(custom), {}),
         ],
     };
 }
@@ -1516,7 +1183,7 @@ function customFormatPage(pref, hint, tokens) {
     return {
         title: "Custom format",
         rows: [
-            { id: `field:${pref}`, field: true, t: hint, key: pref, live: true, enter: done, pref },
+            { id: `field:${pref}`, field: true, t: hint, key: pref, live: true, enter: done },
             text(tokens, { small: true }),
             text(`Preview: ${formatDate(pattern || hint, EXAMPLE)}`, { id: "preview" }),
             nav("done", "Done", { ok: done }),
@@ -1535,57 +1202,12 @@ let searched = false;
 function sectionRow(key) {
     const s = SECTIONS[key];
     return nav(`section:${key}`, s.t, {
-        icon: s.icon, sub: s.summary(), chev: true, help: s.help, area: s.area, str: s.str, issue: s.issue,
-        ok: () => go(key), fn: `sectionRow(R.string.${s.str}) → renderSettings(keys[0])`,
+        icon: s.icon, sub: s.summary(), chev: true, help: s.help,
+        ok: () => go(key),
     });
 }
 
 /* The page tree for the map (and the path a jump rebuilds). Pages with an argument use a sample one. */
-const MAP = [
-    ["main", "Plume settings", "tune", [
-        ["wallpaper", "Wallpaper", "wallpaper", [
-            ["wpCurrent", "In use"],
-            ["photoEvery", "Change photo every"],
-            ["wpPhotos", "My Photos", null, [["wpFolders", "TV and USB photos"], ["wpUploads", "My uploads"], ["phone", "Add from phone"]]],
-            ["wpAerial", "Live wallpapers", null, [["aerialGroup", "NASA Earth (scenes)"]]],
-            ["unsplashKey", "Unsplash key"],
-            ["unsplash", "Unsplash topics", null, [["unsplashTopic", "Topic: Nature"]]],
-        ]],
-        ["clock", "Clock & weather", "partly_cloudy_day", [
-            ["dateFormat", "Date format", null, [["dateCustom", "Custom format"]]],
-            ["timeFormat", "Time format", null, [["timeCustom", "Custom format"]]],
-            ["location", "Location"],
-        ]],
-        ["apps", "Apps row", "view_carousel", [["chooseApps", "Choose apps"], ["iconPack", "Icon pack"]]],
-        ["shows", "Shows row", "video_library", [
-            ["rowName", "Row name"],
-            ["showSources", "Apps and rows", null, [["appShows", "App: YouTube"]]],
-            ["cardsRows", "Rows"],
-            ["seerrKey", "Rotten Tomatoes scores"],
-        ]],
-        ["cue", "Cue", "widgets", [
-            ["timers", "Timers", null, [["timerCustom", "Other length…"]]],
-            ["alertApps", "Alert apps"],
-            ["games", "Games", null, [["league", "League: NBA"], ["sportGroup", "Sport: Basketball", null, [["teamLeague", "Teams: NBA"]]]]],
-        ]],
-        ["style", "Style", "palette"],
-        ["screensaver", "Screensaver", "bedtime", [
-            ["ssPick", "Screensaver", null, [["ssAerial", "Aerial: NASA Earth"], ["ssFolders", "Your photos"]]],
-            ["startAfter", "Start after"],
-        ]],
-        ["remote", "Home & remote", "settings_remote", [
-            ["keys", "Remote keys", null, [["keyAdd", "Add a key"], ["key", "Key: Red button", null, [["keyAction", "Press action"]]]]],
-        ]],
-        ["backup", "Backup", "folder", [["backupSaved", "Save backup"], ["backupRestore", "Restore backup"]]],
-        ["updates", "Updates", "system_update"],
-    ]],
-];
-const SAMPLE_ARGS = { appShows: "youtube", aerialGroup: "nasa", unsplashTopic: "nature", league: "nba", sportGroup: "basketball", teamLeague: "nba", ssAerial: "nasa", key: "red", keyAction: "red:short", phone: "photo" };
-
-/* ===================================================================================================
- * Navigation and rendering.
- * =================================================================================================== */
-
 let stack = [{ id: "main", arg: null, focus: 1 }];
 let panelOpen = true;
 let popupState = null;
@@ -1639,9 +1261,8 @@ function popup(title, body, buttons) {
 const focusable = (r) => r && !r.header && !r.text;
 
 function render() {
-    save();
     const s = here();
-    const page = PAGES[s.id](s.arg ?? SAMPLE_ARGS[s.id]);
+    const page = PAGES[s.id](s.arg ?? undefined);
     const rows = page.rows.filter(Boolean);
     current = { page, rows };
     // Keep focus on a row that can take it.
@@ -1656,7 +1277,6 @@ function render() {
     const stage = document.getElementById("stage");
     stage.classList.toggle("closed", !panelOpen);
     stage.classList.toggle("full", !!page.full && panelOpen);
-    renderHome();
 
     if (page.full) {
         renderFull(page, rows, s.focus);
@@ -1680,12 +1300,10 @@ function render() {
         lit?.scrollIntoView({ block: "nearest", behavior: dir ? "auto" : "smooth" });
         // An input row takes the keyboard while it has focus.
         const input = lit?.querySelector("input");
-        if (input && document.activeElement !== input && document.activeElement?.id !== "noteBox") input.focus({ preventScroll: true });
+        if (input && document.activeElement !== input) input.focus({ preventScroll: true });
         if (!input && document.activeElement?.closest?.("#stage")) document.activeElement.blur();
     }
-    renderSpot(page, rows[s.focus]);
     renderPopup();
-    renderSide();
 }
 
 function listHtml(rows, focus, page) {
@@ -1709,20 +1327,15 @@ function listHtml(rows, focus, page) {
     return html;
 }
 
-function noted(r) {
-    return !!notes[noteKey(r)]?.text;
-}
-
 function rowHtml(r, i, lit) {
-    const pip = noted(r) ? `<span class="pip"></span>` : "";
     if (r.header) return `<div class="group">${esc(r.t)}</div>`;
     if (r.text) return `<div class="text${r.small ? " small" : ""}">${r.html ?? esc(r.t)}</div>`;
     if (r.field) {
         const v = fieldValues[r.key] ?? "";
-        return `<div class="row field${lit ? " lit" : ""}" data-i="${i}">${pip}<input data-key="${r.key}" value="${esc(v)}" placeholder="${esc(r.t)}" spellcheck="false"></div>`;
+        return `<div class="row field${lit ? " lit" : ""}" data-i="${i}"><input data-key="${r.key}" value="${esc(v)}" placeholder="${esc(r.t)}" spellcheck="false"></div>`;
     }
     if (r.hero) {
-        return `<div class="row hero${lit ? " lit" : ""}" data-i="${i}">${pip}<div class="pic" style="background:${wallpaperLook()}"></div>
+        return `<div class="row hero${lit ? " lit" : ""}" data-i="${i}"><div class="pic" style="background:${wallpaperLook()}"></div>
             <div class="line"><div class="texts"><div class="name">${esc(r.t)}</div><div class="second">${esc(r.value)}</div></div>${ms("chevron_right")}</div></div>`;
     }
     const opts = r.opts;
@@ -1754,20 +1367,19 @@ function rowHtml(r, i, lit) {
     const sub = r.sub ? `<div class="second">${esc(r.sub)}</div>` : "";
     const icon = r.icon ? ms(r.icon, lit) : "";
     const name = r.wrap ? `<div class="name" style="font-size:15px;line-height:1.3">${esc(r.t)}</div>` : `<div class="name">${esc(r.t)}</div>`;
-    return `<div class="row${lit ? " lit" : ""}${sub ? " sub" : ""}${stacked ? " stacked" : ""}" data-i="${i}">${pip}
+    return `<div class="row${lit ? " lit" : ""}${sub ? " sub" : ""}${stacked ? " stacked" : ""}" data-i="${i}">
         <div class="line">${icon}<div class="texts">${name}${sub}</div>${end ? `<div class="end">${end}</div>` : ""}</div>${below}</div>`;
 }
 
 function tileHtml(r, i, lit) {
-    const pip = noted(r) ? `<span class="pip"></span>` : "";
     if (r.app) {
         const face = appFace(r.app, "banner", "100%");
-        return `<div class="tile-row app${lit ? " lit" : ""}${r.out ? " out" : ""}" data-i="${i}">${pip}
+        return `<div class="tile-row app${lit ? " lit" : ""}${r.out ? " out" : ""}" data-i="${i}">
             <div class="pic" style="${face.style}">${face.html}</div>
             ${r.badge ? `<span class="badge">${ms("check")}</span>` : ""}
             <div class="name">${esc(r.t)}</div>${r.sub ? `<div class="second">${esc(r.sub)}</div>` : ""}</div>`;
     }
-    return `<div class="tile-row${lit ? " lit" : ""}" data-i="${i}">${pip}
+    return `<div class="tile-row${lit ? " lit" : ""}" data-i="${i}">
         <div class="pic" style="background:${r.pic}">${r.icon ? ms(r.icon, true) : ""}</div>
         <div class="name">${esc(r.t)}</div>${r.sub ? `<div class="second">${esc(r.sub)}</div>` : ""}</div>`;
 }
@@ -1808,8 +1420,6 @@ function renderPopup() {
 }
 
 /* ---------- The home screen behind the panel ---------- */
-
-const HOME = { appsTop: 248, showsTop: 368 };
 function appFace(app, style, width) {
     const letter = app.name.replace(/[^A-Za-z]/g, "").slice(0, 1);
     const glass = P.glass_style === "frosted";
@@ -1821,155 +1431,6 @@ function appFace(app, style, width) {
         default: return { style: `${base}width:${width};aspect-ratio:16/9;color:#fff`, html: `<span style="font-size:1.6em;font-weight:700">${letter}</span>` };
     }
 }
-function homeGeometry() {
-    const across = ROW_SIZES.find((x) => x[0] === P.row_size)[2];
-    const tileW = (864 - 16 * (across - 1)) / across;
-    const tileH = tileW * 9 / 16;
-    const showsHidden = P.row_show !== "always";
-    const appsTop = HOME.appsTop + (showsHidden && P.row_drop ? 120 : 0) - (across === 4 ? 40 : across === 6 ? 16 : 0);
-    const count = Math.min(appsInRow().length + 1, across);
-    const rowW = count * tileW + (count - 1) * 16;
-    const left = 48 + (P.row_align === "left" ? 0 : P.row_align === "centre" ? (864 - rowW) / 2 : 864 - rowW);
-    return { across, tileW, tileH, appsTop, showsHidden, rowW, left, namesH: P.names === "never" ? 0 : 20 };
-}
-function renderHome() {
-    const g = homeGeometry();
-    const now = new Date();
-    const time = P.time_fmt ? formatDate(P.time_fmt, now) : formatDate("h:mm", now);
-    const date = P.date_fmt ? formatDate(P.date_fmt, now) : formatDate("EEEE, d MMMM", now);
-    const face = P.clock_style === "bold" ? "font-weight:700" : P.clock_style === "serif" ? "font-family:'Roboto Serif',Georgia,serif;font-weight:300" : "font-weight:300";
-    const apps = [...appsInRow(), { pkg: "all", name: "All apps", colour: "#fff" }];
-    const tiles = apps.map((a, i) => {
-        const f = a.pkg === "all"
-            ? { style: `background:rgba(255,255,255,${P.glass_style === "frosted" ? .2 : .12});width:100%;aspect-ratio:16/9`, html: ms("apps") }
-            : appFace(a, P.icon_style, "100%");
-        const showName = P.names === "always" || (P.names === "focus" && i === 0);
-        return `<div class="tile" style="width:${g.tileW}px"><div class="face" style="${f.style};font-size:${g.tileW / 6}px">${f.html}</div>
-            ${P.names === "never" ? "" : `<div class="name" style="visibility:${showName ? "visible" : "hidden"}">${esc(a.name)}</div>`}</div>`;
-    }).join("");
-    const cards = SHOWS.map((s) => `<div class="card" style="background:${s.g}">
-        <span class="mark" style="${P.cw_colour ? "background:#fff;color:#111" : ""}">${esc(s.src)}</span></div>`).join("");
-    const glass = P.glass_style === "frosted" ? "" : "background:#2a2c30;backdrop-filter:none;";
-    document.getElementById("home").innerHTML = `
-        <div class="wall" style="background:${wallpaperLook()}"></div>
-        <div class="clock"><div class="time" style="font-size:${P.clock_size}px;${face}">${esc(time)}</div>
-            <div class="date">${esc(date)}${P.weather ? ` · ☁ ${P.wx_unit === "f" ? "54°F" : "12°C"}` : ""}</div></div>
-        ${P.isl_on ? `<div class="cue" style="${glass}">${ms("music_note", true)} Strangers · Sigrid</div>` : ""}
-        <div class="ctl" style="${glass}">${ms("tune")}</div>
-        <div class="apps" style="top:${g.appsTop}px;left:${g.left}px;right:auto">${tiles}</div>
-        ${g.showsHidden ? "" : `<div class="shows" style="top:${HOME.showsTop}px"><div class="title">${esc(rowName())}</div><div class="cards">${cards}</div></div>`}`;
-}
-
-/** The spotlight: the part of the home screen the focused row's section changes stays clear. */
-function renderSpot(page, row) {
-    const area = row?.area !== undefined ? row.area : page.area;
-    const g = homeGeometry();
-    const rects = {
-        all: [-16, -16, 992, 572],
-        clock: [34, 26, 260 + (P.clock_size - 38) * 2, 52 + P.clock_size + 26],
-        apps: [g.left - 14, g.appsTop - 10, g.rowW + 28, g.tileH + g.namesH + 27],
-        shows: g.showsHidden ? null : [34, HOME.showsTop - 10, 940, 160],
-    };
-    const r = area ? rects[area] : null;
-    const spot = document.getElementById("spot");
-    if (r) {
-        Object.assign(spot.style, { left: `${r[0]}px`, top: `${r[1]}px`, width: `${r[2]}px`, height: `${r[3]}px` });
-    } else {
-        // An even dim: the window shrinks to nothing where it was.
-        const left = parseFloat(spot.style.left || 480) + parseFloat(spot.style.width || 0) / 2;
-        const top = parseFloat(spot.style.top || 270) + parseFloat(spot.style.height || 0) / 2;
-        Object.assign(spot.style, { left: `${left}px`, top: `${top}px`, width: "0px", height: "0px" });
-    }
-}
-
-/* ---------- Side panels: map, inspector, notes ---------- */
-
-function pathTo(id, tree = MAP, trail = []) {
-    for (const [pid, , , kids] of tree) {
-        const next = [...trail, pid];
-        if (pid === id) return next;
-        if (kids) {
-            const found = pathTo(id, kids, next);
-            if (found) return found;
-        }
-    }
-    return null;
-}
-function jump(id, rowId = null) {
-    const path = pathTo(id) || ["main"];
-    stack = path.map((pid) => ({ id: pid, arg: SAMPLE_ARGS[pid] ?? null, focus: 0 }));
-    panelOpen = true;
-    popupState = null;
-    if (rowId) {
-        const s = here();
-        const rows = PAGES[s.id](s.arg).rows.filter(Boolean);
-        const i = rows.findIndex((r) => r.id === rowId);
-        if (i >= 0) s.focus = i;
-    }
-    render();
-}
-function renderMap() {
-    if (catalogueOn) return renderCatalogueIndex();
-    const counts = {};
-    for (const n of Object.values(notes)) if (n.text) counts[n.page] = (counts[n.page] || 0) + 1;
-    const ids = stack.map((s) => s.id);
-    const walk = (tree, depth) => tree.map(([id, name, icon, kids]) => {
-        const c = counts[id] ? `<span class="count">${counts[id]}</span>` : "";
-        return `<li><a data-page="${id}" class="${ids[ids.length - 1] === id ? "here" : ""}" style="--depth:${depth}">${icon ? ms(icon) : ""}${esc(name)}${c}</a>
-            ${kids ? `<ul>${walk(kids, depth + 1)}</ul>` : ""}</li>`;
-    }).join("");
-    document.getElementById("map").innerHTML = `<h3>Pages</h3><ul>${walk(MAP, 0)}</ul>`;
-}
-const ISSUES = [
-    { text: "Glass help still describes a <b>Clear</b> option. Only Off and Frosted exist (<code>GLASS_STYLES</code>).", page: "style", row: "glass" },
-    { text: "Style's help says <i>Hold OK on a top-bar icon to edit the top bar</i>, but the top bar now has one icon (the control center).", page: "main", row: "section:style" },
-    { text: "Timers' help says <i>You can add Timers to the top bar</i>: the same top-bar change.", page: "cue", row: "isl_timers" },
-    { text: "<code>section_appearance</code> (<i>Wallpaper &amp; theme</i>) and <code>help_appearance</code> are still in strings.xml but unused: Wallpaper became the card and Style its own section." },
-];
-function renderSide() {
-    renderMap();
-    const r = popupState ? null : current.rows[here().focus];
-    const page = current.page;
-    const rowsHtml = [
-        ["Page", `${esc(page.title)} <code>${esc(pageKey(here()))}</code>`],
-        page.fn && ["Page fn", `<code>${esc(page.fn)}</code>`],
-        r && ["Row", esc(r.t)],
-        r?.id && ["Row id", `<code>${esc(r.id)}</code>`],
-        r?.pref && ["Pref key", `<code>${esc(r.pref)}</code>`],
-        r?.fn && ["Kotlin", `<code>${esc(r.fn)}</code>`],
-        r?.str && ["String", `<code>R.string.${esc(r.str)}</code>`],
-        r?.cond && ["Shown if", `<code>${esc(r.cond)}</code>`],
-        r?.note && ["Note", esc(r.note)],
-    ].filter(Boolean);
-    document.getElementById("inspect").innerHTML = rowsHtml.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
-    document.getElementById("issue").innerHTML = r?.issue ? `<div class="issue">${esc(r.issue)}</div>` : "";
-    const box = document.getElementById("noteBox");
-    document.getElementById("noteFor").textContent = r ? `${crumbs()} › ${r.t}` : "—";
-    if (document.activeElement !== box) box.value = r ? notes[noteKey(r)]?.text ?? "" : "";
-    box.disabled = !r;
-    const list = Object.entries(notes).filter(([, n]) => n.text);
-    document.getElementById("notesList").innerHTML = list.length
-        ? list.map(([k, n]) => `<div class="n" data-note="${esc(k)}"><small>${esc(n.path)}</small><b>${esc(n.row)}</b>${esc(n.text)}</div>`).join("")
-        : `<div style="color:var(--chrome-dim)">No notes yet.</div>`;
-    document.getElementById("issues").innerHTML = ISSUES.map((x, k) => `<div class="issue${x.page ? " link" : ""}" data-issue="${k}">${x.text}</div>`).join("");
-}
-const crumbs = () => stack.map((s) => PAGES[s.id](s.arg ?? SAMPLE_ARGS[s.id]).title).join(" › ");
-const noteKey = (r) => `${pageKey(here())}::${r.id ?? r.t}`;
-
-function exportMarkdown() {
-    const groups = {};
-    for (const n of Object.values(notes)) {
-        if (!n.text) continue;
-        (groups[n.path] ||= []).push(n);
-    }
-    let md = `# Plume settings review notes\n\nFrom prototype/settings.html, ${new Date().toISOString().slice(0, 10)}. Device: ${E.kind}.\n`;
-    for (const [path, list] of Object.entries(groups)) {
-        md += `\n## ${path}\n\n`;
-        for (const n of list) md += `- **${n.row}**${n.pref ? ` (\`${n.pref}\`)` : ""}${n.fn ? ` · \`${n.fn}\`` : ""}\n  ${n.text.replace(/\n/g, "\n  ")}\n`;
-    }
-    return md;
-}
-
 /* ===================================================================================================
  * Input: keys (the remote) and clicks.
  * =================================================================================================== */
@@ -2044,11 +1505,7 @@ function handleKey(e) {
     if (keys[e.key]) move(keys[e.key]);
     else if (e.key === "Enter") ok();
     else if (e.key === "Escape" || (e.key === "Backspace" && !inStageInput)) back();
-    else if ((e.key === "n" || e.key === "N") && !inStageInput) {
-        e.preventDefault();
-        document.getElementById("noteBox").focus();
-        return;
-    } else return;
+    else return;
     e.preventDefault();
     render();
 }
@@ -2096,57 +1553,6 @@ document.getElementById("stage").addEventListener("input", (e) => {
     }
 });
 
-document.getElementById("map").addEventListener("click", (e) => {
-    const comp = e.target.closest("[data-comp]");
-    if (comp) return showComponent(comp.dataset.comp);
-    const a = e.target.closest("[data-page]");
-    if (a) jump(a.dataset.page);
-});
-document.getElementById("issues").addEventListener("click", (e) => {
-    const x = ISSUES[+e.target.closest("[data-issue]")?.dataset.issue];
-    if (x?.page) jump(x.page, x.row);
-});
-document.getElementById("notesList").addEventListener("click", (e) => {
-    const n = notes[e.target.closest("[data-note]")?.dataset.note];
-    if (n?.page === "components") return setCatalogue(true, n.rowId);
-    if (n) jump(n.page, n.rowId);
-});
-document.getElementById("noteBox").addEventListener("input", (e) => {
-    const r = current.rows[here().focus];
-    if (!r) return;
-    const k = noteKey(r);
-    if (e.target.value.trim()) {
-        notes[k] = { text: e.target.value, page: here().id, rowId: r.id, path: crumbs(), row: r.t, pref: r.pref, fn: r.fn };
-    } else {
-        delete notes[k];
-    }
-    saveNotes();
-    render(); // the note box keeps its text and focus (renderSide leaves a focused box alone)
-});
-document.getElementById("noteBox").addEventListener("blur", () => render());
-document.getElementById("exportMd").addEventListener("click", () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([exportMarkdown()], { type: "text/markdown" }));
-    a.download = "plume-settings-notes.md";
-    a.click();
-});
-document.getElementById("copyMd").addEventListener("click", async () => {
-    await navigator.clipboard.writeText(exportMarkdown());
-    toast("Notes copied as Markdown");
-});
-document.getElementById("clearNotes").addEventListener("click", () => {
-    if (!confirm("Delete every note?")) return;
-    notes = {};
-    saveNotes();
-    render();
-});
-
-/* ===================================================================================================
- * Components catalogue: every kind of UI the settings (and the control center) are built from, drawn
- * at rest and focused, with where each is used and what overlaps or needs polish. Sizes are the Kotlin's.
- * A specimen is { label, r } (drawn by rowHtml), { label, rows } (several rows), or { label, html(lit) }.
- * =================================================================================================== */
-
 const wall = (c = "bing") => wallpaperLook(c);
 const tick = () => `<span class="tick">${ms("check")}</span>`;
 const wtile = (lit, { name, pic, icon, caption, detail, checked, bare }) => `
@@ -2155,15 +1561,12 @@ const wtile = (lit, { name, pic, icon, caption, detail, checked, bare }) => `
         ${bare ? "" : `<div class="cap">${caption ? ms(caption, lit) : ""}<span>${esc(name)}</span>${detail ? `<span class="detail">${esc(detail)}</span>` : ""}</div>`}
     </div>`;
 const opts = (...labels) => labels.map((l, i) => ({ v: i, l: Array.isArray(l) ? l[0] : l, icon: Array.isArray(l) ? l[1] : null }));
-
 const COMPONENTS = [
     {
         group: "Rows",
         items: [
             {
-                id: "row", name: "Settings row", fn: "settingsRow()",
-                where: [["main", "every list page"]],
-                anatomy: "Min height 56dp (68 with a second line), padding 16/6, radius 12, 4dp apart. Icon 24 (outlined, filled on focus), title 16sp, second line 13sp, value 15sp, chevron 22, ↗ 18. Focus: a white plate with a 3dp shadow; the title eases to full ink in 160ms.",
+                id: "row", name: "Settings row",
                 specimens: [
                     { label: "Action (no end)", r: { t: "Run setup again", icon: "restart_alt" } },
                     { label: "Value", r: { t: "Choose apps", icon: "checklist", value: "6 of 9" } },
@@ -2173,24 +1576,14 @@ const COMPONENTS = [
                     { label: "Opens Android's settings (↗)", r: { t: "Home opens Plume", icon: "home", sw: false, ext: true } },
                     { label: "Logo instead of icon (Games)", r: { t: "Pacers at 76ers", icon: "sports_basketball", sub: "Q2 9:00", value: "On Cue" } },
                 ],
-                flags: [
-                    "Opening a page has three looks: a chevron (Backup, Timers), a value with no chevron (Choose apps, Screensaver, Date format, Location), or nothing at all (Rearrange apps, Add a key). Only values that end in \"›\" get one.",
-                ],
-                polish: ["The icon column is optional, so lists mix indented and flush titles (Wallpaper's In use page has icons, Change photo every has none)."],
             },
             {
-                id: "section", name: "Section row (main list)", fn: "sectionRow() → settingsRow()",
-                where: [["main", "Plume settings"]],
-                anatomy: "The settings row with the section's summary as the second line and a chevron. Help comes from ROW_HELP; focus lights the section's part of the home screen.",
+                id: "section", name: "Section row (main list)",
                 specimens: [{ label: "Section", r: { t: "Clock & weather", icon: "partly_cloudy_day", sub: "°C · Automatic", chev: true } }],
-                polish: ["Inside sections the current value sits on the right; on the main list it moves under the title. Same data, two places."],
             },
             {
-                id: "group", name: "Group title", fn: "groupTitle()",
-                where: [["main", "Home screen / TV"], ["wallpaper", "Browse wallpapers"], ["ssPick", "Screensaver groups"]],
-                anatomy: "13sp medium, value ink, padding 16/18/16/4. Not focusable.",
+                id: "group", name: "Group title",
                 specimens: [{ label: "Group", rows: [{ header: true, t: "Home screen" }, { t: "Clock & weather", icon: "partly_cloudy_day", chev: true }] }],
-                polish: ["wallGrid() overrides the padding to 16/10/16/2, so group titles above pictures sit 8dp tighter than above rows."],
             },
         ],
     },
@@ -2198,54 +1591,35 @@ const COMPONENTS = [
         group: "Choosing one of several",
         items: [
             {
-                id: "chips", name: "Choice chips, beside the title", fn: "choices(stacked = false)",
-                where: [["style", "Glass"], ["apps", "Order"], ["shows", "App mark"], ["clock", "Units"]],
-                anatomy: "14sp, padding 10/5, 4dp apart. The picked one: medium weight, 1.5dp outline at 45% ink (85% focused), fill 9% (16% focused), radius 9. Left/Right step; OK steps forward.",
+                id: "chips", name: "Choice chips, beside the title",
                 specimens: [
                     { label: "Two options", r: { t: "Glass", icon: "blur_on", opts: opts("Off", "Frosted"), picked: 1 } },
                     { label: "Two options", r: { t: "Units", icon: "thermostat", opts: opts("°C", "°F"), picked: 0 } },
                 ],
             },
             {
-                id: "chips-under", name: "Choice chips, under the title", fn: "choices(stacked = true)",
-                where: [["style", "Theme"], ["clock", "Clock style, Clock size"], ["apps", "App names"], ["shows", "When to show, When hidden"], ["cue", "Alert time, privacy, Hide music"]],
-                anatomy: "Used when there are 3+ options or title + labels > 26 characters. Chips share the row's width, indented 40dp past the icon; an option's icon goes above its name (20dp).",
+                id: "chips-under", name: "Choice chips, under the title",
                 specimens: [
                     { label: "With icons", r: { t: "Theme", icon: "contrast", opts: opts(["Light", "light_mode"], ["Dark", "dark_mode"], ["Wallpaper", "wallpaper"], ["Auto", "routine"]), picked: 0 } },
                     { label: "Text", r: { t: "When to show", icon: "visibility", opts: opts("Always", "On Down", "Never"), picked: 0 } },
                     { label: "Two options, pushed under by length", r: { t: "When hidden", icon: "vertical_align_bottom", opts: opts("Apps stay", "Apps move down"), picked: 0 } },
                 ],
-                flags: ["The 26-character rule moves a two-option row under the title when its labels run long, so two-option rows look different from each other (Glass beside, When hidden under)."],
             },
             {
-                id: "art", name: "Picture choices", fn: "artChoices() + OptionArt",
-                where: [["apps", "Size, Position"]],
-                anatomy: "Each option a 76x42 drawing with its name (13sp) under it, sharing the row's width, indented 40dp.",
+                id: "art", name: "Picture choices",
                 specimens: [{ label: "Size", r: { t: "Size", icon: "format_size", art: "size", opts: opts("Standard", "Large", "Largest"), picked: 0 } }],
             },
             {
-                id: "stepped", name: "Stepped value ‹ ›", fn: "settingsRow(step) with a text value",
-                where: [["apps", "Icon style"]],
-                anatomy: "The value as text; ‹ › appear beside it (18dp) only while focused. Left/Right step; OK steps forward.",
+                id: "stepped", name: "Stepped value ‹ ›",
                 specimens: [{ label: "Icon style", r: { t: "Icon style", icon: "apps", value: "Monochrome", step: () => {} } }],
-                flags: ["The only row drawn this way. Icon style has four options like Theme, which uses chips under the title; it's left out of the choices map, probably because \"Monochrome banner\" is long."],
             },
             {
-                id: "okcycle", name: "Value that OK cycles", fn: "page(value) whose action rewrites itself",
-                where: [["games", "Show on Cue"]],
-                anatomy: "A plain value row; each OK moves to the next value (1 → 2 → 3 → 1). No arrows, no chips, Left/Right do nothing.",
+                id: "okcycle", name: "Value that OK cycles",
                 specimens: [{ label: "Show on Cue", r: { t: "Show on Cue", value: "Up to 2 games" } }],
-                flags: ["A third way to choose one of three, with nothing to show that OK changes it. Chips under the title would match the other rows."],
             },
             {
-                id: "ticklist", name: "Tick list (a page of options)", fn: "page(name, CHOSEN)",
-                where: [["cardsRows", "Rows"], ["dateFormat", "Date format"], ["photoEvery", "Change photo every"], ["iconPack", "Icon pack"], ["location", "Location"], ["ssPick", "Screensaver"], ["keyAction", "Remote key action"]],
-                anatomy: "One settings row per option; the chosen one ends in ✓ (22dp check icon). OK picks it; most pages go back, Rows stays.",
+                id: "ticklist", name: "Tick list (a page of options)",
                 specimens: [{ label: "Rows", rows: [{ t: "Mixed", check: true }, { t: "By title" }, { t: "Per channel" }] }],
-                flags: [
-                    "Some pick-and-go-back, some pick-and-stay (Rows, Screensaver) with nothing to tell them apart.",
-                    "Screensaver's Your photos draws the tick as text: the value is \"Folder: Holidays ✓\", not CHOSEN, so it's a ✓ character in 15sp, not the check icon.",
-                ],
                 specimensExtra: [{ label: "✓ as text (Your photos)", r: { t: "Your photos", value: "Folder: Holidays ✓" } }],
             },
         ],
@@ -2254,31 +1628,20 @@ const COMPONENTS = [
         group: "On and off, and choosing several",
         items: [
             {
-                id: "switch", name: "Switch", fn: "switch() via toggle(on)",
-                where: [["style", "Open from tile"], ["cue", "Cue rows"], ["remote", "Home & remote"], ["wpAerial", "Delete unused scenes"]],
-                anatomy: "44x24 track, radius 12. On: filled ink, 18dp white knob at the right. Off: 2dp outline, 12dp knob at the left.",
+                id: "switch", name: "Switch",
                 specimens: [{ label: "On / off", rows: [{ t: "Music", icon: "music_note", sw: true }, { t: "Sports", icon: "public", sw: false }] }],
             },
             {
-                id: "onofftext", name: "On / Off as text", fn: "toggles(), appShowsMenu()",
-                where: [["alertApps", "Alert apps"], ["appShows", "An app's shows and rows"]],
-                anatomy: "A settings row whose value is the word On or Off; OK flips it.",
+                id: "onofftext", name: "On / Off as text",
                 specimens: [{ label: "Alert apps", rows: [{ t: "Ring", value: "On" }, { t: "Nest Doorbell", value: "Off" }] }],
-                flags: ["Same job as the switch, drawn differently. (The prototype's Alert apps and app menu pages use switches, so they differ from the app here.)"],
             },
             {
-                id: "appgrid", name: "App grid with ticks", fn: "AppChoice → openAllApps(choose = true), chooseTile()",
-                where: [["chooseApps", "Choose apps"], ["showSources", "Apps and rows"]],
-                anatomy: "The All apps grid, full screen, with a title and hint. Chosen apps: full colour and a tick; the others dimmed. OK flips one (Apps and rows opens a menu instead).",
+                id: "appgrid", name: "App grid with ticks",
                 specimens: [{ label: "Choose apps", html: (lit) => `<div style="display:grid;grid-template-columns:150px 150px;gap:10px">${tileHtml({ app: APPS[0], t: "YouTube", badge: true }, 0, lit)}${tileHtml({ app: APPS[7], t: "Kodi", out: true }, 1, false)}</div>` }],
-                flags: ["Multi-select has three looks: this grid (tick + dim), a list of switches (Seerr seasons), and On/Off text (Alert apps). Apps and rows uses the same grid for something that isn't a multi-select (OK opens a menu)."],
             },
             {
-                id: "phototick", name: "Photo picker tiles", fn: "wallpaperTile(hideLabel = true)",
-                where: [["wpFolders", "Select photos in a folder"]],
-                anatomy: "Picture only, 87% opacity at rest; focus scales it 1.06 and lifts it 5dp instead of a plate. A selected photo has a dark tick badge (24x22, radius 5).",
+                id: "phototick", name: "Photo picker tiles",
                 specimens: [{ label: "Photo", html: (lit) => wtile(lit, { pic: wall("folder:x"), checked: true, bare: true }) }],
-                polish: ["The one focus style that scales instead of showing a plate."],
             },
         ],
     },
@@ -2286,44 +1649,31 @@ const COMPONENTS = [
         group: "Pictures and cards",
         items: [
             {
-                id: "hero", name: "Wallpaper card (main list)", fn: "heroRow()",
-                where: [["main", "Plume settings"]],
-                anatomy: "Full-width 64dp picture, title 16sp and wallpaper name 13sp under it, chevron. Padding 8/8/8/10, radius 18.",
+                id: "hero", name: "Wallpaper card (main list)",
                 specimens: [{ label: "Hero", r: { hero: true, t: "Wallpaper", value: "Photo of the day" } }],
             },
             {
-                id: "inuse", name: "In use card (Wallpaper page)", fn: "pickWallpaper() summary",
-                where: [["wallpaper", "Wallpaper"]],
-                anatomy: "104x59 picture; \"In use\" 12sp, name 17sp medium, interval 12sp; chevron 20. The only item with a resting fill (ink 6%), radius 12.",
+                id: "inuse", name: "In use card (Wallpaper page)",
                 specimens: [{ label: "In use", html: (lit) => `<div class="inuse${lit ? " lit" : ""}" style="width:400px"><div class="pic" style="background:${wall()}"></div><div class="txt"><div class="k">In use</div><div class="v">Photo of the day</div></div>${ms("chevron_right")}</div>` }],
-                flags: ["Shows the same thing as the hero card one level up, with different sizes (picture, type, radius, chevron) and a resting fill no other row has."],
             },
             {
-                id: "wtile", name: "Wallpaper tile", fn: "wallpaperTile() in wallGrid()",
-                where: [["wallpaper", "Browse wallpapers"], ["wpUploads", "My uploads"], ["unsplash", "Unsplash"], ["unsplashTopic", "A topic"]],
-                anatomy: "Picture 62dp (3 columns) or 86dp (2 columns), radius 8; name 13sp, or 15sp medium when tall, with an optional 16dp caption icon and 12sp detail. An icon tile has a 7% fill and 14% outline. Focus: plate, radius 12.",
+                id: "wtile", name: "Wallpaper tile",
                 specimens: [
                     { label: "Category (cover + caption icon)", html: (lit) => wtile(lit, { name: "My Photos", pic: wall("folder:x"), caption: "photo_library" }) },
                     { label: "Chosen", html: (lit) => wtile(lit, { name: "Nature", pic: TOPICS[1][2], checked: true }) },
                     { label: "Icon tile (Access key)", html: (lit) => wtile(lit, { name: "Access key", icon: "key" }) },
                 ],
-                polish: ["Grid pages set the help to 2 lines, other sub-pages 3."],
             },
             {
-                id: "thumb", name: "Row thumbnail", fn: "wallpaperThumb() in RowStyle.thumb",
-                where: [["main", "rows with a wallpaper"]],
-                anatomy: "80x45 at the end of a settings row.",
+                id: "thumb", name: "Row thumbnail",
                 specimens: [{ label: "Thumb", r: { t: "Light wallpaper", thumb: wall(), value: "" } }],
             },
             {
-                id: "preview", name: "Large preview", fn: "pickActiveWallpaper(), previewVideo()",
-                where: [["wpCurrent", "In use"], ["wpAerial", "a downloaded scene"]],
-                anatomy: "Photo: full width, 145dp, wallpaperThumb's radius. Video: 182dp, radius 14, 14dp side margins.",
+                id: "preview", name: "Large preview",
                 specimens: [
                     { label: "Photo (145)", still: true, html: () => `<div style="width:384px;height:145px;border-radius:10px;background:${wall()}"></div>` },
                     { label: "Video (182)", still: true, html: () => `<div style="width:356px;height:182px;margin:4px 14px;border-radius:14px;background:${wall("video:x")}"></div>` },
                 ],
-                flags: ["Two sizes, radii and margins for the same \"look at it before using it\" job."],
             },
         ],
     },
@@ -2331,9 +1681,7 @@ const COMPONENTS = [
         group: "Text",
         items: [
             {
-                id: "intro", name: "Intro note (top of a page)", fn: "showPage(top = label(...))",
-                where: [["cardsRows", "Rows (15sp)"], ["keyAdd", "Add a key (15sp)"], ["backup", "Backup (14sp)"], ["seerrKey", "Key pages (14sp)"], ["iconPack", "Icon pack (14sp)"], ["wpAerial", "Live wallpapers (13sp)"], ["dateCustom", "Custom format tokens (12sp)"], ["location", "City search status (12sp, 60%)"]],
-                anatomy: "A plain label above the rows. Sizes, padding and opacity are set per page.",
+                id: "intro", name: "Intro note (top of a page)",
                 specimens: [{
                     label: "Every size in use", still: true, html: () => `<div style="width:400px">
                         <div class="intro" style="font-size:15px;padding:4px 14px 10px">15sp · A source is Watch Next, or a channel that an app adds.</div>
@@ -2342,26 +1690,17 @@ const COMPONENTS = [
                         <div class="intro" style="font-size:12px;padding:8px 14px 0">12sp · Use yyyy for year, MM for month, dd for day.</div>
                         <div class="intro" style="font-size:12px;padding:8px 14px 0;opacity:.6">12sp at 60% · Searching…</div></div>`,
                 }],
-                flags: ["Four sizes (12–15sp), three paddings and two opacities for one job. Pick one intro style and one smaller \"fine print\" style."],
             },
             {
-                id: "help", name: "Help line", fn: "showHelp() / settingsHelp",
-                where: [["main", "bottom of every page"]],
-                anatomy: "14sp, value ink, line spacing 1.15, 2 lines on the main list and grids, 3 on sub-pages; shows the focused row's help.",
+                id: "help", name: "Help line",
                 specimens: [{ label: "Help", still: true, html: () => `<div style="width:384px;font-size:14px;line-height:1.15;color:var(--value);padding:0 14px">Bigger apps, and fewer across the screen. Press Left or Right to try each size.</div>` }],
-                polish: ["Intro notes and help both explain the page in similar type; on Rows the note says what a source is and the help says what each choice does, so the page has text at both ends."],
             },
             {
-                id: "logline", name: "Changelog line", fn: "showUpdates()",
-                where: [["updates", "Updates"]],
-                anatomy: "13sp labels made focusable so Down scrolls; focus raises opacity from 70% to 100%, no plate.",
+                id: "logline", name: "Changelog line",
                 specimens: [{ label: "Line", html: (lit) => `<div class="logline${lit ? " lit" : ""}" style="width:384px">Meet Cue. A live glass tile at the top of your home screen.</div>` }],
-                flags: ["Its own focus style (opacity only). Sections in the changelog (New / More to like / Fixes) aren't drawn as group titles."],
             },
             {
-                id: "progress", name: "Download progress", fn: "downloadVideo()",
-                where: [["wpAerial", "downloading a scene"]],
-                anatomy: "Status 16sp centred, a 4dp bar (radius 2) with 14dp margins, then a Cancel row.",
+                id: "progress", name: "Download progress",
                 specimens: [{ label: "Progress", still: true, html: () => `<div style="width:384px"><div class="prog">Downloading video: 42%</div><div class="prog-bar"><i></i></div></div>` }],
             },
         ],
@@ -2370,12 +1709,8 @@ const COMPONENTS = [
         group: "Input",
         items: [
             {
-                id: "field", name: "Text field", fn: "textField()",
-                where: [["location", "Location"], ["rowName", "Row name"], ["dateCustom", "Custom format"], ["seerrKey", "Seerr key page"], ["unsplashKey", "Unsplash key page"], ["timerCustom", "Other length"]],
-                anatomy: "44dp tall, 14sp, padding 14, radius 8, 1dp outline at 31% ink. Focus is Android's own (caret, no plate).",
+                id: "field", name: "Text field",
                 specimens: [{ label: "Field", html: (lit) => `<div style="width:384px"><div class="tf${lit ? " lit" : ""}">${lit ? "Lond" : "Type a city, then Search"}</div></div>` }],
-                flags: ["14sp text inside 16sp rows, radius 8 beside 12, and no plate: the focused field is the only focused thing without one."],
-                polish: ["Row name opens focused on Automatic, under the field, so you press Up to type; Location and the key pages open in the field."],
             },
         ],
     },
@@ -2383,35 +1718,23 @@ const COMPONENTS = [
         group: "Overlays and confirmations",
         items: [
             {
-                id: "popup", name: "Home popup", fn: "homePopup()",
-                where: [["remote", "App window previews disclosure, Home setup"]],
-                anatomy: "Dialog 480 wide (600 with extra content), radius 16, #F7F8FA, padding 28/24/28/20. Step 12sp at 60%, title 22sp bold, body 14sp at 80%, buttons are settings rows 44dp tall.",
+                id: "popup", name: "Home popup",
                 specimens: [{ label: "Popup", html: (lit) => `<div class="pbox" style="width:480px;border-radius:16px;background:#F7F8FA;padding:24px 28px 20px;box-shadow:none"><div class="step">Step 1 of 2</div><div class="pt" style="font-weight:700">Turn on Plume's Home button</div><div class="pb" style="font-size:14px;color:rgba(17,18,20,.8);line-height:1.15;margin:10px 0 20px">Accessibility settings will open. Select "Plume: Home button", turn it on, then press Back to come back here.</div>${rowHtml({ t: "Open Accessibility" }, 0, lit)}${rowHtml({ t: "Not now" }, 1, false)}</div>` }],
-                polish: ["Title is bold here, medium (500) everywhere else; the panel title is 24sp medium."],
             },
             {
-                id: "confirmpage", name: "Confirmation page", fn: "showBackup() restore, previewVideo()",
-                where: [["backupRestore", "Restore backup"], ["wpAerial", "Use this video"]],
-                anatomy: "A page with an intro note and two rows (Restore / Cancel, Use this video / Cancel).",
+                id: "confirmpage", name: "Confirmation page",
                 specimens: [{ label: "Restore", rows: [{ text: true, small: false, t: "This replaces supported settings. Missing settings return to their defaults." }, { t: "Restore" }, { t: "Cancel" }] }],
-                flags: ["Confirmations are popups in some places and pages in others. Deleting a scene, removing a video and restoring a backup are similar weights of decision."],
             },
             {
-                id: "qr", name: "QR block", fn: "uploadWallpaper(), credentialsFromPhone()",
-                where: [["phone", "Add from phone"], ["seerrKey", "Send from phone"]],
-                anatomy: "Uploads: 200dp square code, the address 14sp, hint 12sp at 60%, status line. Keys: 190dp rounded code, hint 14sp, no address, Cancel instead of Done.",
+                id: "qr", name: "QR block",
                 specimens: [
                     { label: "Upload", still: true, html: () => `<div class="qrb" style="width:300px"><div class="code" style="width:120px;height:120px"></div><div style="font-size:14px;margin-top:12px">http://192.168.1.42:8080/4821</div><div style="font-size:12px;opacity:.6;text-align:center">Scan with your phone's camera, or open this address.</div></div>` },
                     { label: "Key transfer", still: true, html: () => `<div class="qrb" style="width:300px"><div class="code" style="width:114px;height:114px;border-radius:12px"></div><div style="font-size:14px;padding:10px 14px 6px;text-align:center">Use trusted Wi-Fi. Scan the code, fill in the form on your phone…</div></div>` },
                 ],
-                flags: ["Two versions of the same \"send from your phone\" page: different code sizes and corners, one shows the address and one doesn't, Done vs Cancel."],
             },
             {
-                id: "toast", name: "Toast", fn: "toast() (Android Toast)",
-                where: [["main", "errors and confirmations"]],
-                anatomy: "The system toast: its look comes from the TV, not Plume.",
+                id: "toast", name: "Toast",
                 specimens: [{ label: "Toast", still: true, html: () => `<span class="toastspec">Removed from the row. It's still in All apps.</span>` }],
-                polish: ["Some outcomes are toasts (Alert apps with none seen, Download a scene first) where a line on the page would stay readable."],
             },
         ],
     },
@@ -2419,44 +1742,27 @@ const COMPONENTS = [
         group: "Control center (same ink, different parts)",
         items: [
             {
-                id: "cctile", name: "Control center tile and card", fn: "ControlCenter.tile() / card() → row()",
-                where: [],
-                anatomy: "Radius 12, resting fill 7% ink, padding 12/8. Icon 16 (card: in a 30dp circle at 10%), title 13sp, status 11sp.",
+                id: "cctile", name: "Control center tile and card",
                 specimens: [
                     { label: "Tile", html: (lit) => `<div class="cc${lit ? " lit" : ""}">${ms("wifi", lit)}<div><div class="t">Wi-Fi</div><div class="st">Strong signal</div></div></div>` },
                     { label: "Card", html: (lit) => `<div class="cc${lit ? " lit" : ""}"><span class="circle">${ms("schedule", lit)}</span><div><div class="t">Recent apps</div><div class="st">YouTube</div></div></div>` },
                 ],
-                flags: ["Settings rows have no resting fill and use 16/13sp; control center items have a fill and use 13/11sp. Both share PanelInk and the white plate."],
             },
             {
-                id: "ccbutton", name: "Control center round button", fn: "ControlCenter.button()",
-                where: [],
-                anatomy: "A circle (7% fill), icon at 45% of its size, an 8dp red dot when it has news.",
+                id: "ccbutton", name: "Control center round button",
                 specimens: [{ label: "Button", html: (lit) => `<div class="ccbtn${lit ? " lit" : ""}">${ms("settings", lit)}<span class="dot"></span></div>` }],
             },
             {
-                id: "ccchoice", name: "Control center choice", fn: "ControlCenter.choice()",
-                where: [],
-                anatomy: "Inside an opened item (Sources): icon 20, title 14sp, status 11sp, padding 10, plate radius 10.",
+                id: "ccchoice", name: "Control center choice",
                 specimens: [{ label: "Choice", html: (lit) => `<div class="ccchoice${lit ? " lit" : ""}">${ms("settings_input_hdmi", lit)}<div><div>HDMI 1</div><div class="st">PlayStation 5</div></div></div>` }],
-                polish: ["A third row size (44dp, 14sp) next to settings rows (56dp, 16sp) and popup buttons (44dp, 16sp)."],
             },
         ],
     },
 ];
 
-/** Where two or more components do one job: the summary at the top of the catalogue. */
-const OVERLAPS = [
-    ["Pick one of several", ["chips", "chips-under", "art", "stepped", "okcycle", "ticklist"], "Six ways. Chips (beside or under) for 2–4 short options, a tick page for long or many; drop the stepped value and the OK-cycling value."],
-    ["Turn something on or off", ["switch", "onofftext"], "Switch everywhere; replace the On/Off text in Alert apps and an app's shows menu."],
-    ["Pick several", ["appgrid", "phototick", "onofftext", "switch"], "Grid with ticks for apps and photos, switches for lists. Apps and rows shouldn't look like a multi-select when OK opens a menu."],
-    ["Show the wallpaper", ["hero", "inuse", "thumb", "preview"], "One card style for the current wallpaper (main list and Wallpaper page), one preview size."],
-    ["Explain the page", ["intro", "help"], "One intro style and one fine-print style; decide what goes in the intro and what in the help."],
-    ["Show it opens a page", ["row", "section"], "Always a chevron on rows that open a page, with or without a value."],
-    ["Confirm a decision", ["popup", "confirmpage"], "One pattern for destructive or one-off choices."],
-    ["Send from your phone", ["qr"], "One QR page: same code size, address shown, same button."],
-    ["Focus", ["row", "phototick", "logline", "field", "cctile"], "Plate everywhere; the photo scale, the changelog's opacity and the field's lack of a plate are the exceptions."],
-];
+/* ===================================================================================================
+ * Components page: each part the settings are built from, at rest and focused.
+ * =================================================================================================== */
 
 let catalogueOn = false;
 function specimenHtml(sp, lit) {
@@ -2465,61 +1771,28 @@ function specimenHtml(sp, lit) {
     return rowHtml(sp.r, 0, lit);
 }
 function renderCatalogue() {
-    const all = COMPONENTS.flatMap((g) => g.items);
-    const name = (id) => all.find((c) => c.id === id)?.name ?? id;
-    const link = (id) => `<a data-comp="${id}">${esc(name(id))}</a>`;
     let n = 0;
-    let html = `<h1>Components</h1>
-        <div class="lede">Every kind of part the settings are built from, at rest and focused, drawn at the Kotlin's sizes (light theme, no glass). Red flags are overlaps (two parts doing one job), yellow ones polish. Notes typed under a component go into the Markdown export with the row notes.</div>
-        <h2>Where parts overlap</h2>
-        <table class="overlaps"><tr><th>Job</th><th>Parts doing it</th><th>Suggestion</th></tr>
-        ${OVERLAPS.map(([job, ids, tip]) => `<tr><td>${esc(job)}</td><td>${ids.map(link).join(", ")}</td><td>${esc(tip)}</td></tr>`).join("")}</table>`;
+    let html = `<h1>Components</h1>`;
     for (const g of COMPONENTS) {
         html += `<h2>${esc(g.group)}</h2>`;
         for (const c of g.items) {
-            n++;
             const specs = [...c.specimens, ...(c.specimensExtra || [])].map((sp) => `
                 <div><div class="spec-label">${esc(sp.label)}</div><div class="spec-pair">
-                    <div class="spec-panel${sp.html ? " pad" : ""}" data-state="${sp.still ? "not focusable" : "rest"}">${specimenHtml(sp, false)}</div>
+                    <div class="spec-panel${sp.html ? " pad" : ""}" data-state="${sp.still ? "" : "rest"}">${specimenHtml(sp, false)}</div>
                     ${sp.still ? "" : `<div class="spec-panel${sp.html ? " pad" : ""}" data-state="focused">${specimenHtml(sp, true)}</div>`}
                 </div></div>`).join("");
-            const where = c.where.length ? c.where.map(([page, label]) => `<a data-jump="${page}">${esc(label)}</a>`).join(" · ") : "Control center (not in the settings prototype)";
-            const note = notes[`components::${c.id}`]?.text ?? "";
-            html += `<div class="comp" id="comp-${c.id}">
-                <div class="comp-head"><span class="num">${n}</span><b>${esc(c.name)}</b><code>${esc(c.fn)}</code></div>
-                <div class="comp-body"><div class="specs">${specs}</div>
-                <dl class="facts"><dt>Anatomy</dt><dd>${esc(c.anatomy)}</dd><dt>Used in</dt><dd>${where}</dd>
-                ${(c.flags || []).map((f) => `<div class="flag">${esc(f)}</div>`).join("")}
-                ${(c.polish || []).map((f) => `<div class="flag polish">${esc(f)}</div>`).join("")}
-                <textarea data-comp-note="${c.id}" placeholder="Note on this component…">${esc(note)}</textarea></dl></div></div>`;
+            html += `<div class="comp" id="comp-${c.id}"><div class="comp-name"><span class="num">${++n}</span>${esc(c.name)}</div><div class="specs">${specs}</div></div>`;
         }
     }
     document.getElementById("catalogue").innerHTML = html;
-    renderCatalogueIndex();
 }
-function renderCatalogueIndex() {
-    const items = COMPONENTS.map((g) => `<li><a style="--depth:0;color:var(--chrome-dim)">${esc(g.group)}</a><ul>${g.items.map((c) => {
-        const noted = notes[`components::${c.id}`]?.text ? `<span class="count">1</span>` : "";
-        return `<li><a data-comp="${c.id}" style="--depth:1">${esc(c.name)}${noted}</a></li>`;
-    }).join("")}</ul></li>`).join("");
-    document.getElementById("map").innerHTML = `<h3>Components</h3><ul>${items}</ul>`;
-}
-function showComponent(id) {
-    const el = document.getElementById(`comp-${id}`);
-    if (!el) return;
-    el.scrollIntoView({ block: "start", behavior: "smooth" });
-    el.classList.add("flash");
-    setTimeout(() => el.classList.remove("flash"), 1200);
-}
-function setCatalogue(on, scrollTo = null) {
+function setCatalogue(on) {
     catalogueOn = on;
     document.body.classList.toggle("catalogue", on);
     document.getElementById("viewToggle").textContent = on ? "Settings" : "Components";
-    history.replaceState(null, "", on ? "#components" : location.pathname + location.search);
-    if (on) {
-        renderCatalogue();
-        if (scrollTo) setTimeout(() => showComponent(scrollTo), 50);
-    } else {
+    history.replaceState(null, "", on ? "#components" : location.pathname);
+    if (on) renderCatalogue();
+    else {
         fit();
         render();
     }
@@ -2527,53 +1800,6 @@ function setCatalogue(on, scrollTo = null) {
 document.getElementById("viewToggle").addEventListener("click", (e) => {
     e.currentTarget.blur();
     setCatalogue(!catalogueOn);
-});
-document.getElementById("catalogue").addEventListener("click", (e) => {
-    const comp = e.target.closest("[data-comp]");
-    if (comp) return showComponent(comp.dataset.comp);
-    const page = e.target.closest("[data-jump]");
-    if (page) {
-        setCatalogue(false);
-        jump(page.dataset.jump);
-    }
-});
-document.getElementById("catalogue").addEventListener("input", (e) => {
-    const id = e.target.dataset.compNote;
-    if (!id) return;
-    const k = `components::${id}`;
-    const c = COMPONENTS.flatMap((g) => g.items).find((x) => x.id === id);
-    if (e.target.value.trim()) notes[k] = { text: e.target.value, page: "components", rowId: id, path: "Components", row: c.name, fn: c.fn };
-    else delete notes[k];
-    saveNotes();
-    renderCatalogueIndex();
-});
-
-/* Device switches */
-const kindSelect = document.getElementById("kind");
-kindSelect.value = E.kind;
-kindSelect.addEventListener("change", () => {
-    E.kind = kindSelect.value;
-    kindSelect.blur();
-    render();
-});
-for (const box of document.querySelectorAll("[data-env]")) {
-    box.checked = !!E[box.dataset.env];
-    box.addEventListener("change", () => {
-        E[box.dataset.env] = box.checked;
-        box.blur();
-        render();
-    });
-}
-function syncFlags() {
-    for (const box of document.querySelectorAll("[data-env]")) box.checked = !!E[box.dataset.env];
-}
-document.getElementById("reset").addEventListener("click", () => {
-    P = structuredClone(DEFAULTS);
-    E = structuredClone(ENV_DEFAULTS);
-    kindSelect.value = E.kind;
-    syncFlags();
-    stack = [{ id: "main", arg: null, focus: 1 }];
-    render();
 });
 
 /* The stage keeps the TV's 960x540 canvas and scales to the space between the side panels. */
@@ -2583,16 +1809,7 @@ function fit() {
     document.getElementById("stage").style.transform = `scale(${scale}) translate(-50%, -50%)`;
 }
 window.addEventListener("resize", fit);
-fit();
-
-const renderAndSync = () => {
-    render();
-    syncFlags();
-};
-// Rows can change device facts (Home opens Plume, Seerr, the Unsplash key): keep the switches in step.
-document.addEventListener("keyup", syncFlags);
-document.getElementById("stage").addEventListener("click", syncFlags);
-renderAndSync();
+render();
 if (location.hash === "#components") setCatalogue(true);
 </script>
 </body>
