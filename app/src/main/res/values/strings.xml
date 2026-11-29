@@ -177,7 +177,7 @@
     <string name="rt_score">Rotten Tomatoes Score</string>
     <string name="rt_critics">Critics</string>
     <string name="rt_audience">Audience</string>
-    <string name="help_rt_score">Which score the selected card shows: the critics\' Tomatometer or the audience\'s Popcornmeter.</string>
+    <string name="help_rt_score">The score on the selected card: off, the critics\' Tomatometer or the audience\'s Popcornmeter. It comes from your Seerr.</string>
     <string name="help_seerr">Shows the Rotten Tomatoes score on the selected card, from your own Seerr server.</string>
     <string name="seerr_url">Seerr address, e.g. http://192.168.1.10:5055</string>
     <string name="seerr_key">Seerr API key</string>
@@ -538,6 +538,7 @@
     <string name="needs_listener">Needs notification access</string>
     <string name="needs_overlay">Needs show over apps</string>
     <string name="needs_home">Needs accessibility</string>
+    <string name="needs_seerr">Needs Seerr: set it up in Enabled Apps</string>
     <string name="section_advanced">Advanced</string>
     <string name="help_advanced">Backup, updates and experiments.</string>
     <string name="experiments">Experiments</string>

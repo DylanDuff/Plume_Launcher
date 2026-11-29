@@ -3369,6 +3369,12 @@ class MainActivity : Activity() {
                 placeRow(animate = false)
                 renderSettings(R.string.apps_when_hidden)
             },
+            R.string.rt_score to { d ->
+                val keys = RT_SCORES.keys.toList()
+                prefs.edit().putString("rt_score", keys[(keys.indexOf(rtScore()) + d).mod(keys.size)]).apply()
+                redrawCards()
+                renderSettings(R.string.rt_score)
+            },
             R.string.show_icons to { d ->
                 // Off, Monochrome, Colour: Off keeps the colour choice for when the mark comes back.
                 val at = (markChoice() + d).mod(3)
@@ -3458,6 +3464,10 @@ class MainActivity : Activity() {
                 watchKey = null
                 refreshWatchNext()
                 renderSettings(R.string.restore_hidden)
+            },
+            R.string.rt_score to Triple(getString(R.string.rt_score), getString(RT_SCORES.getValue(rtScore()))) {
+                // Only reached without Seerr (with it, OK opens the choices): say what it needs.
+                toast(getString(R.string.needs_seerr))
             },
             R.string.refresh_home to Triple(getString(R.string.refresh_home), "") { refreshHome() },
             R.string.yt_opener to Triple(getString(R.string.yt_opener), appLabel(this, ytOpener()) ?: ytOpener()) { pickYtOpener() },
@@ -3632,6 +3642,7 @@ class MainActivity : Activity() {
                 else -> null
             }),
             R.string.shade_button to getString(R.string.needs_settings_key).takeIf { !gearOpensShade() },
+            R.string.rt_score to getString(R.string.needs_seerr).takeIf { Seerr.config(this) == null },
             R.string.perm_accessibility to getString(R.string.perm_accessibility_uses),
             R.string.isl_access to getString(R.string.perm_notifications_uses),
             R.string.isl_overlay_access to getString(R.string.perm_overlay_uses),
@@ -3660,7 +3671,7 @@ class MainActivity : Activity() {
             // "When hidden" only means something once the row can hide.
             Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.shows_from, R.string.cards_rows, R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
                 R.string.show_icons, R.string.yt_opener.takeIf { ytOpeners().size > 1 },
-                R.string.restore_hidden)),
+                R.string.rt_score, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, clockValue,
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
                     R.string.weather, R.string.weather_units, R.string.weather_location)),
@@ -3713,6 +3724,9 @@ class MainActivity : Activity() {
                 R.string.isl_privacy to CUE_PRIVACY_NAMES.map { getString(it) to null },
                 R.string.clock_style to CLOCK_STYLES.values.map { getString(it) to null },
                 R.string.clock_size to CLOCK_SIZES.values.map { getString(it) to null },
+            ) + listOfNotNull(
+                // Without Seerr there is nothing to choose: OK says so instead (see the row).
+                (R.string.rt_score to RT_SCORES.values.map { getString(it) to null }).takeIf { Seerr.config(this) != null },
             )
             val styles = keys.map { k ->
                 RowStyle(ROW_ICONS[k] ?: SECTION_ICONS[k], sub = subs[k], choices = choices[k].takeIf { k in ROW_ART }, thumb = (wall to dark).takeIf { k == WALLPAPER_CARD }, menu = k in choices && k !in ROW_ART,
@@ -7319,19 +7333,6 @@ class MainActivity : Activity() {
                 if (jellyfinPlayers().size > 1) open(getString(R.string.jf_player), jellyfinPlayer()?.let { appLabel(this, it) ?: it } ?: getString(R.string.jf_none)) { page(::pickJellyfinPlayer) }
                 open(getString(R.string.service_account), Jellyfin.config(this)?.user.orEmpty()) { page(::configureJellyfin) }
             } else {
-                open(getString(R.string.rt_score), getString(if (audienceScore()) R.string.rt_audience else R.string.rt_critics)) {
-                    // A choice of two, from a menu of its own: OK never flips a choice.
-                    popupMenu(tile, below = true, focus = if (audienceScore()) 1 else 0) { done ->
-                        listOf("critics" to R.string.rt_critics, "audience" to R.string.rt_audience).map { (value, label) ->
-                            settingsRow(getString(label), if (prefs.getString("rt_score", "critics") == value) CHOSEN else "") {
-                                done()
-                                prefs.edit().putString("rt_score", value).apply()
-                                redrawCards()
-                                serviceMenu(pkg, tile, mark)
-                            }
-                        }
-                    }
-                }
                 if (cardsMode() != ShowRows.MIXED) row(getString(R.string.seerr_row), onOff(prefs.getBoolean("seerr_trending", true))) {
                     prefs.edit().putBoolean("seerr_trending", !prefs.getBoolean("seerr_trending", true)).apply()
                     trendAt = 0L
@@ -7765,7 +7766,7 @@ class MainActivity : Activity() {
      * Whether a card is worth a Rotten Tomatoes lookup: Seerr's and Jellyfin's own cards, and the streaming apps and media
      * servers in [RT_APPS]. Not YouTube, live TV or anything else whose "movies" are clips, so no lookup is wasted.
      */
-    private fun scored(p: Prog) = p.tmdb != null || p.jf != null || p.pkg in RT_APPS || p.pkg in JELLYFIN_PLAYERS
+    private fun scored(p: Prog) = rtScore() != "off" && (p.tmdb != null || p.jf != null || p.pkg in RT_APPS || p.pkg in JELLYFIN_PLAYERS)
 
     private fun rating(parts: CardParts, focused: Boolean) {
         val p = parts.frame.getTag(R.id.watchRow) as? Prog ?: return
@@ -7796,6 +7797,9 @@ class MainActivity : Activity() {
 
     /** Rotten Tomatoes Score: the audience's Popcornmeter instead of the critics' Tomatometer. */
     private fun audienceScore() = prefs.getString("rt_score", "critics") == "audience"
+
+    /** Rotten Tomatoes Score: Off, Critics or Audience. Only with Seerr set up; Off otherwise. */
+    private fun rtScore() = if (Seerr.config(this) == null) "off" else prefs.getString("rt_score", "critics")!!
 
     /**
      * [p]'s detail line, with [score] at its start before a dot: the critics' tomato or splat, or the audience's upright or
@@ -8506,7 +8510,7 @@ class MainActivity : Activity() {
             R.string.show_icons to R.drawable.so_tag, R.string.shows_from to R.drawable.so_tv, R.string.yt_opener to R.drawable.so_play_circle,
             R.string.restore_hidden to R.drawable.so_filter_close, R.string.seerr to R.drawable.so_tomato, R.string.jellyfin to R.drawable.so_server_minimalistic,
             R.string.jf_player to R.drawable.so_play_circle, R.string.jf_next_up to R.drawable.so_skip_next, R.string.jf_latest to R.drawable.so_clock_circle,
-            R.string.refresh_home to R.drawable.so_restart, R.string.rt_score to R.drawable.so_medal_star, R.string.cards_rows to R.drawable.so_library, R.string.seerr_row to R.drawable.so_eye,
+            R.string.refresh_home to R.drawable.so_restart, R.string.rt_score to R.drawable.so_tomato, R.string.cards_rows to R.drawable.so_library, R.string.seerr_row to R.drawable.so_eye,
             R.string.clock_style to R.drawable.so_text_circle, R.string.clock_size to R.drawable.so_paragraph_spacing,
             R.string.date_format to R.drawable.so_calendar, R.string.time_format to R.drawable.so_clock_circle,
             R.string.weather to R.drawable.so_cloud_sun, R.string.weather_units to R.drawable.so_thermometer, R.string.weather_location to R.drawable.so_map_point,
@@ -8588,6 +8592,8 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
             "au.com.stan.and", "au.com.streamotion.ares", "com.mubi", "com.google.android.videos",
             "com.plexapp.android", "tv.emby.embyatv", "org.xbmc.kodi",
         )
+        /** Rotten Tomatoes Score's choices: none, the critics' Tomatometer, the audience's Popcornmeter. */
+        val RT_SCORES = linkedMapOf("off" to R.string.off, "critics" to R.string.rt_critics, "audience" to R.string.rt_audience)
         const val SERVICE = "service:" // Enabled Apps' tiles for Jellyfin and Seerr, which aren't apps
         const val SERVICE_JELLYFIN = "service:jellyfin"
         const val SERVICE_SEERR = "service:seerr"

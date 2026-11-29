@@ -120,8 +120,8 @@ on slow TVs). Do not add libraries.
   (`Seerr.match`, year when given) get a score; answers are cached in the `seerr` prefs (14 days found, 2 days none).
   The score goes on the focused card's detail line only (`rating`/`scoreLine`), as Google TV shows it. Only cards from `RT_APPS` (streaming
   services, media servers), Jellyfin and Seerr are looked up (`scored`); YouTube and live TV never are.
-  Both scores are cached (`Seerr.Scores`, "critics;audience,time"); Rotten Tomatoes Score (`rt_score`) picks the
-  critics' tomato/splat or the audience's popcorn (`ic_popcorn`, `ic_popcorn_spilled`). All from Rotten Tomatoes' SVGs.
+  Both scores are cached (`Seerr.Scores`, "critics;audience,time"); Rotten Tomatoes Score (`rt_score`: Off / Critics /
+  Audience, `RT_SCORES`, on the Shows Row page; Off and unavailable without Seerr) picks the critics' tomato/splat or the audience's popcorn (`ic_popcorn`, `ic_popcorn_spilled`). All from Rotten Tomatoes' SVGs.
 - **Jellyfin rows** (`Jellyfin.kt`, `jellyfinRows`): Next Up and Recently Added as `JELLYFIN_NEXT`/`JELLYFIN_LATEST`
   sources in `splitCards` (not in the mixed row), fetched every `JF_MS` in the background like Seerr's trending. Sign-in by
   user name and password; only the token is kept (`noBackupFilesDir/jellyfin`). Cards carry `Prog.jf` (the item id) and open

@@ -183,7 +183,7 @@ Tests run against a fake `adb`, no TV needed: `sh tools/plume-install-test/run.s
 | Remap a remote key | **Plume settings → Home & remote → Remote keys → Add a key**, then press it |
 | See what changed | **Plume settings → Updates** |
 | Open the Google TV dashboard | Hold **Home** |
-| Show Rotten Tomatoes scores on show cards | **Plume Settings → Shows Row → Enabled Apps → Seerr**: enter your Seerr (Overseerr / Jellyseerr) address and API key, on the TV or from your phone. The score (critics or audience, Rotten Tomatoes Score in the same menu) shows on the selected card, for streaming apps and media servers. |
+| Show Rotten Tomatoes scores on show cards | **Plume Settings → Shows Row → Enabled Apps → Seerr**: enter your Seerr (Overseerr / Jellyseerr) address and API key, on the TV or from your phone. Then **Shows Row → Rotten Tomatoes Score** picks Off, Critics or Audience; the score shows on the selected card, for streaming apps and media servers. |
 | Add a row of what's trending on your Seerr | **Enabled Apps → Seerr → Trending from Seerr** (Traditional or Grouped; released titles only) |
 | Add Jellyfin's Next Up and Recently Added | **Enabled Apps → Jellyfin**: enter your server's address, user name and password (on the TV or from your phone). Next Up joins Watch Next; Recently Added replaces your Jellyfin app's own row. Cards open in Wholphin or Jellyfin for Android TV (**Jellyfin Player** in the same menu when both are installed). |
 | Open Plume's control center with the remote's gear button, also over apps | **Plume settings → Home & remote → Settings button opens control center** (needs Home opens Plume) |
