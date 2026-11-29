@@ -1,5 +1,5 @@
 <resources>
-    <string name="change_app_picture">Change picture</string>
+    <string name="change_app_picture">Change Picture</string>
     <string name="app_picture_icon">Icon</string>
     <string name="app_picture_icon_hint">Used with Monochrome and Colour styles</string>
     <string name="app_picture_banner_hint">Used with banner styles</string>
@@ -154,9 +154,9 @@
     <string name="power_menu_failed">This TV does not open the power menu.</string>
     <string name="move">Move</string>
     <!-- Editing the top bar: the panel under the bar. ▲ ▼ ◀ ▶ are the remote's arrow keys. -->
-    <string name="remove_from_row">Remove from row</string>
+    <string name="remove_from_row">Remove from Row</string>
     <string name="removed_from_row">Removed from the row. It\'s still in All apps.</string>
-    <string name="app_info">App info</string>
+    <string name="app_info">App Info</string>
     <string name="uninstall">Uninstall</string>
     <string name="cant_uninstall">Cannot uninstall this app</string>
     <string name="cant_open_app">This TV does not allow Plume to open this app.</string>
@@ -534,4 +534,6 @@
     <string name="edit_move">Move</string>
     <string name="edit_place">Place</string>
     <string name="edit_pick_up">Pick Up</string>
+    <string name="add_to_row">Add to Home</string>
+    <string name="move_to_front">Move to Front</string>
 </resources>

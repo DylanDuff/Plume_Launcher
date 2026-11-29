@@ -5229,12 +5229,7 @@ class MainActivity : Activity() {
         when {
             recentAppsOpen -> if (tag != null && v.parent?.parent === recentWindowRow) recentMenu(v, tag)
             allApps.visibility == View.VISIBLE && choosing != null -> Unit
-            allApps.visibility == View.VISIBLE && tag != null -> { // grid: pin to the front of the row (unhiding it)
-                putInRow(tag, true)
-                saveOrder(listOf(tag) + sortedApps().map { it.pkg }.filter { it != tag })
-                closeAllApps()
-                appRow.getChildAt(0)?.requestFocus() // show the app just pinned
-            }
+            allApps.visibility == View.VISIBLE && tag != null -> gridMenu(v, tag)
             controls.owns(v) -> controls.hold(v)
             v.parent === appRow && tag != ALL_APPS_TILE -> appMenu(v)
             v.getTag(R.id.watchRow) is Prog -> watchMenu(v, v.getTag(R.id.watchRow) as Prog)
@@ -5242,14 +5237,36 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Hold OK on a row app: Move (OK places it), Remove from row (stays in All apps), App info. */
+    /**
+     * Hold OK on an app in All apps: put it at the front of the row (adding it if it was left out), change its picture,
+     * or open its App info. Those last two live here only; the home row's menu is about the row.
+     */
+    private fun gridMenu(v: View, pkg: String) {
+        val app = apps.firstOrNull { it.pkg == pkg }
+        val listed = app != null && inRow(pkg, rowHiddenSet(), app.extra)
+        holdMenu(v, listOfNotNull(
+            getString(if (listed) R.string.move_to_front else R.string.add_to_row) to {
+                putInRow(pkg, true)
+                saveOrder(listOf(pkg) + sortedApps().map { it.pkg }.filter { it != pkg })
+                closeAllApps()
+                appRow.getChildAt(0)?.requestFocus() // show the app just pinned
+            },
+            if (pkg.startsWith(HDMI)) null else getString(R.string.change_app_picture) to {
+                val name = v.contentDescription.toString()
+                closeAllApps()
+                appPictures(pkg, name)
+            },
+            if (pkg.startsWith(HDMI)) null else getString(R.string.app_info) to {
+                openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+            },
+        ))
+    }
+
+    /** Hold OK on a row app: Move (rearrange the row), Remove from row (stays in All apps), Uninstall. */
     private fun appMenu(v: View) {
         val pkg = v.tag as String
         holdMenu(v, listOfNotNull(
             getString(R.string.move) to { startEdit(grab = v) },
-            if (pkg.startsWith(HDMI)) null else getString(R.string.change_app_picture) to {
-                appPictures(pkg, v.contentDescription.toString())
-            },
             getString(R.string.remove_from_row) to {
                 val i = appRow.indexOfChild(v)
                 // An input just unpins: it is in the Sources list anyway, so there is nothing to hide.
@@ -5258,9 +5275,6 @@ class MainActivity : Activity() {
                 renderApps()
                 appRow.getChildAt(minOf(i, appRow.childCount - 1))?.requestFocus()
                 toast(getString(R.string.removed_from_row))
-            },
-            if (pkg.startsWith(HDMI)) null else getString(R.string.app_info) to {
-                openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
             },
             if (canUninstall(pkg)) getString(R.string.uninstall) to { uninstall(pkg) } else null,
         ))

@@ -57,6 +57,8 @@ Started 2026-11-29, made in the app and the prototype together.
   down, Left/Right move the one held, OK on another tile picks it up, Back ends. The other tiles fade while one is
   held. The hint above the row is key caps and arrows with a word each ("‹ › Move · OK Place · Back Done").
   Rearrange Apps is dropped from Apps Row.
+- [x] **Hold menus**: the home row's is Move, Remove from Row, Uninstall. All Apps gets its own (holding OK used to
+  pin the app straight away): Add to Home (Move to Front when it's already there), Change Picture, App Info.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).
 - [x] Prototype brought in line with batch 1 as built: Theme's per-choice help, Photo of the Day without a
   "Today:" line, Show on Cue as a menu, Glass/Appearance/Theme help as in the app.
