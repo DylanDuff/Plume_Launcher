@@ -92,6 +92,12 @@ class ContinueWatchingTest {
         assertEquals(false, channelOn("Continue watching", "stremio/Continue watching", setOf("stremio/Continue watching")))
     }
 
+    @Test fun aFreshInstallHasEveryChannelOnUntilFlipped() {
+        assertEquals(true, channelOn("On Deck", "plex/On Deck", emptySet(), allOn = true))
+        assertEquals(false, channelOn("On Deck", "plex/On Deck", setOf("plex/On Deck"), allOn = true))
+        assertEquals(true, channelOn("Continue Watching", "stremio/Continue Watching", emptySet(), allOn = true))
+    }
+
     @Test fun aSplitSourceIsNewestFirstWhateverOrderTheChannelListsItIn() {
         // The channel's own listing order is not the time order: the row shows the newest first.
         val channel = listOf(10L to "show/old", 30L to "show/new", 20L to "show/mid")

@@ -81,6 +81,10 @@ Started 2026-11-29, made in the app and the prototype together.
 - [x] Settings icons are Solar (480 Design, CC BY 4.0): Linear at rest, Bold on the focused row (`so_*` drawables,
   converted from Iconify's SVGs; credited in the README). The home screen, Cue and the shade keep Material Symbols.
   The prototype embeds the same icons.
+- [x] Shows Row: Apps and Rows is renamed **Enabled Apps** and comes first. A fresh install shows every app's rows
+  (`ch_all_on`, decided once at first launch); existing installs keep the old default (Continue Watching rows only).
+  Icons: Enabled Apps tv, Hidden Shows filter-close (Solar has no filter-x), Trending from Seerr eye, Rotten Tomatoes
+  a tomato drawn for Plume in Solar's Linear/Bold manner (`so_tomato`).
 - [x] Editing hint: what moves the tile on the left, OK and Back on the right; key caps a little smaller; 14dp
   between the hint and the row.
 - [x] Icon Style's help no longer says "Press Left or Right" (it's a menu).

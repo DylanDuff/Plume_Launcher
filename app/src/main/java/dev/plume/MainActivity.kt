@@ -228,8 +228,9 @@ internal fun <T> sourceCards(items: List<Pair<Long, T>>, perApp: Int, limit: Int
  * Whether an app's home-screen channel feeds Continue Watching. Channels named "Continue Watching" (Stremio's) start
  * on, every other one (Plex On Deck, a Stremio catalog) starts off; [flipped] holds the ones the user switched.
  */
-internal fun channelOn(name: String, key: String, flipped: Set<String>) =
-    name.equals("Continue Watching", ignoreCase = true) != (key in flipped)
+/** A channel is on by default when it is a Continue Watching row, or every row is on by default ([allOn], fresh installs). */
+internal fun channelOn(name: String, key: String, flipped: Set<String>, allOn: Boolean = false) =
+    (allOn || name.equals("Continue Watching", ignoreCase = true)) != (key in flipped)
 
 private val SET_TOP_WORDS = listOf("sky", "tivo", "xfinity", "comcast", "directv", "dish", "stb", "set-top", "settop", "cable", "satellite", "freesat", "freeview")
 private val AUDIO_WORDS = listOf("soundbar", "sound bar", "sonos", "avr", "receiver", "home theater", "home theatre", "bose", "denon", "marantz", "onkyo", "yamaha", "harman", "jbl")
@@ -497,6 +498,8 @@ class MainActivity : Activity() {
     }
 
     /** The user is unlocked now: rebuild the home screen, so it reads the now-available saved data. */
+    private fun channelsAllOn() = prefs.getBoolean("ch_all_on", false)
+
     private fun rebuildWhenUnlocked() {
         if (ready || recreating || isFinishing || isDestroyed) return
         recreating = true
@@ -519,6 +522,9 @@ class MainActivity : Activity() {
             return
         }
         ready = true
+        // A fresh install (nothing saved yet) shows every app's rows by default; one from before keeps the old default
+        // (only "Continue Watching" rows), so nobody's choices flip. Decided once.
+        if (!prefs.contains("ch_all_on")) prefs.edit().putBoolean("ch_all_on", prefs.all.isEmpty()).apply()
         setContentView(R.layout.activity_main)
         if (prefs.contains("lock_pin")) prefs.edit().remove("lock_pin").apply() // the PIN lock is gone: no stale hash kept
         glass = GlassLayer(this)
@@ -3252,7 +3258,7 @@ class MainActivity : Activity() {
         val unit = if (weather == "off") prefs.getString("wx_unit", "c")!! else weather
         val rowHidden = rowHiddenSet().let { set -> apps.count { !inRow(it.pkg, set, it.extra) } }
         val chFlip = prefs.getStringSet("ch_flip", emptySet())!!
-        val channelsOn = (if (WATCH_NEXT in chFlip) 0 else 1) + appChannels().distinctBy { (_, p, n) -> channelKey(p, n) }.count { (_, p, n) -> channelOn(n, channelKey(p, n), chFlip) }
+        val channelsOn = (if (WATCH_NEXT in chFlip) 0 else 1) + appChannels().distinctBy { (_, p, n) -> channelKey(p, n) }.count { (_, p, n) -> channelOn(n, channelKey(p, n), chFlip, channelsAllOn()) }
         val names = rowNames()
         // Rows with more than two values also step back with Left; two-value rows flip either way.
         val steps = mutableMapOf<Int, (Int) -> Unit>(
@@ -3578,8 +3584,8 @@ class MainActivity : Activity() {
             Triple(R.string.section_app_row, "${rows[R.string.apps_in_row]!!.second} · ${rows[R.string.row_position]!!.second}",
                 listOfNotNull(R.string.apps_in_row, R.string.live_inputs.takeIf { sources.isNotEmpty() }, R.string.sort_apps, R.string.app_names, R.string.icon_style, R.string.icon_pack, R.string.row_size, R.string.row_position)),
             // "When hidden" only means something once the row can hide.
-            Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
-                R.string.show_icons, R.string.shows_from, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows,
+            Triple(R.string.bottom_row, "${rowName()} · ${rows[R.string.show_row]!!.second}", listOfNotNull(R.string.shows_from, R.string.show_row, R.string.apps_when_hidden.takeIf { rowShow() != "always" },
+                R.string.show_icons, R.string.yt_opener.takeIf { ytOpeners().size > 1 }, R.string.cards_rows,
                 R.string.seerr, R.string.seerr_row.takeIf { Seerr.config(this) != null && cardsMode() != ShowRows.MIXED }, R.string.restore_hidden)),
             Triple(R.string.section_clock_weather, if (weather == "off") on(false) else "${rows[R.string.weather_units]!!.second} · ${prefs.getString("geo_city", null) ?: rows[R.string.weather_location]!!.second}",
                 listOf(R.string.clock_style, R.string.clock_size, R.string.date_format, R.string.time_format,
@@ -7030,7 +7036,7 @@ class MainActivity : Activity() {
         fun cwOff() = prefs.getStringSet("cw_off", emptySet())!!
         fun flipped() = prefs.getStringSet("ch_flip", emptySet())!!
         fun on(a: App) = (a.pkg in writers && a.pkg !in cwOff()) ||
-            channels.any { (_, p, n) -> p == a.pkg && channelOn(n, channelKey(p, n), flipped()) }
+            channels.any { (_, p, n) -> p == a.pkg && channelOn(n, channelKey(p, n), flipped(), channelsAllOn()) }
         choose(AppChoice(R.string.shows_from, R.string.choose_shows_hint, { list }, ::on,
             pick = { a, tile, mark -> appShowsMenu(a, tile, a.pkg in writers, channels.filter { it.second == a.pkg }, mark) },
             setting = R.string.shows_from) {
@@ -7059,7 +7065,7 @@ class MainActivity : Activity() {
                 // Watch Next as a whole was off (the old Channels list could do that): turning an app's on brings it back.
                 if (a.pkg !in set("cw_off") && WATCH_NEXT in set("ch_flip")) flip("ch_flip", WATCH_NEXT)
             }
-            for ((_, p, n) in channels) row(n, channelOn(n, channelKey(p, n), set("ch_flip"))) { flip("ch_flip", channelKey(p, n)) }
+            for ((_, p, n) in channels) row(n, channelOn(n, channelKey(p, n), set("ch_flip"), channelsAllOn())) { flip("ch_flip", channelKey(p, n)) }
             rows
         }
     }
@@ -7092,7 +7098,7 @@ class MainActivity : Activity() {
 
     private fun continueChannels(): List<Triple<Long, String, String>> {
         val flipped = prefs.getStringSet("ch_flip", emptySet())!!
-        return appChannels().filter { (_, p, n) -> channelOn(n, channelKey(p, n), flipped) }
+        return appChannels().filter { (_, p, n) -> channelOn(n, channelKey(p, n), flipped, channelsAllOn()) }
     }
 
     /** The one channel on, unless it's a "Continue Watching" one: the bottom row is named after it. */
@@ -8155,8 +8161,8 @@ class MainActivity : Activity() {
             R.string.icon_style to R.drawable.so_widget_2, R.string.icon_pack to R.drawable.so_layers, R.string.row_size to R.drawable.so_scaling, R.string.app_names to R.drawable.so_tag,
             R.string.row_position to R.drawable.so_align_left,
             R.string.show_row to R.drawable.so_eye, R.string.apps_when_hidden to R.drawable.so_align_bottom,
-            R.string.show_icons to R.drawable.so_tag, R.string.shows_from to R.drawable.so_widget_4, R.string.yt_opener to R.drawable.so_play_circle,
-            R.string.restore_hidden to R.drawable.so_eye_closed, R.string.seerr to R.drawable.ic_tomato, R.string.seerr_row to R.drawable.so_posts_carousel_horizontal,
+            R.string.show_icons to R.drawable.so_tag, R.string.shows_from to R.drawable.so_tv, R.string.yt_opener to R.drawable.so_play_circle,
+            R.string.restore_hidden to R.drawable.so_filter_close, R.string.seerr to R.drawable.so_tomato, R.string.seerr_row to R.drawable.so_eye,
             R.string.clock_style to R.drawable.so_text_circle, R.string.clock_size to R.drawable.so_paragraph_spacing,
             R.string.date_format to R.drawable.so_calendar, R.string.time_format to R.drawable.so_clock_circle,
             R.string.weather to R.drawable.so_cloud_sun, R.string.weather_units to R.drawable.so_thermometer, R.string.weather_location to R.drawable.so_map_point,
