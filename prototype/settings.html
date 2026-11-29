@@ -569,7 +569,7 @@ function wallpaperName(choice = P.wallpaper) {
     if (choice.startsWith("unsplash-photo:")) return "Photo by Ana Ruiz on Unsplash";
     return choice;
 }
-const shuffles = () => P.wallpaper.startsWith("folder:") || P.wallpaper.startsWith("unsplash:");
+const shuffles = () => P.wallpaper.startsWith("unsplash:");
 
 const PHOTO_EVERY = [[1, "Every minute"], [5, "Every 5 min"], [10, "Every 10 min"], [15, "Every 15 min"], [30, "Every 30 min"],
     [60, "Every hour"], [1440, "Every day"], [10080, "Every week"], [43200, "Every 30 days"]];
@@ -838,7 +838,7 @@ const PAGES = {
         rows: [
             { id: "in_use", t: "In use", sub: wallpaperName(), thumb: wallpaperLook(), chev: true, help: "Press OK to see this wallpaper's options.", ok: () => go("wpCurrent") },
             header("Browse wallpapers"),
-            { id: "wall_my_photos", tile: true, t: "Your photos", icon: "photo_library", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpPhotos") },
+            { id: "sent_from_phone", tile: true, t: "Sent from phone", icon: "smartphone", pic: "linear-gradient(160deg,#3a6073,#16222a)", ok: () => go("wpUploads") },
             { id: "aerial_views", tile: true, t: "Live wallpapers", icon: "movie", pic: "radial-gradient(ellipse at 30% 30%,#2b5876,#0b1726)", ok: () => go("wpAerial") },
             { id: "unsplash", tile: true, t: "Unsplash", icon: "photo_camera", pic: "linear-gradient(135deg,#232526,#5b5f66)", ok: () => go(E.unsplashKey ? "unsplash" : "unsplashKey") },
             { id: "bing_daily", tile: true, t: "Photo of the day", sub: P.wallpaper === "bing" ? "In use" : null, pic: wallpaperLook("bing"), help: "Press OK to try it. Press any button to come back.", ok: () => setWallpaper("bing") },
@@ -847,7 +847,7 @@ const PAGES = {
     wpCurrent: () => ({
         title: wallpaperName(),
         rows: shuffles() ? [
-            nav("wall_edit_photos", "Edit photos", { ok: () => go(P.wallpaper.startsWith("unsplash:") ? "unsplashTopic" : "wpFolders", P.wallpaper.split(":")[1]) }),
+            nav("wall_edit_photos", "Edit photos", { ok: () => go("unsplashTopic", P.wallpaper.split(":")[1]) }),
             nav("folder_photo_changes", "Change photo every", { value: PHOTO_EVERY.find((e) => e[0] === P.wp_every)[1], help: "How often the next picture shows.", ok: () => go("photoEvery") }),
             nav("wall_shuffle_now", "Shuffle now", { ok: () => toast("Next photo") }),
         ] : [
@@ -858,21 +858,13 @@ const PAGES = {
         title: "Change photo every",
         rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); })),
     }),
-    wpPhotos: () => ({
-        title: "Your photos",
-        rows: [
-            nav("wall_tv_photos", "TV and USB photos", { sub: "Browse folders or make a slideshow", help: "A slideshow of the photos in a folder on this TV or a USB drive.", ok: () => go("wpFolders") }),
-            nav("my_uploads", "Your uploads", { help: "The photos and videos you sent from your phone.", ok: () => go("wpUploads") }),
-            nav("add_from_phone", "Add from phone", { sub: "Scan a QR code to send photos or videos", help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "photo") }),
-        ],
-    }),
-    wpFolders: () => ({
-        title: "TV and USB photos",
-        rows: FOLDERS.map((f) => pick(`folder:${f}`, f, P.wallpaper === `folder:${f}`, () => setWallpaper(`folder:${f}`), { help: "Press OK to open the folder." })),
-    }),
+    // Sent from phone: what you sent, with the way to send more on top.
     wpUploads: () => ({
-        title: "Your uploads",
-        rows: UPLOADS.map((u) => pick(`upload:${u}`, u, P.wallpaper === `photo:${u}`, () => setWallpaper(u.endsWith(".mp4") ? `video:${u}` : `photo:${u}`), { help: "Press OK to set this photo as wallpaper." })),
+        title: "Sent from phone",
+        rows: [
+            nav("add_from_phone", "Add from phone", { icon: "qr_code", sub: "Scan a QR code to send photos or videos", help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "photo") }),
+            ...UPLOADS.map((u) => pick(`upload:${u}`, u, P.wallpaper === `photo:${u}`, () => setWallpaper(u.endsWith(".mp4") ? `video:${u}` : `photo:${u}`), { help: "Press OK to set this photo as wallpaper." })),
+        ],
     }),
     phone: (kind) => ({
         title: kind === "key" ? "Send from phone" : "Add from phone",
@@ -1657,7 +1649,7 @@ const COMPONENTS = [
             {
                 id: "wtile", name: "Wallpaper tile",
                 specimens: [
-                    { label: "Category (cover + caption icon)", html: (lit) => wtile(lit, { name: "Your photos", pic: wall("folder:x"), caption: "photo_library" }) },
+                    { label: "Category (cover + caption icon)", html: (lit) => wtile(lit, { name: "Sent from phone", pic: wall("folder:x"), caption: "smartphone" }) },
                     { label: "Chosen", html: (lit) => wtile(lit, { name: "Nature", pic: TOPICS[1][2], checked: true }) },
                     { label: "Icon tile (Access key)", html: (lit) => wtile(lit, { name: "Access key", icon: "key" }) },
                 ],

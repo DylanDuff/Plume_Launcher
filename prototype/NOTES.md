@@ -4,10 +4,16 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
 
 ## Decisions
 
+- 2026-11-29: **Sent from phone** replaces Your photos as a top-level wallpaper tile and opens the uploads page
+  directly; Add from phone is the first row on that page (no separate page in between). **TV and USB photos is
+  dropped** from wallpapers, so folder slideshows go: Edit photos now only exists for an Unsplash topic. The
+  screensaver's own "Your photos" folder choice is untouched. In Kotlin: `pickMyPhotos` and the wallpaper side of
+  `browsePhotoFolders` go; the uploads grid gets the Add from phone row; `folder:` wallpapers need mapping to
+  something (as `retiredWallpaper` does for removed sources).
 - 2026-11-29: Wallpaper labels. The video tile is **Live wallpapers** (tile and page; it holds your own videos
   too). "Aerial Views" stays the screensaver's name for the downloaded scenes. **Your**, not My, everywhere:
-  Your photos, Your uploads. A row or tile's label is the title of the page it opens: TV and USB photos (was
-  "Choose a folder"), Add from phone (was "Add from your phone"). Strings: `aerial_views` on the wallpaper tile →
+  Your photos, Your uploads. A row or tile's label is the title of the page it opens: Add from phone (was
+  "Add from your phone"). Strings: `aerial_views` on the wallpaper tile →
   `video_wallpapers`; `wall_my_photos`, `my_uploads` reworded; `choose_folder` and `add_from_your_phone` titles
   replaced by the labels that open them.
 - 2026-11-29: Wallpaper is a normal row, first in the Home screen group (was the big card above it), with the
@@ -37,7 +43,7 @@ From the Components page. Nothing decided yet.
 ## Open: labels that don't match the page they open
 
 - In use → titled with the wallpaper's name (e.g. "Photo of the day").
-- Edit photos → opens TV and USB photos (folder) or the Unsplash topic.
+- Edit photos → opens the Unsplash topic's page.
 - Unsplash's Access key tile → opens a page titled Unsplash.
 - Updates → opens "What's new in 1.8".
 - Photo of the day applies at once while the other wallpaper tiles open a page; nothing on the tile says so.
