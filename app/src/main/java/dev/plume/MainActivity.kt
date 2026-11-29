@@ -208,6 +208,14 @@ internal fun <T> byWeight(rows: List<Triple<Long, Long, T>>) = rows.sortedByDesc
 /** A Jellyfin item id in one form: lower case, no hyphens (the server writes them bare, apps sometimes as a UUID). */
 internal fun jellyfinId(id: String?) = id?.trim()?.lowercase()?.replace("-", "")?.takeIf { it.length == 32 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
 
+/**
+ * A movie's facts for its detail line, kept short so a score still fits after them: not started, its year and two
+ * genres ("2021 · Action, Sci-Fi"); started, its first genre only, as the time left follows. Null with nothing to say.
+ */
+internal fun movieFacts(year: Int?, genres: List<String>, started: Boolean): String? =
+    listOfNotNull(year?.takeIf { !started }?.toString(), genres.take(if (started) 1 else 2).joinToString(", ").ifEmpty { null })
+        .joinToString(" · ").ifEmpty { null }
+
 internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }
 
 private val SEASON_SUFFIX = Regex("""^(.*?\S)\s*(?:[-–—:|]\s*|\(\s*)?(?:season|series)\s+(\d{1,3})\s*\)?$""", RegexOption.IGNORE_CASE)
@@ -6913,7 +6921,7 @@ class MainActivity : Activity() {
         // A Jellyfin item shows once: in the first row that has it (Wholphin's Watch Next before Jellyfin's own rows).
         val shownItems = HashSet<String>()
         val rows = ShowRows.ordered(found.map { it.first }, rowsOrder()).map { s -> found.first { it.first === s } }
-            .map { (s, list) -> s to list.filter { it.jf == null || shownItems.add(it.jf) } }.filter { it.second.isNotEmpty() }
+            .map { (s, list) -> s to list.filter { it.jf == null || shownItems.add(it.jf) }.map(::withJellyfinFacts) }.filter { it.second.isNotEmpty() }
         // Per channel: the first source fills the shows row and every other one gets a row under it.
         if (cardsMode() == ShowRows.PER_CHANNEL) {
             val sources = rows.map { CardSource(it.first.key, it.first.title) }
@@ -6934,6 +6942,10 @@ class MainActivity : Activity() {
     @Volatile private var jfLatest: List<Prog> = emptyList()
     @Volatile private var jfAt = 0L
     @Volatile private var jfFetching = false
+    /** Jellyfin's details for items on a Jellyfin app's own cards (its Watch Next), by item id; and the ids still wanted. */
+    private val jfInfo = java.util.concurrent.ConcurrentHashMap<String, Jellyfin.Item>()
+    @Volatile private var jfWanted: Set<String> = emptySet()
+    @Volatile private var jfAsked: Set<String> = emptySet() // asked once already: not again, found or not
 
     /** Jellyfin's own name for this TV, so the server lists it as one device. */
     private fun jellyfinDevice() = "plume-" + (Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "tv")
@@ -6953,6 +6965,11 @@ class MainActivity : Activity() {
             val device = jellyfinDevice()
             web.execute {
                 val got = try {
+                    // Details first, for the Jellyfin app's own cards: a new one redraws the rows with its genres.
+                    val wanted = jfWanted.filter { !jfInfo.containsKey(it) && it !in jfAsked }
+                    jfAsked = jfAsked + wanted
+                    val more = Jellyfin.details(config, device, wanted).count { i -> jellyfinId(i.id)?.let { jfInfo.put(it, i) } == null }
+                    if (more > 0) ui.post { if (!isDestroyed) { watchKey = null; refreshWatchNext() } }
                     Jellyfin.nextUp(config, device).map(::jellyfinCard) to Jellyfin.latest(config, device).map(::jellyfinCard)
                 } catch (e: Exception) {
                     android.util.Log.w("Plume", "Jellyfin rows failed ($e)")
@@ -6975,6 +6992,27 @@ class MainActivity : Activity() {
     }
 
     /**
+     * A Jellyfin app's own movie card with Jellyfin's facts (year, genres) at the start of its detail line, once they
+     * are known; asks for them otherwise (fetched with the rows). Anything else as it is.
+     */
+    private fun withJellyfinFacts(p: Prog): Prog {
+        val id = p.jf ?: return p
+        if (p.intent == null || p.kind == "tv") return p // Jellyfin's own cards have theirs; a show has its episode
+        val info = jfInfo[id] ?: run {
+            // A new one: fetch soon (with the rows), not at their next turn.
+            if (Jellyfin.config(this) != null && id !in jfWanted && id !in jfAsked) {
+                jfWanted = jfWanted + id
+                if (!jfFetching) { jfAt = 0L; ui.post { if (!isDestroyed) refreshWatchNext() } }
+            }
+            return p
+        }
+        if (!info.movie) return p
+        val facts = movieFacts(info.year, info.genres, p.progress > 0) ?: return p
+        return Prog(p.title, listOfNotNull(facts, p.sub.ifEmpty { null }).joinToString(" - "), p.progress, p.image, p.intent, p.pkg, p.group,
+            "movie", p.year ?: info.year, p.tmdb, p.status, p.jf)
+    }
+
+    /**
      * The Jellyfin item a Jellyfin app's own card (its Watch Next or a channel) is for, from the item id in its link, so
      * it and Jellyfin's rows show each item once. Null for anything else.
      */
@@ -6988,7 +7026,8 @@ class MainActivity : Activity() {
     private fun jellyfinCard(i: Jellyfin.Item): Prog {
         val left = if (i.runTicks > 0 && i.positionTicks > 10_000_000L && i.positionTicks < i.runTicks) timeLeft((i.runTicks - i.positionTicks) / 10_000) else null
         val episode = if (i.season != null && i.episode != null) getString(R.string.season_episode, i.season.toString(), i.episode.toString()) else null
-        val sub = listOfNotNull(listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }, left).joinToString(" - ")
+        val facts = if (i.movie) movieFacts(i.year, i.genres, left != null) else listOfNotNull(episode, i.episodeName).joinToString(" · ").ifEmpty { null }
+        val sub = listOfNotNull(facts, left).joinToString(" - ")
         val progress = if (i.runTicks > 0) (i.positionTicks * 100 / i.runTicks).toInt().coerceIn(0, 100) else 0
         // "ch:" so it reads as a row's card (Hide this show); the player's mark on it, as it opens there.
         return Prog(i.title, sub, progress, i.image, null, jellyfinPlayer(), "ch:jellyfin", if (i.movie) "movie" else "tv", i.year, jf = jellyfinId(i.id))

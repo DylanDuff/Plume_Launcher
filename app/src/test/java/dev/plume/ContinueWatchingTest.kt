@@ -128,4 +128,11 @@ class ContinueWatchingTest {
         assertEquals("0a1b2c3d4e5f60718293a4b5c6d7e8f9", jellyfinId("0a1b2c3d4e5f60718293a4b5c6d7e8f9"))
         assertEquals(null, jellyfinId("not-an-id"))
     }
+
+    @Test fun aMovieShowsItsYearAndGenresUntilStarted() {
+        assertEquals("2021 · Action, Science Fiction", movieFacts(2021, listOf("Action", "Science Fiction", "Thriller"), started = false))
+        assertEquals("Action", movieFacts(2021, listOf("Action", "Science Fiction"), started = true))
+        assertEquals("2021", movieFacts(2021, emptyList(), started = false))
+        assertEquals(null, movieFacts(2021, emptyList(), started = true))
+    }
 }

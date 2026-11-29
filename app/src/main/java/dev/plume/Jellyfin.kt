@@ -22,7 +22,7 @@ internal object Jellyfin {
     /** One movie or episode as a card shows it. [image] is a 16:9 picture's address on the server. */
     class Item(
         val id: String, val movie: Boolean, val title: String, val episodeName: String?, val season: Int?, val episode: Int?,
-        val year: Int?, val runTicks: Long, val positionTicks: Long, val image: String?,
+        val year: Int?, val runTicks: Long, val positionTicks: Long, val image: String?, val genres: List<String> = emptyList(),
     )
 
     /** The server turned the sign-in or the token down. */
@@ -89,7 +89,15 @@ internal object Jellyfin {
     fun latest(config: Config, device: String, max: Int = 20): List<Item> =
         items(config, JSONArray(request(config.url, "Users/${config.userId}/Items/Latest?limit=$max&includeItemTypes=Movie,Episode&enableUserData=true$FIELDS", config.token, device)))
 
-    private const val FIELDS = "&fields=PrimaryImageAspectRatio&enableImageTypes=Primary,Backdrop,Thumb&imageTypeLimit=1"
+    /**
+     * Items by id, for the details a Jellyfin app's own cards don't carry (genres, year). At most [max] at a time, as
+     * they go in the address.
+     */
+    fun details(config: Config, device: String, ids: Collection<String>, max: Int = 40): List<Item> =
+        if (ids.isEmpty()) emptyList()
+        else items(config, JSONObject(request(config.url, "Users/${config.userId}/Items?ids=${ids.take(max).joinToString(",")}&enableUserData=true$FIELDS", config.token, device)).optJSONArray("Items"))
+
+    private const val FIELDS = "&fields=PrimaryImageAspectRatio,Genres&enableImageTypes=Primary,Backdrop,Thumb&imageTypeLimit=1"
 
     private fun items(config: Config, list: JSONArray?): List<Item> =
         (0 until (list?.length() ?: 0)).mapNotNull { i -> item(config, list!!.getJSONObject(i)) }
@@ -107,6 +115,7 @@ internal object Jellyfin {
             season = if (episode) int("ParentIndexNumber") else null, episode = if (episode) int("IndexNumber") else null,
             year = int("ProductionYear"), runTicks = o.optLong("RunTimeTicks"), positionTicks = user?.optLong("PlaybackPositionTicks") ?: 0L,
             image = image(config, o, episode),
+            genres = o.optJSONArray("Genres")?.let { g -> (0 until g.length()).map { g.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
         )
     }
 
