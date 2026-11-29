@@ -7721,15 +7721,13 @@ class MainActivity : Activity() {
                 max = 100
                 progressDrawable = progressBarDrawable(Color.WHITE)
             }, FrameLayout.LayoutParams(MATCH_PARENT, dp(3), Gravity.BOTTOM).apply { setMargins(dp(10), 0, dp(10), dp(8)) })
-            // The app it's from, in the top right corner over the art, on a soft dark plate so it reads on any picture.
+            // The app it's from, in the top right corner over the art, close to the edge.
             addView(ImageView(this@MainActivity).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 adjustViewBounds = true
-                setPadding(dp(6), dp(4), dp(6), dp(4))
-                maxWidth = dp(MARK_H * 4 + 12) // a wordmark keeps its shape, at most four times as wide as tall
-                background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(0x66000000) }
+                maxWidth = dp(MARK_H * 4) // a wordmark keeps its shape, at most four times as wide as tall
                 visibility = View.GONE
-            }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(MARK_H + 8), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(8), 0) })
+            }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(MARK_H), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(6), dp(6), 0) })
         }
         // Long titles scroll while their poster is focused instead of staying cut off.
         val title = TextView(this).apply {
