@@ -852,7 +852,9 @@ const PAGES = {
     }),
     photoEvery: () => ({
         title: "Change Every",
-        rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); })),
+        // Shuffling scenes downloads a video at each change, so a day or longer is suggested (not enforced).
+        rows: PHOTO_EVERY.map(([m, n]) => pick(`every_${m}`, n, P.wp_every === m, () => { P.wp_every = m; back(); },
+            { sub: P.wallpaper === "shuffle:scenes" && m === 1440 ? "Recommended for scenes" : null })),
     }),
     // Sent from phone: what you sent, with the way to send more on top.
     wpUploads: () => ({
@@ -876,7 +878,7 @@ const PAGES = {
         rows: [
             text("Choose a moving scene for your home screen. Downloads start on selection.", { small: true }),
             nav("surprise_me", "Surprise Me", { help: "Plays a scene picked at random.", ok: () => setWallpaper("video:Random scene") }),
-            pick("shuffle_scenes", "Shuffle Scenes", P.wallpaper === "shuffle:scenes", () => setWallpaper("shuffle:scenes"), { help: "Your downloaded scenes, one after another, changing on the Shuffle interval (Wallpaper page)." }),
+            pick("shuffle_scenes", "Shuffle Scenes", P.wallpaper === "shuffle:scenes", () => setWallpaper("shuffle:scenes"), { help: "Scenes from the whole collection, changing on the Shuffle interval. The next one downloads in the background; each change downloads a large video, so Every Day or longer is recommended." }),
             ...Object.entries(SCENE_GROUPS).map(([k, g]) => nav(`group:${k}`, g.name, { value: `${g.scenes.length}`, chev: true, ok: () => go("aerialGroup", k) })),
             nav("add_from_phone", "Add from Phone", { help: "Scan the QR code with your phone, then send a photo or a video.", ok: () => go("phone", "video") }),
             pick("video:beach.mp4", "beach", P.wallpaper === "video:beach", () => setWallpaper("video:beach"), { sub: "Your video" }),

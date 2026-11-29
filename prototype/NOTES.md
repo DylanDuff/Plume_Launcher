@@ -44,6 +44,32 @@ Decisions and open points for the settings panel, kept as we discuss the prototy
   line. In Kotlin: drop `heroRow`; settingsRow takes the picture at its end (RowStyle.thumb, resized).
 - 2026-11-29: The prototype stays lean: the panel and a Components page only. Notes live here, not in the page.
 
+## Plan: downloading and caching shuffled wallpapers
+
+Agreed 2026-11-29. A change only ever switches to something already on the TV and ready to show; it never waits on
+the network, and a failed fetch keeps the current picture and retries later (no loading state, ever).
+
+- **Now and next.** Each shuffling source keeps at most two items: the one showing and the next one. The next is
+  fetched in the background straight after each change, so it has a whole interval to arrive (and survives the TV
+  sleeping in between). Driven by `wallpaperTick`, which runs while the home screen shows.
+- **Unsplash topic**: now + next photo on disk. Report the photo to Unsplash (`download_location`) when it goes on
+  screen, not when it's prefetched. Crossfade on change.
+- **Photo of the Day**: Bing publishes a day's picture only on that day, so there is no "tomorrow". Fetch the new
+  one when it appears and swap only once fully downloaded and decoded (what `Bing.refresh` already does).
+- **Shuffle Your Photos**: already local; decode the next photo about a minute before the change (a decoded 4K
+  photo is ~33 MB of RAM, so not further ahead).
+- **Shuffle Scenes**: the whole catalogue, with only now + next on the TV. Each change downloads one new scene in
+  the background. The swap goes through a still frame of the next scene (fade to the still, start the video under
+  it, drop the still), since two video decoders at once aren't reliable on slow TVs. Change Every is not capped,
+  but the page marks **Every Day** as "Recommended for scenes" while scenes shuffle, and the help says why.
+- **Clearing up.**
+  - The outgoing item is deleted as soon as the new one is showing (scene playing, photo drawn).
+  - Choosing another wallpaper deletes that source's now + next at once (as Bing and Unsplash already do).
+  - A failed or interrupted download deletes its partial file.
+  - Only files the shuffle fetched itself are deleted: a scene you picked yourself, scenes the Aerial Views
+    screensaver uses, and your own uploads are never touched (track shuffle-owned files separately).
+  - Before fetching a scene, check free space; if it's short, skip the fetch and keep the current scene.
+
 ## Open: parts that do the same job
 
 From the Components page. Nothing decided yet.
