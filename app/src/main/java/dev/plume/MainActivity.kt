@@ -7674,10 +7674,10 @@ class MainActivity : Activity() {
         val p = parts.frame.getTag(R.id.watchRow) as? Prog ?: return
         val kind = p.kind
         val config = if (focused && kind != null && scored(p)) Seerr.config(this) else null
-        if (config == null || kind == null) return scoreLine(parts.title, p, null)
+        if (config == null || kind == null) return scoreLine(parts.sub, p, null)
         val (known, scores) = Seerr.cached(this, kind, p.title, p.year, p.tmdb)
-        if (known) return scoreLine(parts.title, p, scores?.pick(audienceScore()))
-        scoreLine(parts.title, p, null)
+        if (known) return scoreLine(parts.sub, p, scores?.pick(audienceScore()))
+        scoreLine(parts.sub, p, null)
         val key = Seerr.cacheKey(kind, p.title, p.year, p.tmdb)
         if (!rating.add(key)) return
         web.execute {
@@ -7690,7 +7690,8 @@ class MainActivity : Activity() {
             ui.post {
                 rating.remove(key)
                 if (!isDestroyed && parts.frame.isFocused && parts.frame.getTag(R.id.watchRow) === p) {
-                    scoreLine(parts.title, p, found?.pick(audienceScore()))
+                    scoreLine(parts.sub, p, found?.pick(audienceScore()))
+                    parts.sub.visibility = detailsVisibility(parts.sub)
                 }
             }
         }
@@ -7700,28 +7701,25 @@ class MainActivity : Activity() {
     private fun audienceScore() = prefs.getString("rt_score", "critics") == "audience"
 
     /**
-     * [p]'s title, with [score] after it: the critics' tomato or splat, or the audience's upright or
+     * [p]'s detail line, with [score] at its end after a dot: the critics' tomato or splat, or the audience's upright or
      * spilled bucket.
      */
-    private fun scoreLine(title: TextView, p: Prog, score: Seerr.Score?) {
+    private fun scoreLine(sub: TextView, p: Prog, score: Seerr.Score?) {
         if (score == null) {
-            if (title.text.toString() != p.title) title.text = p.title
+            if (sub.text.toString() != p.sub) sub.text = p.sub
             return
         }
         val icon = getDrawable(if (audienceScore()) (if (score.fresh) R.drawable.ic_popcorn else R.drawable.ic_popcorn_spilled)
             else if (score.fresh) R.drawable.ic_tomato else R.drawable.ic_splat)!!.mutate()
-        val size = (title.textSize * 1.05f).toInt()
+        val size = (sub.textSize * 1.05f).toInt()
         icon.setBounds(0, 0, size, size)
-        // After the title, a little apart: the icon, then the percentage a touch dimmer than the name.
-        title.text = android.text.SpannableStringBuilder(p.title).apply {
-            append("   ")
+        sub.text = android.text.SpannableStringBuilder(p.sub).apply {
+            if (isNotEmpty()) append("  •  ")
             val at = length
             append(" ")
             setSpan(android.text.style.ImageSpan(icon, if (Build.VERSION.SDK_INT >= 29) android.text.style.DynamicDrawableSpan.ALIGN_CENTER
                 else android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), at, at + 1, 0)
-            val from = length
             append(" ${score.percent}%")
-            setSpan(android.text.style.ForegroundColorSpan(title.currentTextColor and 0xFFFFFF or 0xCC000000.toInt()), from, length, 0)
         }
     }
 
