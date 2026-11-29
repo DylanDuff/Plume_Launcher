@@ -219,6 +219,10 @@ internal fun movieFacts(year: Int?, genres: List<String>, started: Boolean): Str
     listOfNotNull(year?.takeIf { !started }?.toString(), genres.take(if (started) 1 else 2).joinToString(", ").ifEmpty { null })
         .joinToString(DETAIL_SEP).ifEmpty { null }
 
+/** An app's row name as Home shows it: "Recommended for you" is just "Recommended". */
+internal fun tidyRowName(name: String): String =
+    if (name.trim().equals("recommended for you", ignoreCase = true)) "Recommended" else name
+
 /** A row name in Title Case ("Recently added" to "Recently Added"), small words kept small after the first. */
 internal fun titleCase(s: String): String {
     val small = setOf("a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with")
@@ -6921,7 +6925,8 @@ class MainActivity : Activity() {
             val app = appName(label, p)
             // With Jellyfin connected, a Jellyfin app's rows are Jellyfin's own ("Recently Added", not "Wholphin · Recently added").
             val jellyfinRow = p in JELLYFIN_PLAYERS && jellyfinOn()
-            add(channelKey(p, n), if (jellyfinRow) titleCase(n) else if (n == app || app.isNullOrBlank()) n else "$app · $n", kind,
+            val shown = tidyRowName(n)
+            add(channelKey(p, n), if (jellyfinRow) titleCase(shown) else if (n == app || app.isNullOrBlank()) shown else "$app · $shown", kind,
                 readPrograms(TvContract.buildPreviewProgramsUriForChannel(id), hidden, "ch$id"))
         }
         publishingPkgs = seen
@@ -7714,7 +7719,7 @@ class MainActivity : Activity() {
         // the mark traced from its icon. An app with neither keeps its name: its whole icon would be a blot in the line.
         '/' in key && !key.startsWith(WATCH_NEXT) -> key.substringBefore('/').let { pkg ->
             LOGOS[pkg]?.let { getDrawable(it.first) } ?: apps.firstOrNull { it.pkg == pkg }?.let { cachedGlyph(it) }
-        }?.let { it to titleCase(key.substringAfter('/')) }
+        }?.let { it to titleCase(tidyRowName(key.substringAfter('/'))) }
         else -> null
     }
 

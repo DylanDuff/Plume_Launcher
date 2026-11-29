@@ -146,4 +146,10 @@ class ContinueWatchingTest {
         assertEquals("2019", showFacts(2019, null))
         assertEquals(null, showFacts(null, null))
     }
+
+    @Test fun recommendedForYouIsJustRecommended() {
+        assertEquals("Recommended", tidyRowName("Recommended for you"))
+        assertEquals("Recommended", tidyRowName("Recommended For You"))
+        assertEquals("Recommended movies", tidyRowName("Recommended movies"))
+    }
 }
