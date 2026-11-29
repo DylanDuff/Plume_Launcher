@@ -59,11 +59,24 @@ internal fun cueBind(
     root: ViewGroup, item: CueItem, open: Boolean, ink: Int, inked: (TextView) -> Unit,
     picture: Bitmap?, picture2: Bitmap?, picked: Int, pickInk: Int,
 ) = with(root) {
-    // An open timer has its own form (cueTimer), in place of the usual one.
+    // Open music: the art and the text on top (the app's mark top right), then the bar and the buttons across the tile
+    // under them. Anything else keeps its buttons beside the picture, under the text.
+    val more = findViewById<View>(R.id.cueMore)
+    val across = open && (item.kind == CueKind.MEDIA || item.kind == CueKind.MEDIA_PAUSED)
+    val home: ViewGroup = if (across) root else findViewById(R.id.cueText)
+    if (more.parent !== home) {
+        (more.parent as ViewGroup).removeView(more)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (across) 12 else 5) }
+        if (across) root.addView(more, root.indexOfChild(findViewById(R.id.cueTop)) + 1, lp) else home.addView(more, lp)
+    }
+    // An open timer has its own form (cueTimer), in place of the usual one: no bar, no other buttons.
     val timer = open && item.kind == CueKind.TIMER
     findViewById<View>(R.id.cueTimer).visibility = if (timer) View.VISIBLE else View.GONE
     findViewById<View>(R.id.cueTop).visibility = if (timer) View.GONE else View.VISIBLE
-    if (timer) return@with bindTimer(item, ink, inked, picked)
+    if (timer) {
+        more.visibility = View.GONE
+        return@with bindTimer(item, ink, inked, picked)
+    }
     val sports = item.kind == CueKind.SPORTS || item.kind == CueKind.SPORTS_LIVE
     val music = item.kind == CueKind.MEDIA || item.kind == CueKind.MEDIA_PAUSED
     // At rest a song or an alert is one line: the title, then the artist or the detail a little dimmer.
@@ -110,16 +123,6 @@ internal fun cueBind(
     findViewById<ImageView>(R.id.cueArt2).apply {
         visibility = if (picture2 != null) View.VISIBLE else View.GONE
         setImageBitmap(picture2)
-    }
-    // Open music: the art and the text on top (the app's mark top right), then the bar and the buttons across the tile
-    // under them. Anything else keeps its buttons beside the picture, under the text.
-    val more = findViewById<View>(R.id.cueMore)
-    val across = open && music
-    val home: ViewGroup = if (across) root else findViewById(R.id.cueText)
-    if (more.parent !== home) {
-        (more.parent as ViewGroup).removeView(more)
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (across) 12 else 5) }
-        if (across) root.addView(more, root.indexOfChild(findViewById(R.id.cueTop)) + 1, lp) else home.addView(more, lp)
     }
     // Open: the buttons (Home adds the music's bar above them).
     findViewById<View>(R.id.cueMore).visibility = if (open && item.actions.isNotEmpty()) View.VISIBLE else View.GONE

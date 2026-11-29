@@ -19,6 +19,8 @@
             android:id="@+id/cueTimer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:visibility="gone">
@@ -27,6 +29,10 @@
                 android:id="@+id/cueTimerButtons"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal" />
 

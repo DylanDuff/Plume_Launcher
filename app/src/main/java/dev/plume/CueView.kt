@@ -370,8 +370,8 @@ internal class CueView(private val a: MainActivity) {
             val limit = (if (controlButton.isShown && controlButton.width > 0) at[0] else Int.MAX_VALUE) - dp(16)
             val shift = (clear - start).coerceAtLeast(0).coerceAtMost((limit - start - stack.width).coerceAtLeast(0))
             if (stack.translationX != shift.toFloat()) {
-                stack.translationX = shift.toFloat()
-                glass.kick(300) // moved without a layout pass: the frost follows
+                stack.animate().translationX(shift.toFloat()).setDuration(260).setInterpolator(CUE_EASE).start()
+                glass.kick(400) // moved without a layout pass: the frost follows
             }
         }
     }
@@ -480,7 +480,7 @@ internal class CueView(private val a: MainActivity) {
         }
         val bar = if (music) (media?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) > 0L else item.progress != null
         // Open: the bar with its times and the buttons. The pill at rest has none of them.
-        if (open && bar) cueMore.visibility = View.VISIBLE
+        if (open && bar && item.kind != CueKind.TIMER) cueMore.visibility = View.VISIBLE // an open timer has its own form
         cue.findViewById<View>(R.id.cueTimes).visibility = if (bar) View.VISIBLE else View.GONE
         cue.findViewById<View>(R.id.cueElapsed).visibility = if (music && open) View.VISIBLE else View.GONE
         cue.findViewById<View>(R.id.cueLeft).visibility = if (music && open) View.VISIBLE else View.GONE
