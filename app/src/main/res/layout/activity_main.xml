@@ -150,7 +150,7 @@
                 android:contentDescription="@string/control_center"
                 android:focusable="true"
                 android:padding="8dp"
-                android:src="@drawable/ic_tune" />
+                android:src="@drawable/so_tuning_2" />
         </LinearLayout>
 
         <!-- Cue: what is going on, one glass pill per thing, side by side, newest first. The selected one (@id/cue)

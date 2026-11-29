@@ -601,6 +601,7 @@ class MainActivity : Activity() {
                 ring.setColor(if (!focused) 0 else if (disc) glassLook().tile(lit = true) else if (dark) DARK_CARD_LIT[0] else Color.WHITE)
                 if (focused && disc) glass.add(v, v.width / 2f) else glass.remove(v)
                 if (disc) glass.kick(260) // the disc grows with the icon
+                setImageResource(if (focused) R.drawable.so_tuning_2_fill else R.drawable.so_tuning_2) // Bold when lit, as the settings rows
                 setColorFilter(if (focused) fg else iconInk)
                 animate().scaleX(if (focused) 1.15f else 1f).scaleY(if (focused) 1.15f else 1f)
                     .setDuration(160).setInterpolator(DECELERATE).start()
