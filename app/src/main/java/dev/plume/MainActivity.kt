@@ -458,6 +458,10 @@ class MainActivity : Activity() {
     private val windowArt = object : LruCache<String, Bitmap>(6 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
+    /** Home's network pictures on disk, kept while used (see ImageCache); pruned at most every [IMAGE_PRUNE_MS]. */
+    internal val images by lazy { ImageCache(File(cacheDir, "images")) }
+    private var imagesPruned = 0L
+
     internal val posters = object : LruCache<String, Bitmap>(6 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
@@ -712,6 +716,11 @@ class MainActivity : Activity() {
         HomeOverride.running?.endStockVisit() // back in Plume: the TV's own home is covered again
         isl.start()
         applyTopBar() // the override or the Home service may have changed while away
+        // Pictures unused for two days leave the disk cache: at most every few hours, off the main thread.
+        if (System.currentTimeMillis() - imagesPruned > IMAGE_PRUNE_MS) {
+            imagesPruned = System.currentTimeMillis()
+            io.execute { images.prune() }
+        }
         CueOverlay.home(true)
         // Back from the TV's overlay screen without allowing it: the switch goes off, and says why. Some TVs (Hisense,
         // Android 12) list an app that was never asked as Allowed while Android still refuses it, so the toast says
@@ -8313,7 +8322,7 @@ class MainActivity : Activity() {
     /** Downsample to card size in RGB_565 so a dozen posters stay around 1-2 MB. */
     /** At least [wide] px across (halved while it stays that wide); [config] RGB_565 for small cards, ARGB for large art. */
     internal fun decode(uri: String, wide: Int = dp(220), config: Bitmap.Config = Bitmap.Config.RGB_565): Bitmap? {
-        val bytes = openStream(uri).use { it.readBytes() }
+        val bytes = images.bytes(uri) { openStream(uri).use { it.readBytes() } } // from the disk once fetched (see ImageCache)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1
@@ -8637,6 +8646,7 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
         const val SERVICE_SEERR = "service:seerr"
         const val JELLYFIN_NEXT = "jellyfin:next" // Jellyfin's rows' keys, for the rows' order
         const val JELLYFIN_LATEST = "jellyfin:latest"
+        const val IMAGE_PRUNE_MS = 6 * 3_600_000L // the picture cache is pruned at most this often (see ImageCache)
         const val JF_MS = 10 * 60_000L // Jellyfin's rows are fetched again after ten minutes
         /**
          * Jellyfin apps that open an item by its id, on its page: (activity, the id's extra). Others (Findroid, Jellyfin

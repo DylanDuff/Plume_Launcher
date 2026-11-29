@@ -109,6 +109,9 @@ on slow TVs). Do not add libraries.
   the window redrawing). They draw nothing while `EqBars.covered` (set by `homeFocusable`), and at their views' alpha.
 - **SurfaceView alpha** is not applied to the surface on this TV: fade a surface by drawing it translucent at the new
   opacity (`PhotoWallpaperSurface(translucent = true).fade`).
+- **Picture cache**: `decode` reads network pictures through `ImageCache` (`cacheDir/images`, SHA-1 names): kept while
+  used, gone after 48 h unused or past 150 MB (least recently used first), pruned on resume at most every 6 h. `content://`
+  pictures aren't kept (local, and an app may change what is behind the address).
 - **Opened items**: a `ControlTile` with `expand` (Sources, Timers) opens inside the panel instead of running: a box laid out
   once at full size over `content` in `stage`, revealed by an animated rounded outline from the tile (`reveal`, no
   per-frame layout), other items faded and their focus blocked. Back collapses it. Its `ControlChoice`s come from
