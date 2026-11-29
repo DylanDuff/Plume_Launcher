@@ -8157,11 +8157,11 @@ class MainActivity : Activity() {
             R.string.show_row to R.drawable.so_eye, R.string.apps_when_hidden to R.drawable.so_align_bottom,
             R.string.show_icons to R.drawable.so_tag, R.string.shows_from to R.drawable.so_widget_4, R.string.yt_opener to R.drawable.so_play_circle,
             R.string.restore_hidden to R.drawable.so_eye_closed, R.string.seerr to R.drawable.ic_tomato, R.string.seerr_row to R.drawable.so_posts_carousel_horizontal,
-            R.string.clock_style to R.drawable.so_clock_circle, R.string.clock_size to R.drawable.so_scaling,
+            R.string.clock_style to R.drawable.so_text_circle, R.string.clock_size to R.drawable.so_paragraph_spacing,
             R.string.date_format to R.drawable.so_calendar, R.string.time_format to R.drawable.so_clock_circle,
             R.string.weather to R.drawable.so_cloud_sun, R.string.weather_units to R.drawable.so_thermometer, R.string.weather_location to R.drawable.so_map_point,
             R.string.screensaver to R.drawable.so_moon_sleep, R.string.test_screensaver to R.drawable.so_play_circle, R.string.screensaver_timing to R.drawable.so_stopwatch,
-            R.string.home_button to R.drawable.so_home_2, R.string.default_launcher to R.drawable.so_home_smile, R.string.settings_key to R.drawable.so_remote_controller_minimalistic,
+            R.string.home_button to R.drawable.so_home_2, R.string.default_launcher to R.drawable.so_home_smile, R.string.settings_key to R.drawable.so_remote_controller,
             R.string.stock_home to R.drawable.so_square_arrow_right_up, R.string.smooth_volume to R.drawable.so_volume_loud,
             R.string.recent_previews to R.drawable.so_posts_carousel_horizontal,
             R.string.section_keys to R.drawable.so_keyboard, R.string.setup_home to R.drawable.so_restart,
@@ -8174,8 +8174,8 @@ class MainActivity : Activity() {
         val SECTION_ICONS = mapOf(
             R.string.section_permissions to R.drawable.so_shield_check, R.string.section_advanced to R.drawable.so_tuning_2,
             R.string.section_style to R.drawable.so_palette, R.string.section_clock_weather to R.drawable.so_cloud_sun,
-            R.string.section_app_row to R.drawable.so_widget_2, R.string.bottom_row to R.drawable.so_clapperboard_play,
-            R.string.section_screensaver to R.drawable.so_moon_sleep, R.string.section_remote_home to R.drawable.so_remote_controller_minimalistic,
+            R.string.section_app_row to R.drawable.so_posts_carousel_horizontal, R.string.bottom_row to R.drawable.so_clapperboard_play,
+            R.string.section_screensaver to R.drawable.so_moon_sleep, R.string.section_remote_home to R.drawable.so_remote_controller,
             R.string.isl_section to R.drawable.so_widget_4,
         )
         /** The help line shown at the bottom of Plume settings while a row is selected. */
