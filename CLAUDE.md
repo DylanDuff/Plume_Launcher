@@ -123,6 +123,13 @@ on slow TVs). Do not add libraries.
   once at full size over `content` in `stage`, revealed by an animated rounded outline from the tile (`reveal`, no
   per-frame layout), other items faded and their focus blocked. Back collapses it. Its `ControlChoice`s come from
   `MainActivity.controlSources` (inputs with a signal first), the same on home and over apps.
+- **Home Assistant** (`HomeAssistant.kt`): the `homeassistant` tile, last in `GRID`, only once a server is set up (address +
+  long-lived token via `credentials`, kept in `noBackupFilesDir/homeassistant`). It expands to the devices chosen in
+  settings (`ha_devices` pref, "id\tname" lines so names show before the first answer), then Choose Devices…. Its
+  `ControlChoice`s `stay` (OK doesn't close the panel) and their `icon`/`status` lambdas are re-read each tick; states are
+  polled only through `HomeAssistant.stale` (called from the tile's status), so nothing is asked while the shade is shut.
+  OK flips the shown state at once (`pressed`), calls the service, and re-asks after `SETTLE_MS`. v1 kinds: light, switch/
+  input_boolean, fan, scene, script; climate is next. A proxy's http→https redirect or untrusted cert gets its own error.
 - **Service keys**: `credentials(Credentials)` is the one key page (fields, Done, Send from phone via `KeyTransfer`,
   Remove) for Unsplash and Seerr. `KeyForm` is multi-field; values come back percent-decoded (`KeyForm.parse`).
 - **Rotten Tomatoes (Seerr)**: `Seerr` finds a card's title through the user's Seerr search and reads

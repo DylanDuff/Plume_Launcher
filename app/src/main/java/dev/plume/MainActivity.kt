@@ -796,10 +796,11 @@ class MainActivity : Activity() {
             if (editing) endEdit()
             if (settingsScrim.visibility == View.VISIBLE) closeLauncherSettings()
             if (allApps.visibility == View.VISIBLE) closeAllApps()
-            // Timers' Other Length… and Live Now are Plume's own pages, not items.
+            // Timers' Other Length…, Live Now and Home Assistant's Choose Devices… are Plume's own pages, not items.
             when (controlItem) {
                 "timer-custom" -> homeActions.customTimer()
                 "games" -> homeActions.liveGames()
+                "ha-devices" -> homeActions.homeDevices()
                 else -> {
                     controls.show(controlItem)
                     controls.press(controlItem)
@@ -3694,6 +3695,16 @@ class MainActivity : Activity() {
         rows[R.string.preview_home_setup] = page(getString(R.string.preview_home_setup)) { closeLauncherSettings(); previewHomeSetup() }
         val debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         rows[R.string.section_keys] = page(getString(R.string.section_keys), "${keysSummary()}  ›") { pickKeys() }
+        // Home Assistant: its server, then the devices the control center shows.
+        val haServer = HomeAssistant.config(this)?.let { Uri.parse(it.url).host ?: it.url }
+        val haDevices = HomeAssistant.devices(this).size
+        rows[R.string.ha_server] = page(getString(R.string.ha_server), "${haServer ?: getString(R.string.ha_not_set_up)}  ›") {
+            configureHomeAssistant { renderSettings(R.string.ha_server) }
+        }
+        rows[R.string.ha_devices] = page(getString(R.string.ha_devices),
+            "${if (haDevices == 0) getString(R.string.ha_none) else resources.getQuantityString(R.plurals.ha_n_devices, haDevices, haDevices)}  ›") {
+            pickHomeDevices { renderSettings(R.string.ha_devices) }
+        }
         // The wallpaper has its own page of pictures; the photo timer and the shows sources live there too.
         if (at in WALLPAPER_KEYS) return pickWallpaper(dark)
         // In the order things sit on the home screen, top to bottom, then the TV itself.
@@ -3712,6 +3723,8 @@ class MainActivity : Activity() {
             Triple(R.string.isl_section, on(isl.on("isl_on")), if (!isl.on("isl_on")) listOf(R.string.isl_on, R.string.isl_timers)
                 else listOf(R.string.isl_on, R.string.isl_timers, R.string.isl_wx_rain_row) + cueGroups.map { it.first }),
             Triple(R.string.section_screensaver, rows[R.string.screensaver]!!.second, listOf(R.string.screensaver, R.string.test_screensaver, R.string.screensaver_timing)),
+            Triple(R.string.ha_section, haServer ?: getString(R.string.ha_not_set_up),
+                listOfNotNull(R.string.ha_server, R.string.ha_devices.takeIf { haServer != null })),
             // Home app is Android TV's own way (Google TV and Fire OS keep their home).
             Triple(R.string.section_remote_home, if (homeSetUp()) getString(R.string.home_button) else on(false),
                 listOfNotNull(R.string.home_button, R.string.settings_key.takeIf { !fireTv() }, R.string.default_launcher.takeIf { !googleTv() && !fireTv() },
@@ -3799,7 +3812,7 @@ class MainActivity : Activity() {
                     RowStyle(R.drawable.so_home_2, getString(R.string.finish_setup_value), help = getString(R.string.help_finish_setup)))) +
             // The look (wallpaper first) and the screen's parts top to bottom, then the TV: one list, no groups.
             listOf(R.string.section_style, R.string.section_app_row, R.string.bottom_row, R.string.section_remote_home,
-                R.string.section_screensaver, R.string.isl_section, R.string.section_permissions, R.string.section_advanced).map(sectionRow)
+                R.string.section_screensaver, R.string.isl_section, R.string.ha_section, R.string.section_permissions, R.string.section_advanced).map(sectionRow)
         lastSettings = 0
         showPage(getString(R.string.plume_settings), top.map { it.second }, maxOf(0, top.indexOfFirst { it.first == at }), styles = top.map { it.third }, back = null)
     }
@@ -5610,6 +5623,7 @@ class MainActivity : Activity() {
         override fun timerStarted(key: String) = isl.started(key)
         override fun customTimer() { showPanel(); isl.customTimer(::closeLauncherSettings) }
         override fun liveGames() { showPanel(); pickLiveNow() }
+        override fun homeDevices() { showPanel(); pickHomeDevices(back = ::closeLauncherSettings) }
         override fun power(anchor: View) = powerDialog(anchor)
         override fun media() = isl.media
         override fun plumeStatus() = this@MainActivity.plumeStatus()
@@ -7125,6 +7139,61 @@ class MainActivity : Activity() {
                 back()
             }
         }, apps.indexOf(now).coerceAtLeast(0), crumb = getString(R.string.bottom_row)) { back() }
+    }
+
+    /** Home Assistant's address and long-lived access token, for its item in the control center (see HomeAssistant). */
+    private fun configureHomeAssistant(back: () -> Unit) = credentials(Credentials(
+        getString(R.string.ha_section), getString(R.string.ha_help), getString(R.string.ha_section), HomeAssistant.form,
+        listOf(getString(R.string.ha_url), getString(R.string.ha_token)), getString(R.string.ha_invalid), getString(R.string.ha_remove),
+        saved = { HomeAssistant.config(this)?.let { mapOf("url" to it.url, "token" to it.token) } },
+        apply = { values ->
+            try {
+                val config = values?.let { HomeAssistant.Config(it.getValue("url").trimEnd('/'), it.getValue("token")) }
+                config?.let(HomeAssistant::check)
+                HomeAssistant.save(this, config)
+                null
+            } catch (_: HomeAssistant.Refused) {
+                getString(R.string.ha_refused)
+            } catch (e: HomeAssistant.Redirected) {
+                getString(R.string.ha_redirected, e.to)
+            } catch (_: HomeAssistant.Untrusted) {
+                getString(R.string.ha_untrusted)
+            } catch (_: Exception) {
+                getString(R.string.ha_unreachable)
+            }
+        },
+        removed = back,
+    ), back = back)
+
+    /**
+     * The devices Home Assistant's item shows: every light, switch, fan, scene and script, each with a switch. Asked from
+     * the server each time the page opens; [list] is that answer when the page is drawn again after a switch.
+     */
+    private fun pickHomeDevices(focus: Int = 0, list: List<HomeAssistant.Entity>? = null, back: () -> Unit) {
+        val title = getString(R.string.ha_devices)
+        val crumb = getString(R.string.ha_section)
+        if (list == null) {
+            showPage(title, emptyList(), top = pageNote(getString(R.string.ha_loading), 2), crumb = crumb, back = back)
+            HomeAssistant.refresh(this) { ok ->
+                if (isDestroyed || pages.lastOrNull() != "$crumb › $title") return@refresh
+                val all = HomeAssistant.sorted(HomeAssistant.all())
+                if (!ok || all.isEmpty()) {
+                    toast(getString(if (ok) R.string.ha_no_devices else R.string.ha_unreachable))
+                    back()
+                } else pickHomeDevices(focus, all, back)
+            }
+            return
+        }
+        val chosen = HomeAssistant.devices(this).map { it.id }.toSet()
+        val kinds = mapOf(HomeAssistant.Kind.LIGHT to R.string.ha_light, HomeAssistant.Kind.SWITCH to R.string.ha_switch,
+            HomeAssistant.Kind.FAN to R.string.ha_fan, HomeAssistant.Kind.SCENE to R.string.ha_scene, HomeAssistant.Kind.SCRIPT to R.string.ha_script)
+        showPage(title, list.mapIndexed { i, e ->
+            page(e.name, toggle(e.id in chosen)) {
+                HomeAssistant.choose(this, e, e.id !in chosen)
+                pickHomeDevices(i, list, back)
+            }
+        }, focus, styles = list.map { e -> RowStyle(homeIcon(e.kind, false), sub = e.kind?.let { getString(kinds.getValue(it)) }) },
+            crumb = crumb, back = back)
     }
 
     /** Jellyfin's address and sign-in, for its rows on Home (see Jellyfin). */
@@ -8735,7 +8804,7 @@ class MainActivity : Activity() {
             R.string.section_style to R.drawable.so_palette, R.string.section_clock_weather to R.drawable.so_cloud_sun,
             R.string.section_app_row to R.drawable.so_posts_carousel_horizontal, R.string.bottom_row to R.drawable.so_clapperboard_play,
             R.string.section_screensaver to R.drawable.so_moon_sleep, R.string.section_remote_home to R.drawable.so_remote_controller,
-            R.string.isl_section to R.drawable.so_widget_4,
+            R.string.isl_section to R.drawable.so_widget_4, R.string.ha_section to R.drawable.so_smart_home,
         )
         /** The help line shown at the bottom of Plume settings while a row is selected. */
         val ROW_HELP = mapOf(
@@ -8765,6 +8834,7 @@ R.string.restore_hidden to R.string.help_hidden_shows, R.string.screensaver_timi
             R.string.default_launcher to R.string.help_default_launcher, R.string.seerr to R.string.help_seerr, R.string.jellyfin to R.string.help_jellyfin, R.string.jf_player to R.string.help_jf_player,
             R.string.jf_next_up to R.string.help_jf_next_up, R.string.jf_latest to R.string.help_jf_latest, R.string.refresh_home to R.string.help_refresh_home, R.string.rt_score to R.string.help_rt_score, R.string.seerr_row to R.string.help_seerr_row, R.string.settings_key to R.string.help_settings_key, R.string.stock_home to R.string.help_stock_home,
             R.string.setup_home to R.string.help_run_setup, R.string.section_keys to R.string.help_remote_keys,
+            R.string.ha_section to R.string.help_ha_section, R.string.ha_server to R.string.help_ha_server, R.string.ha_devices to R.string.help_ha_devices,
             R.string.isl_section to R.string.help_isl_section, R.string.isl_on to R.string.help_isl_on, R.string.isl_access to R.string.help_isl_access, R.string.isl_overlay_access to R.string.help_isl_overlay_access, R.string.isl_overlay to R.string.help_isl_overlay, R.string.isl_alert_time to R.string.help_isl_alert_time,
             R.string.isl_music to R.string.help_isl_music, R.string.isl_idle to R.string.help_isl_idle, R.string.isl_timers to R.string.help_isl_timers,
             R.string.isl_alerts to R.string.help_isl_alerts, R.string.isl_privacy to R.string.help_isl_privacy, R.string.isl_alert_apps to R.string.help_isl_alert_apps,

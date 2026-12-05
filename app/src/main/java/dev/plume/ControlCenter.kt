@@ -39,10 +39,15 @@ internal class ControlTile(
 
 /**
  * One choice inside an item opened into the panel (an input of Sources): OK runs it and closes the panel; holding OK
- * runs [hold] where there is one (on the home screen: an input in or out of the home row).
+ * runs [hold] where there is one (on the home screen: an input in or out of the home row). [icon] and [status] are read
+ * again each second while it shows, as a Home Assistant light changes under it. [stays]: OK leaves the panel open (a
+ * switch, whose new state shows in the row).
  */
-internal class ControlChoice(val label: String, val icon: android.graphics.drawable.Drawable?, val status: String?,
-                             val hold: (() -> Unit)? = null, val run: () -> Unit)
+internal class ControlChoice(val label: String, val icon: () -> android.graphics.drawable.Drawable?, val status: () -> String?,
+                             val hold: (() -> Unit)? = null, val stays: Boolean = false, val run: () -> Unit) {
+    constructor(label: String, icon: android.graphics.drawable.Drawable?, status: String?, hold: (() -> Unit)? = null, run: () -> Unit) :
+        this(label, { icon }, { status }, hold, false, run)
+}
 
 /**
  * Where the control center shows, and in what material: Plume's home screen (glass over the wallpaper, keys from the
@@ -83,6 +88,7 @@ internal class ControlCenter(private val h: ControlHost) {
     private var content: LinearLayout? = null
     private var opened: View? = null // an item opened into the panel (see expand)
     private var openedFrom: View? = null
+    private val choiceRows = ArrayList<() -> Unit>() // the opened item's rows, each reading its icon and status again
     val open get() = card != null
 
     private var tiles: List<ControlTile> = emptyList()
@@ -133,6 +139,7 @@ internal class ControlCenter(private val h: ControlHost) {
         content = null
         opened = null
         openedFrom = null
+        choiceRows.clear()
         date = null
         time = null
         headerName = null
@@ -144,7 +151,12 @@ internal class ControlCenter(private val h: ControlHost) {
     /** The clock and the live lines (network, timer, now playing) again. Also when the network changes. */
     fun refresh() {
         val panel = card ?: return
-        if (opened != null) return clock() // an opened item keeps its list as it was opened
+        // An opened item keeps its list as it was opened; only its rows' icons and statuses follow.
+        if (opened != null) {
+            clock()
+            choiceRows.forEach { it() }
+            return
+        }
         val now = h.items()
         // An item that came or went (Sources with a new input, music that started): build the card again.
         if (now.map { it.key } != tiles.map { it.key }) return build(focused()?.getTag(R.id.controlTile) as? String)
@@ -318,6 +330,7 @@ internal class ControlCenter(private val h: ControlHost) {
         val from = Rect(0, 0, tile.width, tile.height).also { stage.offsetDescendantRectToMyCoords(tile, it) }
         val first = content.getChildAt(1) ?: return // the first grid row: the opened item starts where the grid does
         val to = Rect(0, first.top, stage.width, stage.height)
+        choiceRows.clear()
         val list = LinearLayout(h.context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(h.dp(6), h.dp(4), h.dp(6), h.dp(6))
@@ -380,6 +393,7 @@ internal class ControlCenter(private val h: ControlHost) {
             stage.removeView(box)
             opened = null
             openedFrom = null
+            choiceRows.clear()
             content.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             tile?.requestFocus()
         }
@@ -412,11 +426,26 @@ internal class ControlCenter(private val h: ControlHost) {
         }
     }
 
-    /** A choice in an opened item: its icon, name and status; focus lights it; OK runs it and closes the panel. */
+    /**
+     * A choice in an opened item: its icon, name and status; focus lights it; OK runs it and closes the panel, or, for a
+     * choice that [ControlChoice.stays], shows what it did.
+     */
     private fun choice(c: ControlChoice): View {
-        val icon = ImageView(h.context).apply { c.icon?.let { setImageDrawable(it.mutate()) } }
+        val icon = ImageView(h.context)
         val title = h.label(c.label, 14f).apply { isSingleLine = true; ellipsize = TextUtils.TruncateAt.END; h.shadow(this) }
-        val status = h.label(c.status.orEmpty(), 11f).apply { visibility = if (c.status == null) View.GONE else View.VISIBLE; h.shadow(this) }
+        val status = h.label("", 11f).apply { isSingleLine = true; ellipsize = TextUtils.TruncateAt.END; h.shadow(this) }
+        var shown: android.graphics.drawable.Drawable? = null
+        // Only what changed is set again: this runs each second while the item is open.
+        fun show() {
+            val d = c.icon()
+            if (d !== shown || icon.drawable == null) icon.setImageDrawable(d?.mutate())
+            shown = d
+            val line = c.status()
+            if (status.text.toString() != line.orEmpty()) status.text = line.orEmpty()
+            status.visibility = if (line == null) View.GONE else View.VISIBLE
+        }
+        show()
+        choiceRows += ::show
         fun paint(row: View, focused: Boolean) {
             row.background = if (focused) plate(RADIUS - 2) else null
             icon.setColorFilter(h.ink.icon(focused))
@@ -436,8 +465,13 @@ internal class ControlCenter(private val h: ControlHost) {
             isClickable = true
             setTag(R.id.controlChoice, c)
             setOnClickListener {
-                close()
-                c.run()
+                if (c.stays) {
+                    c.run()
+                    show()
+                } else {
+                    close()
+                    c.run()
+                }
             }
             setOnFocusChangeListener { v, focused -> paint(v, focused) }
             paint(this, false)
@@ -597,8 +631,8 @@ internal class ControlCenter(private val h: ControlHost) {
         /** The header's buttons: power, Plume's settings, then the TV's (the gear, at the edge). The TV's opens focused: DEFAULT. */
         val HEADER = listOf("power", "plume", "system")
         const val DEFAULT = "system"
-        /** Google TV's quick tiles, two across; its Google Home tile is Recent apps here. */
-        val GRID = listOf("screensaver", "sources", "display", "sound", "wifi", "recents", "bluetooth", "accessibility")
+        /** Google TV's quick tiles, two across; its Google Home tile is Recent apps here. Home Assistant, once set up, comes last. */
+        val GRID = listOf("screensaver", "sources", "display", "sound", "wifi", "recents", "bluetooth", "accessibility", "homeassistant")
         /** Where Google TV lists notifications. What plays now has its own place, at the top ([ControlMedia]). */
         val CARDS = listOf("timer")
         const val FIRST = "system" // focus on opening, as Google TV's gear

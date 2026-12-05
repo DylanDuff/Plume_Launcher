@@ -115,6 +115,7 @@ internal class ControlOverlay(private val service: HomeOverride) : ControlHost, 
     override fun timerStarted(key: String) {} // the timer shows on Cue over the app as it runs
     override fun customTimer() = service.openPlume("timer-custom")
     override fun liveGames() = service.openPlume("games")
+    override fun homeDevices() = service.openPlume("ha-devices")
 
     override fun recents() = service.openRecentApps()
     override fun power(anchor: View) = Remap.powerMenu(service)
