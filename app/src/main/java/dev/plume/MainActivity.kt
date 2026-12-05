@@ -7166,7 +7166,7 @@ class MainActivity : Activity() {
     ), back = back)
 
     /**
-     * The devices Home Assistant's item shows: every light, switch, fan, scene and script, each with a switch. Asked from
+     * The devices Home Assistant's item shows: every light, climate device, switch, fan, scene and script, each with a switch. Asked from
      * the server each time the page opens; [list] is that answer when the page is drawn again after a switch.
      */
     private fun pickHomeDevices(focus: Int = 0, list: List<HomeAssistant.Entity>? = null, back: () -> Unit) {
@@ -7185,7 +7185,7 @@ class MainActivity : Activity() {
             return
         }
         val chosen = HomeAssistant.devices(this).map { it.id }.toSet()
-        val kinds = mapOf(HomeAssistant.Kind.LIGHT to R.string.ha_light, HomeAssistant.Kind.SWITCH to R.string.ha_switch,
+        val kinds = mapOf(HomeAssistant.Kind.LIGHT to R.string.ha_light, HomeAssistant.Kind.CLIMATE to R.string.ha_climate, HomeAssistant.Kind.SWITCH to R.string.ha_switch,
             HomeAssistant.Kind.FAN to R.string.ha_fan, HomeAssistant.Kind.SCENE to R.string.ha_scene, HomeAssistant.Kind.SCRIPT to R.string.ha_script)
         showPage(title, list.mapIndexed { i, e ->
             page(e.name, toggle(e.id in chosen)) {

@@ -21,20 +21,40 @@ import javax.net.ssl.SSLException
 internal object HomeAssistant {
     class Config(val url: String, val token: String)
 
-    /** One entity as the control center shows it. [brightness] is Home Assistant's 0–255, for lights that are on. */
-    class Entity(val id: String, val name: String, val state: String, val brightness: Int? = null) {
+    /**
+     * One entity as the control center shows it, with what its detail page needs. Lights: [brightness] 0–255 while on,
+     * [colorModes] as Home Assistant lists them, [kelvin] and [hue] for the colour shown now, [effects]. Climate:
+     * [hvacModes], the [target] and [current] temperatures in the server's unit, and the fan/preset/swing lists it has.
+     */
+    data class Entity(
+        val id: String, val name: String, val state: String,
+        val brightness: Int? = null, val colorModes: List<String> = emptyList(), val colorMode: String? = null,
+        val kelvin: Int? = null, val minKelvin: Int? = null, val maxKelvin: Int? = null, val hue: Float? = null,
+        val effect: String? = null, val effects: List<String> = emptyList(),
+        val hvacModes: List<String> = emptyList(), val target: Double? = null, val current: Double? = null,
+        val minTemp: Double? = null, val maxTemp: Double? = null, val tempStep: Double? = null,
+        val fanMode: String? = null, val fanModes: List<String> = emptyList(),
+        val preset: String? = null, val presets: List<String> = emptyList(),
+        val swing: String? = null, val swings: List<String> = emptyList(),
+        val features: Int = 0,
+    ) {
         val kind get() = kind(id)
+        val domain get() = id.substringBefore('.')
     }
 
     /** A device the user chose, with the name it had then, so the list shows before the first answer comes. */
     class Device(val id: String, val name: String)
 
+    /** A service call: Home Assistant's [domain] and [service], with [data] besides the entity id. */
+    data class Call(val domain: String, val service: String, val data: Map<String, Any> = emptyMap())
+
     /**
-     * What Plume can work in v1, in the order the control center lists them. [domains]: Home Assistant's domains of that
-     * kind. A switch-like kind toggles; a scene is only ever turned on.
+     * What Plume can work, in the order the control center lists them. [domains]: Home Assistant's domains of that kind.
+     * A switch-like kind toggles; a scene is only ever turned on.
      */
     enum class Kind(val domains: List<String>, val toggles: Boolean) {
         LIGHT(listOf("light"), true),
+        CLIMATE(listOf("climate"), true),
         SWITCH(listOf("switch", "input_boolean"), true),
         FAN(listOf("fan"), true),
         SCENE(listOf("scene"), false),
@@ -43,23 +63,100 @@ internal object HomeAssistant {
 
     fun kind(id: String): Kind? = id.substringBefore('.').let { d -> Kind.entries.firstOrNull { d in it.domains } }
 
-    /** On, for a kind that toggles: a light lit, a switch on, a script running. A scene is never on. */
-    fun on(e: Entity) = e.kind?.toggles == true && e.state == "on"
+    /** On: a light lit, a switch on, a script running, climate in any mode but off. A scene is never on. */
+    fun on(e: Entity) = when (e.kind) {
+        Kind.CLIMATE -> available(e) && e.state !in setOf("off", "unknown", "")
+        null, Kind.SCENE -> false
+        else -> e.state == "on"
+    }
 
     fun available(e: Entity) = e.state != "unavailable"
 
-    /** The service OK calls, as (domain, service). A running script's toggle stops it. */
-    fun service(e: Entity): Pair<String, String>? {
-        val kind = e.kind ?: return null
-        return e.id.substringBefore('.') to if (kind.toggles) "toggle" else "turn_on"
+    // Climate's supported_features bits (ClimateEntityFeature).
+    private const val CLIMATE_TURN_OFF = 128
+    private const val CLIMATE_TURN_ON = 256
+
+    /**
+     * What OK does: toggles a switch-like entity (a running script's toggle stops it), turns a scene on, and turns climate
+     * on or off (by its mode, where it has no turn_on/turn_off of its own).
+     */
+    fun quick(e: Entity): Call? = when (e.kind) {
+        null -> null
+        Kind.SCENE -> Call(e.domain, "turn_on")
+        Kind.CLIMATE -> when {
+            on(e) -> if (e.features and CLIMATE_TURN_OFF != 0) Call(e.domain, "turn_off") else Call(e.domain, "set_hvac_mode", mapOf("hvac_mode" to "off"))
+            e.features and CLIMATE_TURN_ON != 0 -> Call(e.domain, "turn_on")
+            else -> e.hvacModes.firstOrNull { it != "off" }?.let { Call(e.domain, "set_hvac_mode", mapOf("hvac_mode" to it)) }
+        }
+        else -> Call(e.domain, "toggle")
     }
 
-    /** The state the entity will have once OK has worked, shown straight away. A scene keeps its state. */
-    fun pressed(e: Entity): Entity =
-        if (e.kind?.toggles != true) e else Entity(e.id, e.name, if (e.state == "on") "off" else "on", e.brightness.takeIf { e.state != "on" })
+    /**
+     * The state the entity will have once OK has worked, shown straight away. A scene keeps its state; climate turned on
+     * shows "on" until the server says which mode it came back in.
+     */
+    fun pressed(e: Entity): Entity = when {
+        e.kind?.toggles != true -> e
+        on(e) -> e.copy(state = "off", brightness = null)
+        else -> e.copy(state = "on")
+    }
 
     /** A light's brightness as Home Assistant's own slider shows it: 1–100%, never 0% while on. */
     fun percent(brightness: Int) = ((brightness * 100 + 127) / 255).coerceIn(1, 100)
+
+    // ---------- detail controls: each a step left or right from what shows now ----------
+
+    /** Lights that can dim: any colour mode but plain on/off. */
+    fun dims(e: Entity) = e.colorModes.any { it != "onoff" }
+
+    fun hasKelvin(e: Entity) = "color_temp" in e.colorModes && e.minKelvin != null && e.maxKelvin != null
+
+    fun hasColour(e: Entity) = e.colorModes.any { it in setOf("hs", "xy", "rgb", "rgbw", "rgbww") }
+
+    /** Brightness, in tens of percent; from off, the first step right lights it at 10%. */
+    fun brightnessStep(e: Entity, dir: Int): Int {
+        val now = if (on(e)) e.brightness?.let(::percent) ?: 100 else 0
+        return ((now + 5) / 10 * 10 + dir * 10).coerceIn(10, 100)
+    }
+
+    /** Colour temperature, in ten steps across the light's range, on whole hundreds of kelvin. */
+    fun kelvinStep(e: Entity, dir: Int): Int {
+        val lo = e.minKelvin ?: 2000
+        val hi = e.maxKelvin ?: 6500
+        val step = maxOf(100, (hi - lo) / 10 / 100 * 100)
+        val now = e.kelvin ?: ((lo + hi) / 2)
+        return (now + dir * step).coerceIn(lo, hi)
+    }
+
+    /** The target temperature by the entity's own step (half a degree when it gives none), within its range. */
+    fun temperatureStep(e: Entity, dir: Int): Double {
+        val step = e.tempStep?.takeIf { it > 0 } ?: 0.5
+        val now = e.target ?: e.current ?: ((e.minTemp ?: 16.0) + (e.maxTemp ?: 30.0)) / 2
+        val next = Math.round((now + dir * step) / step) * step
+        return next.coerceIn(e.minTemp ?: next, e.maxTemp ?: next)
+    }
+
+    /** The choice [dir] places from [now] in [list], wrapping round; the first when [now] isn't in it. */
+    fun cycle(list: List<String>, now: String?, dir: Int): String? {
+        if (list.isEmpty()) return null
+        val i = list.indexOf(now)
+        return if (i < 0) list.first() else list[Math.floorMod(i + dir, list.size)]
+    }
+
+    /** A temperature as Google Home shows it: "23°", "23.5°". */
+    fun degrees(t: Double) = if (t % 1.0 == 0.0) "${t.toInt()}°" else "${"%.1f".format(java.util.Locale.ROOT, t)}°"
+
+    /** A Home Assistant value in words, for modes it names in snake case ("heat_cool" → "Heat cool"). */
+    fun words(value: String) = value.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+    /** The colours a light steps through, as hues; white goes by colour temperature (or Home Assistant's white mode). */
+    val HUES = listOf(0f, 30f, 55f, 120f, 180f, 230f, 275f, 320f)
+
+    /** The step of [HUES] nearest the light's hue, or -1 while it shows white or no colour. */
+    fun hueIndex(e: Entity): Int {
+        val hue = e.hue?.takeIf { e.colorMode in setOf("hs", "xy", "rgb", "rgbw", "rgbww") } ?: return -1
+        return HUES.indices.minBy { i -> minOf(Math.abs(HUES[i] - hue), 360 - Math.abs(HUES[i] - hue)) }
+    }
 
     /** By kind, then name. */
     fun sorted(list: List<Entity>) = list.sortedWith(compareBy({ it.kind?.ordinal ?: Int.MAX_VALUE }, { it.name.lowercase() }))
@@ -200,26 +297,47 @@ internal object HomeAssistant {
         }
     }
 
-    /** OK on [id]: its new state shows at once, the service is called, and the real state is asked for soon after. */
+    /** OK on [id]: its quick action (see [quick]). */
     fun press(c: Context, id: String) {
+        val e = known[id]?.takeIf(::available) ?: return
+        send(c, pressed(e), quick(e) ?: return)
+    }
+
+    private val waiting = java.util.concurrent.ConcurrentHashMap<String, Runnable>()
+
+    /**
+     * Shows [shown] at once and makes [call] for it. With [wait], the call goes once no other call of the same service
+     * for that entity has come for that long, so holding Left on a brightness sends one call, not ten. The real state is
+     * asked for soon after.
+     */
+    fun send(c: Context, shown: Entity, call: Call, wait: Long = 0L) {
         val config = config(c) ?: return
-        val e = known[id] ?: return
-        if (!available(e)) return
-        val (domain, service) = service(e) ?: return
-        val now = System.currentTimeMillis()
-        pressedAt[id] = now
-        known = known + (id to pressed(e))
-        worker.execute {
-            try {
-                val changed = parseStates(fetch(config, "POST", "services/$domain/$service", JSONObject().put("entity_id", id).toString()))
-                merge(changed, now)
-                failed = false
-            } catch (_: Exception) {
-                failed = true
-                known = known + (id to e) // it didn't happen: show it as it was
+        val id = shown.id
+        val before = known[id]
+        pressedAt[id] = System.currentTimeMillis()
+        known = known + (id to shown)
+        val key = "$id ${call.service}"
+        val task = object : Runnable {
+            override fun run() {
+                waiting.remove(key, this)
+                worker.execute {
+                    val sent = System.currentTimeMillis()
+                    try {
+                        val body = JSONObject().put("entity_id", id)
+                        for ((k, v) in call.data) body.put(k, if (v is List<*>) JSONArray(v) else v)
+                        merge(parseStates(fetch(config, "POST", "services/${call.domain}/${call.service}", body.toString())), sent)
+                        failed = false
+                    } catch (_: Exception) {
+                        failed = true
+                        // It didn't happen: show it as it was, unless something newer has been pressed since.
+                        if ((pressedAt[id] ?: 0L) <= sent && before != null) known = known + (id to before)
+                    }
+                    at = System.currentTimeMillis() - POLL_MS + SETTLE_MS
+                }
             }
-            at = System.currentTimeMillis() - POLL_MS + SETTLE_MS
         }
+        waiting.put(key, task)?.let(main::removeCallbacks)
+        main.postDelayed(task, wait)
     }
 
     /** Takes in [states] asked for at [since], except entities pressed after that (their shown state is newer). */
@@ -236,8 +354,19 @@ internal object HomeAssistant {
             if (kind(id) == null) return@mapNotNull null
             val attrs = o.optJSONObject("attributes")
             val name = attrs?.optString("friendly_name").orEmpty().ifBlank { fallbackName(id) }
-            val brightness = attrs?.takeIf { it.has("brightness") && !it.isNull("brightness") }?.optInt("brightness")
-            Entity(id, name, o.optString("state"), brightness)
+            fun int(k: String) = attrs?.takeIf { it.has(k) && !it.isNull(k) }?.optInt(k)
+            fun double(k: String) = attrs?.takeIf { it.has(k) && !it.isNull(k) }?.optDouble(k)?.takeIf { !it.isNaN() }
+            fun text(k: String) = attrs?.takeIf { it.has(k) && !it.isNull(k) }?.optString(k)
+            fun list(k: String) = attrs?.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+            Entity(id, name, o.optString("state"),
+                brightness = int("brightness"), colorModes = list("supported_color_modes"), colorMode = text("color_mode"),
+                kelvin = int("color_temp_kelvin"), minKelvin = int("min_color_temp_kelvin"), maxKelvin = int("max_color_temp_kelvin"),
+                hue = attrs?.optJSONArray("hs_color")?.optDouble(0)?.takeIf { !it.isNaN() }?.toFloat(),
+                effect = text("effect"), effects = list("effect_list"),
+                hvacModes = list("hvac_modes"), target = double("temperature"), current = double("current_temperature"),
+                minTemp = double("min_temp"), maxTemp = double("max_temp"), tempStep = double("target_temp_step"),
+                fanMode = text("fan_mode"), fanModes = list("fan_modes"), preset = text("preset_mode"), presets = list("preset_modes"),
+                swing = text("swing_mode"), swings = list("swing_modes"), features = int("supported_features") ?: 0)
         }
     }
 

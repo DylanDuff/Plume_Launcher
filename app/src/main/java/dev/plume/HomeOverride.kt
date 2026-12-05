@@ -272,7 +272,7 @@ class HomeOverride : AccessibilityService() {
         /** The bound service, so Plume's switch can turn it off without any permission. */
         var running: HomeOverride? = null
             private set
-        private const val LONG_PRESS_MS = 500L
+        const val LONG_PRESS_MS = 500L
         const val RECENT_PREVIEWS = "recent_window_previews"
 
         /** Fire OS keeps Amazon's home and ignores the home role; Plume can only cover it (see [HomeWatch]). */

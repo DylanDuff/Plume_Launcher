@@ -2,4 +2,5 @@
     <item name="poster_loaded" type="id" />
     <item name="controlTile" type="id" />
     <item name="controlChoice" type="id" />
+    <item name="controlSetting" type="id" />
 </resources>

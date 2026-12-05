@@ -34,6 +34,8 @@ internal class ControlTile(
     val expand: (() -> List<ControlChoice>)? = null,
     /** What plays now: the player it shows and controls, as its own card ([ControlMedia]). */
     val player: (() -> android.media.session.MediaController?)? = null,
+    /** Its choices opened as tiles two across, like the panel's own (Home), rather than a list. */
+    val grid: Boolean = false,
     val run: (anchor: View) -> Unit,
 )
 
@@ -44,10 +46,19 @@ internal class ControlTile(
  * switch, whose new state shows in the row).
  */
 internal class ControlChoice(val label: String, val icon: () -> android.graphics.drawable.Drawable?, val status: () -> String?,
-                             val hold: (() -> Unit)? = null, val stays: Boolean = false, val run: () -> Unit) {
+                             val hold: (() -> Unit)? = null, val stays: Boolean = false,
+                             /** Holding OK opens these inside the panel, in place of [hold] (a light's brightness and colour). */
+                             val detail: (() -> List<ControlSetting>)? = null, val run: () -> Unit) {
     constructor(label: String, icon: android.graphics.drawable.Drawable?, status: String?, hold: (() -> Unit)? = null, run: () -> Unit) :
-        this(label, { icon }, { status }, hold, false, run)
+        this(label, { icon }, { status }, hold, false, null, run)
 }
+
+/**
+ * One control on a choice's detail page: its name and [value], read again each second. Left and Right [step] it; OK
+ * [run]s it, or steps it on when it has no run of its own. [level] (0–1) draws a bar under it; [swatch], a colour by the value.
+ */
+internal class ControlSetting(val label: String, val value: () -> String, val level: (() -> Float?)? = null,
+                              val swatch: (() -> Int?)? = null, val step: ((Int) -> Unit)? = null, val run: (() -> Unit)? = null)
 
 /**
  * Where the control center shows, and in what material: Plume's home screen (glass over the wallpaper, keys from the
@@ -89,6 +100,10 @@ internal class ControlCenter(private val h: ControlHost) {
     private var opened: View? = null // an item opened into the panel (see expand)
     private var openedFrom: View? = null
     private val choiceRows = ArrayList<() -> Unit>() // the opened item's rows, each reading its icon and status again
+    private var openedHead: Pair<ImageView, TextView>? = null // the opened item's icon and name
+    private var openedScroll: ScrollView? = null
+    private var detailFrom: View? = null // the choice whose detail page shows, focused again on Back
+    private var detailBack: (() -> Unit)? = null
     val open get() = card != null
 
     private var tiles: List<ControlTile> = emptyList()
@@ -140,6 +155,10 @@ internal class ControlCenter(private val h: ControlHost) {
         opened = null
         openedFrom = null
         choiceRows.clear()
+        openedHead = null
+        openedScroll = null
+        detailFrom = null
+        detailBack = null
         date = null
         time = null
         headerName = null
@@ -171,22 +190,32 @@ internal class ControlCenter(private val h: ControlHost) {
     /** Does [v] belong to the control center? Holding OK there is the control center's (see [hold]). */
     fun owns(v: View) = v.getTag(R.id.controlTile) != null || v.getTag(R.id.controlChoice) != null
 
-    /** Hold OK on [v]: a choice's own hold, if it has one; on an item nothing, as its place is fixed. */
+    /** Hold OK on [v]: a choice's detail page or its own hold, if it has one; on an item nothing, as its place is fixed. */
     fun hold(v: View) {
         val c = v.getTag(R.id.controlChoice) as? ControlChoice ?: return
-        c.hold?.invoke()
+        if (detailFrom != null) return
+        val detail = c.detail
+        if (detail != null) openDetail(v, c, detail()) else c.hold?.invoke()
     }
 
     /** Every key while the control center is open. False lets it go on as usual (OK clicks on Home, Home, volume). */
     fun key(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
         if (e.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (!down) if (opened != null) collapse() else close()
+            if (!down) when {
+                detailFrom != null -> detailBack?.invoke()
+                opened != null -> collapse()
+                else -> close()
+            }
             return true
         }
         if (e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
             if (!h.routesKeys) return false // the activity clicks the focused view itself
-            if (!down && !e.isCanceled) card?.let { h.focused(it) }?.performClick()
+            // Over an app the hold is told by how long OK was down, as the Home key is: this TV's remote doesn't
+            // reliably send key repeats.
+            if (!down && !e.isCanceled) card?.let { h.focused(it) }?.let { v ->
+                if (e.eventTime - e.downTime >= HomeOverride.LONG_PRESS_MS) hold(v) else v.performClick()
+            }
             return true
         }
         val dir = when (e.keyCode) {
@@ -195,6 +224,15 @@ internal class ControlCenter(private val h: ControlHost) {
             KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
             KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
             else -> return false
+        }
+        // A detail page's setting steps with Left and Right.
+        val setting = focused()?.takeIf { dir == View.FOCUS_LEFT || dir == View.FOCUS_RIGHT }?.getTag(R.id.controlSetting) as? ControlSetting
+        if (setting?.step != null) {
+            if (down) {
+                setting.step.invoke(if (dir == View.FOCUS_LEFT) -1 else 1)
+                choiceRows.forEach { it() }
+            }
+            return true
         }
         // Focus stays in the card: the home screen behind it is not reachable while it is open.
         if (down) {
@@ -333,28 +371,45 @@ internal class ControlCenter(private val h: ControlHost) {
         choiceRows.clear()
         val list = LinearLayout(h.context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(h.dp(6), h.dp(4), h.dp(6), h.dp(6))
-            for (c in choices) addView(choice(c), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(CHOICE_H)).apply { topMargin = h.dp(4) })
+            if (t.grid) {
+                // Tiles two across, as the panel's own, each the width of a grid tile.
+                setPadding(h.dp(GRID_PAD), h.dp(4), h.dp(GRID_PAD), h.dp(GRID_PAD))
+                val w = (to.width() - h.dp(GRID_PAD * 2 + GAP)) / 2
+                choices.chunked(2).forEach { pair ->
+                    addView(LinearLayout(h.context).apply {
+                        pair.forEachIndexed { j, c ->
+                            addView(choiceTile(c), LinearLayout.LayoutParams(w, h.dp(TILE_H)).apply { if (j > 0) marginStart = h.dp(GAP) })
+                        }
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = h.dp(GAP) })
+                }
+            } else {
+                setPadding(h.dp(6), h.dp(4), h.dp(6), h.dp(6))
+                for (c in choices) addView(choice(c), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(CHOICE_H)).apply { topMargin = h.dp(4) })
+            }
         }
         val title = h.label(t.title(), 15f).apply {
             setTextColor(h.ink.focus())
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             h.shadow(this)
         }
+        val headIcon = ImageView(h.context).apply { setImageResource(t.icon()); setColorFilter(h.ink.focus()) }
+        openedHead = headIcon to title
+        val scroll = ScrollView(h.context).apply {
+            isVerticalScrollBarEnabled = false
+            clipToPadding = false
+            addView(list)
+        }
+        openedScroll = scroll
         val inner = LinearLayout(h.context).apply {
             orientation = LinearLayout.VERTICAL
             alpha = 0f
             addView(LinearLayout(h.context).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(h.dp(12), h.dp(12), h.dp(12), h.dp(4))
-                addView(ImageView(h.context).apply { setImageResource(t.icon()); setColorFilter(h.ink.focus()) },
-                    LinearLayout.LayoutParams(h.dp(18), h.dp(18)).apply { marginEnd = h.dp(10) })
+                addView(headIcon, LinearLayout.LayoutParams(h.dp(18), h.dp(18)).apply { marginEnd = h.dp(10) })
                 addView(title)
             })
-            addView(ScrollView(h.context).apply {
-                isVerticalScrollBarEnabled = false
-                addView(list)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         // Laid out once at its full size; only its rounded outline grows from the tile (see reveal), so no frame lays
         // anything out again.
@@ -394,9 +449,146 @@ internal class ControlCenter(private val h: ControlHost) {
             opened = null
             openedFrom = null
             choiceRows.clear()
+            openedHead = null
+            openedScroll = null
             content.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             tile?.requestFocus()
         }
+    }
+
+    /**
+     * A choice's detail page, in place of the opened item's choices: its own name and icon at the top, then its settings.
+     * It slides in from the right; Back slides the choices back and focuses [from] again.
+     */
+    private fun openDetail(from: View, c: ControlChoice, settings: List<ControlSetting>) {
+        val scroll = openedScroll ?: return
+        val (icon, title) = openedHead ?: return
+        if (settings.isEmpty()) return
+        val choices = scroll.getChildAt(0)
+        val before = title.text to icon.drawable
+        val rows = ArrayList<() -> Unit>()
+        val list = LinearLayout(h.context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(h.dp(6), h.dp(4), h.dp(6), h.dp(6))
+            for (s in settings) addView(setting(s, rows), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(SETTING_H)).apply { topMargin = h.dp(4) })
+        }
+        fun swap(content: View, dir: Int) {
+            scroll.removeAllViews()
+            scroll.addView(content)
+            scroll.scrollTo(0, 0)
+            scroll.alpha = 0f
+            scroll.translationX = h.dp(24) * dir.toFloat()
+            scroll.animate().alpha(1f).translationX(0f).setDuration(FADE_MS).setInterpolator(MainActivity.DECELERATE).start()
+        }
+        val kept = ArrayList(choiceRows)
+        detailFrom = from
+        detailBack = {
+            choiceRows.clear()
+            choiceRows += kept
+            title.text = before.first
+            icon.setImageDrawable(before.second)
+            detailFrom = null
+            detailBack = null
+            swap(choices, -1)
+            from.requestFocus()
+        }
+        title.text = c.label
+        c.icon()?.let { icon.setImageDrawable(it.constantState?.newDrawable()?.mutate() ?: it) }
+        swap(list, 1)
+        // Only the page that shows follows the server.
+        choiceRows.clear()
+        choiceRows += rows
+        focusables(list).firstOrNull()?.requestFocus()
+    }
+
+    /**
+     * A setting row: its name, then its value at the end (with ‹ › while focused, when it steps), and a bar under them for
+     * a [ControlSetting.level].
+     */
+    private fun setting(s: ControlSetting, rows: MutableList<() -> Unit>): View {
+        val name = h.label(s.label, 14f).apply { isSingleLine = true; ellipsize = TextUtils.TruncateAt.END; h.shadow(this) }
+        val value = h.label("", 13f).apply { isSingleLine = true; gravity = Gravity.END; h.shadow(this) }
+        val dot = View(h.context)
+        val fill = android.graphics.drawable.ClipDrawable(GradientDrawable().apply { cornerRadius = h.dp(2).toFloat() }, Gravity.START,
+            android.graphics.drawable.ClipDrawable.HORIZONTAL)
+        val track = GradientDrawable().apply { cornerRadius = h.dp(2).toFloat() }
+        val bar = View(h.context).apply {
+            background = android.graphics.drawable.LayerDrawable(arrayOf(track, fill))
+            visibility = if (s.level == null) View.GONE else View.VISIBLE
+        }
+        lateinit var row: LinearLayout
+        fun show() {
+            val focused = row.isFocused
+            val v = s.value()
+            val text = if (focused && s.step != null) "‹  $v  ›" else v
+            if (value.text.toString() != text) value.text = text
+            val colour = s.swatch?.invoke()
+            dot.visibility = if (colour == null) View.GONE else View.VISIBLE
+            if (colour != null) dot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(colour); setStroke(1, h.ink.ink(0.4f)) }
+            s.level?.invoke()?.let { fill.level = (it.coerceIn(0f, 1f) * 10000).toInt() } ?: run { fill.level = 0 }
+        }
+        fun paint(focused: Boolean) {
+            row.background = if (focused) plate(RADIUS - 2) else null
+            name.setTextColor(if (focused) h.ink.focus() else h.ink.rest())
+            value.setTextColor(h.ink.value(focused))
+            track.setColor(h.ink.ink(0.14f))
+            (fill.drawable as GradientDrawable).setColor(if (focused) h.ink.focus() else h.ink.icon(false))
+            show()
+        }
+        row = LinearLayout(h.context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(h.dp(12), 0, h.dp(12), 0)
+            addView(LinearLayout(h.context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(dot, LinearLayout.LayoutParams(h.dp(10), h.dp(10)).apply { marginEnd = h.dp(6) })
+                addView(value)
+            })
+            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h.dp(3)).apply { topMargin = h.dp(6) })
+            isFocusable = true
+            isClickable = true
+            setTag(R.id.controlSetting, s)
+            setOnClickListener {
+                s.run?.invoke() ?: s.step?.invoke(1)
+                choiceRows.forEach { it() }
+            }
+            setOnFocusChangeListener { _, focused -> paint(focused) }
+        }
+        paint(false)
+        rows += ::show
+        return row
+    }
+
+    /** A choice as a tile of the panel's grid: its icon, name and status, read again each second. */
+    private fun choiceTile(c: ControlChoice): View {
+        var shown: android.graphics.drawable.Drawable? = null
+        lateinit var v: LinearLayout
+        fun show() {
+            val d = c.icon()
+            if (d !== shown) iconOf(v).setImageDrawable(d?.mutate())
+            shown = d
+            texts(v, c.label, c.status())
+        }
+        v = frame(RADIUS, 16, 13f, 11f, null).apply {
+            isFocusable = true
+            isClickable = true
+            setTag(R.id.controlChoice, c)
+            setOnClickListener {
+                if (detailFrom != null) return@setOnClickListener
+                if (c.stays) {
+                    c.run()
+                    show()
+                } else {
+                    close()
+                    c.run()
+                }
+            }
+        }
+        show()
+        ink(v, false)
+        choiceRows += ::show
+        return v
     }
 
     /**
@@ -515,7 +707,14 @@ internal class ControlCenter(private val h: ControlHost) {
     /** A card where Google TV has notifications: its icon in a circle, its name over its status. */
     private fun card(t: ControlTile): View = row(t, RADIUS, 16, 13f, 11f, 30)
 
-    private fun row(t: ControlTile, radius: Int, iconSize: Int, titleSp: Float, statusSp: Float, circle: Int?): View {
+    private fun row(t: ControlTile, radius: Int, iconSize: Int, titleSp: Float, statusSp: Float, circle: Int?): View =
+        frame(radius, iconSize, titleSp, statusSp, circle).apply {
+            runs(t)
+            fill(this, t)
+        }
+
+    /** A tile's or card's frame: its icon (in a circle for a card), name over status; focus lights it. Filled by the caller. */
+    private fun frame(radius: Int, iconSize: Int, titleSp: Float, statusSp: Float, circle: Int?): LinearLayout {
         val icon = ImageView(h.context)
         val holder: View = if (circle == null) icon else FrameLayout(h.context).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(h.ink.ink(0.1f)) }
@@ -540,13 +739,11 @@ internal class ControlCenter(private val h: ControlHost) {
             setPadding(h.dp(12), 0, h.dp(8), 0)
             addView(holder, LinearLayout.LayoutParams(h.dp(side), h.dp(side)).apply { marginEnd = h.dp(8) })
             addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            runs(t)
             background = rest(radius)
             setOnFocusChangeListener { v, focused ->
                 v.background = if (focused) plate(radius) else rest(radius)
                 ink(v, focused)
             }
-            fill(this, t)
         }
     }
 
@@ -576,16 +773,19 @@ internal class ControlCenter(private val h: ControlHost) {
             if (v.isFocused) named(t, true)
             return
         }
-        val texts = (v as LinearLayout).getChildAt(1) as LinearLayout
-        val title = texts.getChildAt(0) as TextView
-        title.text = t.title()
-        val status = texts.getChildAt(1) as TextView
-        val line = t.status()
-        if (status.text.toString() != line.orEmpty()) status.text = line.orEmpty()
-        status.visibility = if (line.isNullOrEmpty()) View.GONE else View.VISIBLE
-        fit(title)
-        fit(status)
+        texts(v as LinearLayout, t.title(), t.status())
         ink(v, v.isFocused)
+    }
+
+    /** A tile's name and status line, each made smaller until it fits. */
+    private fun texts(v: LinearLayout, name: String, line: String?) {
+        val texts = v.getChildAt(1) as LinearLayout
+        val title = texts.getChildAt(0) as TextView
+        // Fitted again only when the text changed: this runs each second for every tile.
+        if (title.text.toString() != name) { title.text = name; fit(title) }
+        val status = texts.getChildAt(1) as TextView
+        if (status.text.toString() != line.orEmpty()) { status.text = line.orEmpty(); fit(status) }
+        status.visibility = if (line.isNullOrEmpty()) View.GONE else View.VISIBLE
     }
 
     /**
@@ -644,6 +844,8 @@ internal class ControlCenter(private val h: ControlHost) {
         const val CARD_H = 56
         const val GAP = 8
         const val CHOICE_H = 48 // dp, a choice in an opened item
+        const val SETTING_H = 56 // dp, a setting on a choice's detail page
+        const val GRID_PAD = 10 // dp, an opened grid's inset
         const val GROW_MS = 320L // an item opening into the panel, as iOS's controls do
         const val SHRINK_MS = 240L
         const val FADE_MS = 160L

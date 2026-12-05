@@ -110,8 +110,9 @@ private fun timerChoices(c: Context, x: ControlActions): List<ControlChoice> {
 }
 
 /**
- * Home Assistant's devices, once it is set up: the ones chosen in settings, opened inside the panel. OK switches one (or
- * runs a scene or script) and the panel stays, so several can be switched in a row. Its line counts what is on.
+ * Home Assistant's devices, once it is set up: the ones chosen in settings, opened inside the panel as tiles. OK runs a
+ * device's quick action (switches it, runs a scene or script, turns climate on or off) and the panel stays, so several
+ * can be switched in a row; holding OK opens its detail page (see [homeDetail]). Its line counts what is on.
  */
 private fun homeAssistant(c: Context, x: ControlActions): ControlTile? {
     if (HomeAssistant.config(c) == null) return null
@@ -123,38 +124,150 @@ private fun homeAssistant(c: Context, x: ControlActions): ControlTile? {
         val on = devices.count { d -> HomeAssistant.entity(d.id)?.let(HomeAssistant::on) == true }
         return if (on == 0) null else c.resources.getQuantityString(R.plurals.ha_n_on, on, on)
     }
-    return ControlTile("homeassistant", { R.drawable.so_smart_home }, { c.getString(R.string.ha_section) }, ::status, leaves = false,
-        expand = { homeChoices(c, x) }) {}
+    return ControlTile("homeassistant", { R.drawable.so_smart_home }, { c.getString(R.string.ha_tile) }, ::status, leaves = false,
+        grid = true, expand = { homeChoices(c, x) }) {}
 }
 
 private fun homeChoices(c: Context, x: ControlActions): List<ControlChoice> {
-    // Each icon is made once per opening, so a row's icon changes only when its state does.
-    val icons = HashMap<Int, android.graphics.drawable.Drawable?>()
-    fun icon(res: Int) = icons.getOrPut(res) { c.getDrawable(res) }
     val devices = HomeAssistant.devices(c).map { d -> HomeAssistant.entity(d.id) ?: HomeAssistant.Entity(d.id, d.name, "") }
     return HomeAssistant.sorted(devices).map { first ->
         fun now() = HomeAssistant.entity(first.id) ?: first
-        ControlChoice(first.name, { now().let { icon(homeIcon(it.kind, HomeAssistant.on(it))) } }, { homeStatus(c, now()) }, stays = true) {
+        // Each tile has its own icons (a drawable carries its tint), made once, so its icon changes only with its state.
+        val icons = HashMap<Int, android.graphics.drawable.Drawable?>()
+        fun icon(res: Int) = icons.getOrPut(res) { c.getDrawable(res) }
+        val detail = { homeDetail(c, now()) }.takeIf { first.kind == HomeAssistant.Kind.LIGHT || first.kind == HomeAssistant.Kind.CLIMATE }
+        ControlChoice(first.name, { now().let { icon(homeIcon(it.kind, HomeAssistant.on(it))) } }, { homeStatus(c, now()) },
+            stays = true, detail = detail) {
             HomeAssistant.press(c, first.id)
         }
     } + ControlChoice(c.getString(R.string.ha_choose), c.getDrawable(R.drawable.so_pen), null) { x.homeDevices() }
 }
 
+/** How long Left/Right must rest before a step is sent, so holding one sends the last value only. */
+private const val STEP_WAIT_MS = 400L
+
+/**
+ * A device's detail page, opened by holding OK on its tile. A light: power, brightness, colour temperature, colour and
+ * effect, each only when the light has it. Climate: power, target temperature, mode, and fan, preset and swing modes when
+ * it has them. Each step shows at once and is sent once Left/Right rest.
+ */
+private fun homeDetail(c: Context, first: HomeAssistant.Entity): List<ControlSetting> {
+    val id = first.id
+    fun now() = HomeAssistant.entity(id) ?: first
+    fun send(shown: HomeAssistant.Entity, service: String, data: Map<String, Any>) =
+        HomeAssistant.send(c, shown, HomeAssistant.Call(shown.domain, service, data), STEP_WAIT_MS)
+    val power = ControlSetting(c.getString(R.string.ha_power), { c.getString(if (HomeAssistant.on(now())) R.string.on else R.string.off) },
+        run = { HomeAssistant.press(c, id) })
+    /** A list the entity names its choices from: Left/Right go round it. */
+    fun modes(label: Int, list: List<String>, value: (HomeAssistant.Entity) -> String?, name: (String) -> String,
+              shown: (HomeAssistant.Entity, String) -> HomeAssistant.Entity, service: String, key: String) =
+        ControlSetting(c.getString(label), { value(now())?.let(name) ?: c.getString(R.string.ha_none) }, step = { d ->
+            HomeAssistant.cycle(list, value(now()), d)?.let { m -> send(shown(now(), m), service, mapOf(key to m)) }
+        }).takeIf { list.size > 1 }
+    val e = now()
+    return when (e.kind) {
+        HomeAssistant.Kind.LIGHT -> listOfNotNull(
+            power,
+            ControlSetting(c.getString(R.string.ha_brightness),
+                { now().let { if (HomeAssistant.on(it)) "${it.brightness?.let(HomeAssistant::percent) ?: 100}%" else c.getString(R.string.off) } },
+                level = { now().let { if (HomeAssistant.on(it)) (it.brightness ?: 255) / 255f else 0f } },
+                step = { d ->
+                    val pct = HomeAssistant.brightnessStep(now(), d)
+                    send(now().copy(state = "on", brightness = pct * 255 / 100), "turn_on", mapOf("brightness_pct" to pct))
+                }).takeIf { HomeAssistant.dims(e) },
+            ControlSetting(c.getString(R.string.ha_kelvin),
+                { now().let { if (it.colorMode == "color_temp" && it.kelvin != null) "${it.kelvin} K" else "—" } },
+                level = { now().let { l -> l.kelvin?.takeIf { l.colorMode == "color_temp" }?.let { (it - l.minKelvin!!).toFloat() / (l.maxKelvin!! - l.minKelvin) } ?: 0f } },
+                step = { d ->
+                    val k = HomeAssistant.kelvinStep(now(), d)
+                    send(now().copy(state = "on", kelvin = k, colorMode = "color_temp"), "turn_on", mapOf("color_temp_kelvin" to k))
+                }).takeIf { HomeAssistant.hasKelvin(e) },
+            colour(c, e, ::now, ::send).takeIf { HomeAssistant.hasColour(e) },
+            modes(R.string.ha_effect, e.effects, { it.effect }, { it }, { l, m -> l.copy(state = "on", effect = m) }, "turn_on", "effect"),
+        )
+        HomeAssistant.Kind.CLIMATE -> listOfNotNull(
+            power,
+            ControlSetting(c.getString(R.string.ha_temperature), { now().target?.let(HomeAssistant::degrees) ?: "—" },
+                level = { now().let { l -> l.target?.let { ((it - (l.minTemp ?: 7.0)) / ((l.maxTemp ?: 35.0) - (l.minTemp ?: 7.0))).toFloat() } ?: 0f } },
+                step = { d ->
+                    val t = HomeAssistant.temperatureStep(now(), d)
+                    send(now().copy(target = t), "set_temperature", mapOf("temperature" to t))
+                }).takeIf { e.target != null },
+            modes(R.string.ha_mode, e.hvacModes, { it.state }, { hvacName(c, it) }, { l, m -> l.copy(state = m) }, "set_hvac_mode", "hvac_mode"),
+            modes(R.string.ha_fan_mode, e.fanModes, { it.fanMode }, HomeAssistant::words, { l, m -> l.copy(fanMode = m) }, "set_fan_mode", "fan_mode"),
+            modes(R.string.ha_preset, e.presets, { it.preset }, HomeAssistant::words, { l, m -> l.copy(preset = m) }, "set_preset_mode", "preset_mode"),
+            modes(R.string.ha_swing, e.swings, { it.swing }, HomeAssistant::words, { l, m -> l.copy(swing = m) }, "set_swing_mode", "swing_mode"),
+        )
+        else -> emptyList()
+    }
+}
+
+/** The colour names, in [HomeAssistant.HUES]' order. */
+private val HUE_NAMES = listOf(R.string.ha_red, R.string.ha_orange, R.string.ha_yellow, R.string.ha_green, R.string.ha_cyan,
+    R.string.ha_blue, R.string.ha_purple, R.string.ha_pink)
+
+/**
+ * A light's colour: white, then the hues of [HomeAssistant.HUES], round and round. White is the light's colour
+ * temperature (4000 K, or what it had), or Home Assistant's white mode for a light without one.
+ */
+private fun colour(c: Context, e: HomeAssistant.Entity, now: () -> HomeAssistant.Entity,
+                   send: (HomeAssistant.Entity, String, Map<String, Any>) -> Unit): ControlSetting {
+    val white = HomeAssistant.hasKelvin(e) || "white" in e.colorModes
+    // -1 is white; it's left out for a light that can't show it.
+    val steps = (if (white) listOf(-1) else emptyList()) + HomeAssistant.HUES.indices
+    return ControlSetting(c.getString(R.string.ha_colour),
+        { HomeAssistant.hueIndex(now()).let { if (it < 0) c.getString(R.string.ha_white) else c.getString(HUE_NAMES[it]) } },
+        swatch = { HomeAssistant.hueIndex(now()).let { if (it < 0) Color.WHITE else Color.HSVToColor(floatArrayOf(HomeAssistant.HUES[it], 1f, 1f)) } },
+        step = { d ->
+            val l = now()
+            val at = steps.indexOf(HomeAssistant.hueIndex(l)).coerceAtLeast(0)
+            val next = steps[Math.floorMod(at + d, steps.size)]
+            when {
+                next >= 0 -> HomeAssistant.HUES[next].let { h ->
+                    send(l.copy(state = "on", hue = h, colorMode = "hs"), "turn_on", mapOf("hs_color" to listOf(h, 100)))
+                }
+                HomeAssistant.hasKelvin(l) -> (l.kelvin ?: 4000).let { k ->
+                    send(l.copy(state = "on", kelvin = k, colorMode = "color_temp"), "turn_on", mapOf("color_temp_kelvin" to k))
+                }
+                else -> send(l.copy(state = "on", colorMode = "white"), "turn_on", mapOf("white" to (l.brightness ?: 255)))
+            }
+        })
+}
+
+/** Climate's modes by the names Home Assistant's own panel gives them. */
+private fun hvacName(c: Context, mode: String) = when (mode) {
+    "off" -> c.getString(R.string.off)
+    "heat" -> c.getString(R.string.ha_mode_heat)
+    "cool" -> c.getString(R.string.ha_mode_cool)
+    "auto" -> c.getString(R.string.ha_mode_auto)
+    "heat_cool" -> c.getString(R.string.ha_mode_heat_cool)
+    "dry" -> c.getString(R.string.ha_mode_dry)
+    "fan_only" -> c.getString(R.string.ha_mode_fan_only)
+    "on" -> c.getString(R.string.on) // shown until the server says which mode it came back in
+    else -> HomeAssistant.words(mode)
+}
+
 /** A kind's icon: Solar's Bold one while it is on, as the control center fills the focused item's. */
 internal fun homeIcon(kind: HomeAssistant.Kind?, on: Boolean) = when (kind) {
     HomeAssistant.Kind.LIGHT -> if (on) R.drawable.so_lightbulb_fill else R.drawable.so_lightbulb
+    HomeAssistant.Kind.CLIMATE -> if (on) R.drawable.so_thermometer_fill else R.drawable.so_thermometer
     HomeAssistant.Kind.FAN -> if (on) R.drawable.so_wind_fill else R.drawable.so_wind
     HomeAssistant.Kind.SCENE -> R.drawable.so_magic_stick
     HomeAssistant.Kind.SCRIPT -> if (on) R.drawable.so_play_circle_fill else R.drawable.so_play_circle
     else -> if (on) R.drawable.so_power_fill else R.drawable.so_power
 }
 
-/** A device's line: On (with a light's brightness), Off, Running for a script; nothing for a scene or before the first answer. */
+/**
+ * A device's line: On (with a light's brightness), Off, Running for a script, a climate's mode and target ("Cool · 23°");
+ * nothing for a scene or before the first answer.
+ */
 private fun homeStatus(c: Context, e: HomeAssistant.Entity): String? = when {
     e.state.isEmpty() -> null
     !HomeAssistant.available(e) -> c.getString(R.string.ha_unavailable)
     e.kind == HomeAssistant.Kind.SCENE -> null
     e.kind == HomeAssistant.Kind.SCRIPT -> if (HomeAssistant.on(e)) c.getString(R.string.ha_running) else null
+    e.kind == HomeAssistant.Kind.CLIMATE -> if (!HomeAssistant.on(e)) c.getString(R.string.off)
+        else listOfNotNull(hvacName(c, e.state), e.target?.let(HomeAssistant::degrees)).joinToString(" · ")
     HomeAssistant.on(e) -> e.brightness?.let { c.getString(R.string.ha_on_percent, HomeAssistant.percent(it)) } ?: c.getString(R.string.on)
     else -> c.getString(R.string.off)
 }
